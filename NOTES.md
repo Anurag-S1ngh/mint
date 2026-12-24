@@ -335,7 +335,11 @@ Built and tested locally on 25 December 2026. Not deployed yet.
 - A paused app is tested once a minute with a different real event each time.
 - The 24 hours count from when the delivery was created, and the last try is on the deadline.
 - **The one-minute check** also finds verified events that have no deliveries and arrived after
-  the app was added. `added_at` uses the database clock, so no event can slip in between.
+  the app chose their sender.
+- **Each app chooses its senders**, one or several, in `app_sources`. Intake and the one-minute
+  check both follow it. Each choice has its own start time from the database clock, so choosing
+  Shopify later never brings in old Shopify events. An app with no choice gets nothing, so the
+  Setup page must ask for at least one.
 
 Local results:
 
@@ -347,6 +351,17 @@ Local results:
 | 100 events in 10 seconds while one app is down                        | Healthy app got all 100, slowest 28 ms                               |
 | Attempts on the failing app before and during the pause               | 4 for those 100 events                                               |
 | After bringing it back                                                | All 100 confirmed 50 seconds later, mostly waiting for the next test |
+
+Run again after adding the sender choice, on a very busy Mac (load average 62 to 115): all checks
+passed, and an app that chose only Shopify got none of the Stripe events. The healthy app's
+slowest delivery took 13.6 seconds. Every event went out on the first try, but the local test app
+itself took up to 3.3 seconds to reply, so this shows the Mac's load and not a missed wake.
+
+**Tests must not depend on speed.** The heavy ones used to hit Bun's 5-second limit on a busy
+Mac. They now wait for the thing they check, and a 60-second limit per test only stops a hang.
+All 23 delivery tests passed in four slowed-down runs at once.
+
+The account uses 2 of its 5 scheduled jobs, and `mint-delivery` adds one.
 
 Measure once deployed: CPU per sender run, and database rows written per event.
 
