@@ -11,6 +11,7 @@ const checks: Record<string, boolean> = {};
 
 await setApp("steady", "ok");
 await setApp("switchable", "fail");
+await setApp("shopify-only", "ok");
 // Let the previous run's recovery finish, or its events would mix in.
 await Bun.sleep(1000);
 
@@ -64,6 +65,11 @@ console.log("After bringing it back", {
 });
 checks["all of them arrived after recovery"] =
 	recovered?.result.confirmed === EVENTS;
+
+const uninvited = await readApps(run);
+checks["app that chose another sender got none"] = (
+	["waiting", "delivered", "needs_you"] as const
+).every((status) => !uninvited("shopify-only", status));
 
 console.log(checks);
 const passed = Object.values(checks).every(Boolean);

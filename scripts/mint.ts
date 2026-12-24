@@ -25,7 +25,7 @@ export type AppStatus = {
 };
 
 export async function setApp(
-	id: "steady" | "switchable",
+	id: "steady" | "switchable" | "shopify-only",
 	mode: "ok" | "fail" | "slow",
 ) {
 	const url = `${base}/check/${key}/${id}/${mode}`;
