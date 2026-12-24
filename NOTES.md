@@ -321,6 +321,38 @@ tests started once the new version had answered 40 checks in a row.
 - Not covered: large events that arrive together or right after a quiet period, and large
   bodies that are not valid text, which should still cost about as much as before.
 
+## Delivery and retries
+
+Built and tested locally on 25 December 2026. Not deployed yet.
+
+- Intake saves the event and one delivery per app in one transaction, then wakes each app's
+  sender in `mint-delivery`. The sender has one Durable Object per app.
+- The sender claims a delivery for 60 seconds and records the attempt before sending.
+- **A success retries what is waiting for that app right away.** After a pause that means
+  everything. Otherwise each event gets this once, or one broken event would be sent again
+  after every success.
+- After a recovery, requests at once go 1, 2, 4, 6. A failure on the way drops it back to 1.
+- A paused app is tested once a minute with a different real event each time.
+- The 24 hours count from when the delivery was created, and the last try is on the deadline.
+- **The one-minute check** also finds verified events that have no deliveries and arrived after
+  the app was added. `added_at` uses the database clock, so no event can slip in between.
+
+Local results:
+
+| Check                                                                 | Result                                                               |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Crash at every database call and request, healthy app and failing app | Every event delivered                                                |
+| Real processes killed while sending                                   | 55 saved events per app, all delivered, 1 sent again each            |
+| One event, one healthy and one failing app                            | Healthy app had it in 57 ms                                          |
+| 100 events in 10 seconds while one app is down                        | Healthy app got all 100, slowest 28 ms                               |
+| Attempts on the failing app before and during the pause               | 4 for those 100 events                                               |
+| After bringing it back                                                | All 100 confirmed 50 seconds later, mostly waiting for the next test |
+
+Measure once deployed: CPU per sender run, and database rows written per event.
+
+**Before publishing `/ai/sessions`:** the test intake key appears in the raw session logs, so
+replace `INTAKE_KEY` and `STRIPE_WEBHOOK_SECRET` first.
+
 [cpu]: https://developers.cloudflare.com/workers/platform/limits/#cpu-time
 [fetch]: https://developers.cloudflare.com/workers/runtime-apis/fetch/
 [domains]: https://developers.cloudflare.com/workers/configuration/routing/custom-domains/
