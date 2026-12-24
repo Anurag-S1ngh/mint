@@ -1,6 +1,8 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
 
-import { broken, ok, World } from "./world";
+import { broken, HANG_LIMIT, ok, World } from "./world";
+
+setDefaultTimeout(HANG_LIMIT);
 
 const EVENTS = 8;
 

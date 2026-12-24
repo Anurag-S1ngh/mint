@@ -6,6 +6,9 @@ import { Sender } from "../src/sender";
 import { Store } from "../src/store";
 import { sweep } from "../src/sweep";
 
+/** Only stops a test that hangs. No test may depend on how fast it runs. */
+export const HANG_LIMIT = 60_000;
+
 export const START = Date.UTC(2026, 11, 25, 9);
 export const MINUTE = 60_000;
 
@@ -162,6 +165,11 @@ export class World {
 			finished_at: number | null;
 		}[];
 	}
+}
+
+/** Waits for something to happen, however long this computer takes. */
+export async function until(happened: () => boolean) {
+	while (!happened()) await Bun.sleep(1);
 }
 
 export const ok: Answer = () => new Response("thanks");

@@ -1,7 +1,9 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import Stripe from "stripe";
 
-import { broken, MINUTE, ok, START, World } from "./world";
+import { broken, HANG_LIMIT, MINUTE, ok, START, until, World } from "./world";
+
+setDefaultTimeout(HANG_LIMIT);
 
 const HOUR = 60 * MINUTE;
 
@@ -164,9 +166,14 @@ describe("an outage with 100 events", () => {
 		const world = await outage();
 		const atOnce: number[] = [];
 		let open = 0;
+		let tooMany = 0;
+		const limit = () => world.app("orders").send_limit;
 		world.setAnswer("orders", async () => {
+			const paused = world.app("orders").paused_at !== null;
 			atOnce.push(++open);
-			await Bun.sleep(1);
+			if (open > (paused ? 1 : limit())) tooMany++;
+			// No reply until every allowed request is open, up to full speed.
+			if (!paused) await until(() => open >= limit() || atOnce.includes(6));
 			open--;
 			return new Response("ok");
 		});
@@ -175,6 +182,7 @@ describe("an outage with 100 events", () => {
 		expect(atOnce.slice(0, 2)).toEqual([1, 1]);
 		expect(Math.max(...atOnce.slice(0, 4))).toBeLessThanOrEqual(2);
 		expect(Math.max(...atOnce)).toBe(6);
+		expect(tooMany).toBe(0);
 		expect(world.app("orders")).toMatchObject({
 			paused_at: null,
 			failing_since: null,
@@ -226,11 +234,12 @@ test("a new event doesn't wait for a slow reply to an earlier one", async () => 
 	await world.sweep();
 	const sender = world.sender("orders");
 	const run = sender.run();
-	await Bun.sleep(5);
+	await until(() => world.received("orders").has("slow"));
 	world.addEvent("new");
 	await world.sweep();
 	sender.nudge();
-	await Bun.sleep(5);
+	// The slow reply is still open, so this only ends if the new one overtakes.
+	await until(() => world.count("orders", "delivered") > 0);
 	expect(world.count("orders", "delivered")).toBe(1);
 	slow.resolve(new Response("ok"));
 	await run;
