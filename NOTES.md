@@ -11,7 +11,7 @@ were read from the linked pages on 24–25 December 2026 and may change.
 - **Check every new name is unused before its first deploy.** Alchemy silently reuses a D1
   database that already has the same name, and uploading a Worker overwrites one with the
   same name. Everything we create starts with `mint-`.
-- Deployed so far: `mint-intake`, `mint-test-app` and `mint-db`. Deploy anything else only when
+- Deployed so far: `mint-intake`, `mint-delivery`, `mint-test-app` and `mint-db`. Deploy anything else only when
   asked.
 - Build on the free plan. Its daily limits are shared by the whole account.
 - Due 28 December 2026. Paxel runs last, after the build.
@@ -323,7 +323,7 @@ tests started once the new version had answered 40 checks in a row.
 
 ## Delivery and retries
 
-Built and tested locally on 25 December 2026. Not deployed yet.
+Built, tested locally and deployed on 25 December 2026.
 
 - Intake saves the event and one delivery per app in one transaction, then wakes each app's
   sender in `mint-delivery`. The sender has one Durable Object per app.
@@ -363,7 +363,48 @@ All 23 delivery tests passed in four slowed-down runs at once.
 
 The account uses 2 of its 5 scheduled jobs, and `mint-delivery` adds one.
 
-Measure once deployed: CPU per sender run, and database rows written per event.
+### Live results
+
+Tests began after the new intake had answered 40 checks in a row. Cloudflare took about 7 minutes
+to start the new one-minute schedule (it allows up to 15). The check then settled the 501 old
+verified events without sending any.
+
+The same test ran three times. Each run sends one event, then 100 in 10 seconds while one app is
+down, then brings that app back.
+
+|                 | Healthy app | Failing app                |
+| --------------- | ----------- | -------------------------- |
+| Events sent     | 303         | 303                        |
+| Delivered       | 303         | 303                        |
+| Delivered twice | 0           | 0                          |
+| Requests made   | 303         | 320 (17 were the failures) |
+
+- An app that chose only Shopify got none of the Stripe events.
+- **Recovery:** all 100 waiting events arrived 43, 40 and 45 seconds after the app came back.
+- **Problem: deliveries to the healthy app stalled once in every run**, for 13.2, 15.1 and 11.8
+  seconds. In the first run, events before the stall left within 26 ms. Nothing was lost or sent twice.
+  The sender's Cloudflare alarm was set for "now" but started that much later. All three stalls
+  ended about 58 seconds past the minute, whenever they began, so a periodic pass on Cloudflare's
+  side probably picks up the late alarm. The cause is not proven.
+  Our one-minute check doesn't help, because `wake` leaves an alarm alone if it is already
+  overdue. Not fixed yet. Likely fix: start sending inside `wake` and keep the alarm as a backup.
+  The earlier 13.6 second local result was blamed on the Mac's load and may be partly this.
+
+| CPU time                          | Runs seen | Highest | Middle |
+| --------------------------------- | --------- | ------- | ------ |
+| Intake, per event                 | all 303   | 7 ms    | 1 ms   |
+| Sender, per run of up to 40 sends | 59        | 36 ms   | 2 ms   |
+| One-minute check                  | 4         | 2 ms    | 2 ms   |
+
+12 of the 59 sender runs used more than 10 ms, and all of them finished normally. Cloudflare's
+Durable Objects page gives alarms 30 seconds by default, not the 10 ms for normal requests.
+The sender numbers come from the live log stream, which skips some runs when busy.
+
+**Database rows written per event: 11 with one app, 19 with two.** That is 3 to save the event, then for
+each app 3 to create the delivery and 5 to send it (claim 1, start attempt 2, finish attempt 1,
+mark delivered 1). The claim is worked out, because Cloudflare mixes it with claims that found
+nothing. The database's total since the deploy (about 5,900 rows) fits this. The free limit of
+100,000 rows a day allows about 9,000 events with one app or 5,200 with two. Failures cost extra.
 
 **Before publishing `/ai/sessions`:** the test intake key appears in the raw session logs, so
 replace `INTAKE_KEY` and `STRIPE_WEBHOOK_SECRET` first.
