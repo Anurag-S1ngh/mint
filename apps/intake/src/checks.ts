@@ -1,43 +1,36 @@
-import { createDb } from "@mint/db";
-import { events } from "@mint/db/schema/events";
-import { eq } from "drizzle-orm";
-import { Hono } from "hono";
-
 import type { IntakeEnv } from "./env";
 
-/**
- * Temporary: answers the questions the Cloudflare docs leave open.
- * Remove once delivery is built.
- */
-export const checks = new Hono<{ Bindings: IntakeEnv }>();
+// Temporary: answers the questions the Cloudflare docs leave open.
+// Remove once delivery is built.
 
 /** Calls the test app over its public address and over the internal link. */
-checks.get("/:key/test-app", async (c) => {
-	const url = `${c.env.TEST_APP_URL.replace(/\/$/, "")}/ok`;
+export async function reachTestApp(env: IntakeEnv) {
+	const url = `${env.TEST_APP_URL.replace(/\/$/, "")}/ok`;
 	const [publicAddress, serviceBinding] = await Promise.all([
 		call((init) => fetch(url, init)),
-		call((init) => c.env.TEST_APP.fetch(url, init)),
+		call((init) => env.TEST_APP.fetch(url, init)),
 	]);
-	return c.json({ url, publicAddress, serviceBinding });
-});
+	return Response.json({ url, publicAddress, serviceBinding });
+}
 
 /** Lists what was really stored for one source, with a hash of each body. */
-checks.get("/:key/saved/:source", async (c) => {
-	const rows = await createDb(c.env)
-		.select({ id: events.id, body: events.body })
-		.from(events)
-		.where(eq(events.source, c.req.param("source")));
+export async function readSaved(env: IntakeEnv, source: string) {
+	const { results } = await env.DB.prepare(
+		"SELECT id, body FROM events WHERE source = ?",
+	)
+		.bind(source)
+		.all<{ id: string; body: number[] }>();
 
 	const saved = await Promise.all(
-		rows.map(async ({ id, body }) => ({
+		results.map(async ({ id, body }) => ({
 			id,
 			sha256: Buffer.from(
 				await crypto.subtle.digest("SHA-256", new Uint8Array(body)),
 			).toString("hex"),
 		})),
 	);
-	return c.json({ saved });
-});
+	return Response.json({ saved });
+}
 
 async function call(send: (init: RequestInit) => Promise<Response>) {
 	const sentId = crypto.randomUUID();

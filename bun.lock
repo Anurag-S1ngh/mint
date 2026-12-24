@@ -19,11 +19,6 @@
     },
     "apps/intake": {
       "name": "intake",
-      "dependencies": {
-        "@mint/db": "workspace:*",
-        "drizzle-orm": "1.0.0-rc.6",
-        "hono": "^5.0.3",
-      },
       "devDependencies": {
         "@cloudflare/workers-types": "catalog:",
         "@mint/config": "workspace:*",

@@ -3,13 +3,8 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"check-types": "tsc -b ../../packages/db && tsc --noEmit",
+		"check-types": "tsc --noEmit",
 		"test": "bun test"
-	},
-	"dependencies": {
-		"@mint/db": "workspace:*",
-		"drizzle-orm": "1.0.0-rc.6",
-		"hono": "^5.0.3"
 	},
 	"devDependencies": {
 		"@cloudflare/workers-types": "catalog:",
