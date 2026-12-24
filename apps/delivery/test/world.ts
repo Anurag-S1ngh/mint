@@ -159,6 +159,16 @@ export class World {
 		return row.n;
 	}
 
+	/** Events being sent right now. */
+	claimed(app: string) {
+		const row = this.sqlite
+			.query(
+				"SELECT count(*) AS n FROM deliveries WHERE app_id = ? AND status = 'waiting' AND claimed_until > ?",
+			)
+			.get(app, this.now) as { n: number };
+		return row.n;
+	}
+
 	app(id: string) {
 		return this.sqlite.query("SELECT * FROM apps WHERE id = ?").get(id) as {
 			failing_since: number | null;

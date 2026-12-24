@@ -171,7 +171,8 @@ describe("an outage with 100 events", () => {
 		world.setAnswer("orders", async () => {
 			const paused = world.app("orders").paused_at !== null;
 			atOnce.push(++open);
-			if (open > (paused ? 1 : limit())) tooMany++;
+			// Everything is claimed before it is sent, so this can't miss any.
+			if (world.claimed("orders") > (paused ? 1 : limit())) tooMany++;
 			// No reply until every allowed request is open, up to full speed.
 			if (!paused) await until(() => open >= limit() || atOnce.includes(6));
 			open--;
