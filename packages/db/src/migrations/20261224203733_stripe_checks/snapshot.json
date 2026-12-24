@@ -1,0 +1,128 @@
+{
+	"version": "7",
+	"dialect": "sqlite",
+	"id": "e86055d8-8425-45e9-a502-1ce2d6943e6c",
+	"prevIds": ["347f9761-62c4-4001-9762-fb1e8a203d55"],
+	"ddl": [
+		{
+			"name": "events",
+			"entityType": "tables"
+		},
+		{
+			"table": "events",
+			"name": "id",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "source",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "event_id",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "received_at",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "verified_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "held_reason",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "duplicates",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "0",
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "headers",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "body",
+			"type": "blob",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "events_verified_once",
+			"columns": [
+				{
+					"value": "source",
+					"isExpression": false
+				},
+				{
+					"value": "event_id",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": "\"events\".\"verified_at\" is not null",
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "events",
+			"name": "events_pk",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		}
+	],
+	"renames": []
+}

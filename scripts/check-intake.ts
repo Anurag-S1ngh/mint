@@ -1,77 +1,138 @@
+import { createHmac } from "node:crypto";
+
 /**
- * Sends 100 events in 10 seconds, then reads the database back and compares.
- * Usage: INTAKE_KEY=... bun scripts/check-intake.ts <intake url>
+ * Sends 100 signed events in 10 seconds, then repeats 10 of them and sends 5
+ * with a bad signature. Reads the database back and compares.
+ * Usage: INTAKE_KEY=... STRIPE_WEBHOOK_SECRET=... bun scripts/check-intake.ts <intake url>
  */
 const TOTAL = 100;
 const WINDOW_MS = 10_000;
+const REPEATED = 10;
+const FORGED = 5;
 
 const base = process.argv[2]?.replace(/\/$/, "");
 const key = process.env.INTAKE_KEY;
-if (!base || !key) {
-	console.error("Usage: INTAKE_KEY=... bun scripts/check-intake.ts <url>");
+const secret = process.env.STRIPE_WEBHOOK_SECRET;
+if (!base || !key || !secret) {
+	console.error(
+		"Usage: INTAKE_KEY=... STRIPE_WEBHOOK_SECRET=... bun scripts/check-intake.ts <url>",
+	);
 	process.exit(1);
 }
 
-const source = `load-${Date.now()}`;
+const run = `load${Date.now()}`;
+const bodies = Array.from({ length: TOTAL }, (_, i) => makeEvent(i));
 const started = performance.now();
-
 const results = await Promise.all(
-	Array.from({ length: TOTAL }, async (_, i) => {
+	bodies.map(async (body, i) => {
 		await Bun.sleep((i * WINDOW_MS) / TOTAL);
-		const body = makeEvent(i);
-		const sentAt = performance.now();
-		try {
-			const response = await fetch(`${base}/in/${key}/${source}`, {
-				method: "POST",
-				headers: { "content-type": "application/json" },
-				body,
-			});
-			const text = await response.text();
-			return {
-				status: String(response.status),
-				ms: performance.now() - sentAt,
-				id: response.ok ? (JSON.parse(text) as { id: string }).id : undefined,
-				sha256: new Bun.CryptoHasher("sha256").update(body).digest("hex"),
-			};
-		} catch (error) {
-			return { status: String(error), ms: performance.now() - sentAt };
-		}
+		return send(body, secret);
 	}),
 );
 const seconds = (performance.now() - started) / 1000;
 
-const response = await fetch(`${base}/check/${key}/saved/${source}`);
+// Brand-new events sent as two copies at once: the hardest case for duplicates.
+const pairs = await Promise.all(
+	Array.from({ length: REPEATED }, (_, i) => {
+		const body = makeEvent(TOTAL + i);
+		return [send(body, secret), send(body, secret)];
+	}).flat(),
+);
+const repeats = await Promise.all(
+	bodies.slice(0, REPEATED).map((body) => send(body, secret)),
+);
+const forged = await Promise.all(
+	bodies.slice(0, FORGED).map((body) => send(body, "whsec_wrong")),
+);
+
+const response = await fetch(`${base}/check/${key}/saved/${run}`);
 if (!response.ok) throw new Error(`Could not read back: ${response.status}`);
 const { saved } = (await response.json()) as {
-	saved: { id: string; sha256: string }[];
+	saved: {
+		id: string;
+		verified: number;
+		held_reason: string | null;
+		duplicates: number;
+		sha256: string;
+	}[];
 };
 
-const stored = new Map(saved.map((row) => [row.id, row.sha256]));
-const accepted = results.filter((r) => r.id);
-const intact = accepted.filter((r) => r.id && stored.get(r.id) === r.sha256);
+const stored = new Map(saved.map((row) => [row.id, row]));
+const intact = results.filter(
+	(r) => r.id && stored.get(r.id)?.verified && matches(r),
+);
+const heldIntact = forged.filter(
+	(r) => r.id && !stored.get(r.id)?.verified && matches(r),
+);
 const times = results.map((r) => r.ms).sort((a, b) => a - b);
 const at = (p: number) => Math.round(times[Math.ceil(p * TOTAL) - 1] ?? 0);
 
-console.log({
-	source,
+const summary = {
+	run,
 	sent: TOTAL,
 	seconds: Number(seconds.toFixed(1)),
-	statuses: Object.fromEntries(
-		Map.groupBy(results, (r) => r.status)
-			.entries()
-			.map(([status, list]) => [status, list.length]),
-	),
-	accepted: accepted.length,
+	replies: count(results),
 	savedUnchanged: intact.length,
-	rowsInDatabase: saved.length,
 	replyMs: { median: at(0.5), p95: at(0.95), slowest: at(1) },
-});
-process.exit(intact.length === TOTAL && saved.length === TOTAL ? 0 : 1);
+	twoCopiesAtOnce: count(pairs),
+	sentAgainLater: count(repeats),
+	badSignature: count(forged),
+	heldUnchanged: heldIntact.length,
+	countedInDatabase: saved.filter((row) => row.verified).length,
+	duplicatesNoted: saved.reduce((sum, row) => sum + row.duplicates, 0),
+};
+console.log(summary);
+
+const passed =
+	summary.savedUnchanged === TOTAL &&
+	summary.heldUnchanged === FORGED &&
+	summary.countedInDatabase === TOTAL + REPEATED &&
+	summary.duplicatesNoted === REPEATED * 2;
+console.log(passed ? "PASSED" : "FAILED");
+process.exit(passed ? 0 : 1);
+
+async function send(body: string, signingSecret: string) {
+	const timestamp = Math.floor(Date.now() / 1000);
+	const signature = createHmac("sha256", signingSecret)
+		.update(`${timestamp}.${body}`)
+		.digest("hex");
+	const sha256 = new Bun.CryptoHasher("sha256").update(body).digest("hex");
+	const sentAt = performance.now();
+	try {
+		const reply = await fetch(`${base}/in/${key}/stripe`, {
+			method: "POST",
+			headers: {
+				"content-type": "application/json",
+				"stripe-signature": `t=${timestamp},v1=${signature}`,
+			},
+			body,
+		});
+		const text = await reply.text();
+		const ms = performance.now() - sentAt;
+		if (!reply.ok) return { status: String(reply.status), ms, sha256 };
+		const { id, status } = JSON.parse(text) as { id: string; status: string };
+		return { status: `${reply.status} ${status}`, ms, sha256, id };
+	} catch (error) {
+		return { status: String(error), ms: performance.now() - sentAt, sha256 };
+	}
+}
+
+function matches(result: { id?: string; sha256: string }) {
+	return stored.get(result.id ?? "")?.sha256 === result.sha256;
+}
+
+function count(list: { status: string }[]) {
+	return Object.fromEntries(
+		Map.groupBy(list, (r) => r.status)
+			.entries()
+			.map(([status, group]) => [status, group.length]),
+	);
+}
 
 /** Made-up order events from about 1 to 50 KB, with non-English text. */
 function makeEvent(i: number) {
 	return JSON.stringify({
-		id: `evt_test_${i}`,
+		id: `evt_${run}_${i}`,
 		type: "checkout.session.completed",
 		data: {
 			customer: `Zoë 테스트 ${i}`,

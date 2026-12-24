@@ -244,6 +244,22 @@ ran three times on each version, and all 600 events were saved unchanged.
   can't drift apart. The dashboard API keeps Hono, oRPC and Drizzle.
 - The first replies after a quiet period are still slow (up to 0.8 seconds), though CPU is low.
 
+### Stripe signature and duplicate checks
+
+Built and tested locally on 25 December 2026. CPU time still has to be measured once deployed.
+
+- Intake accepts only `stripe` for now. Any other sender name gets a 404.
+- `verified_at` is empty on a held event. `held_reason` says why: `signature_missing`,
+  `signature_wrong`, `signature_too_old` or `event_id_missing`.
+- The unique index `events_verified_once` covers sender plus event ID, for verified events
+  only. One SQL statement saves the event or adds one to `duplicates`, so two copies arriving
+  together can't both count, and a forged copy can't block the genuine event.
+- A duplicate gets a 200, so Stripe stops retrying. Its body is not stored again.
+- Signatures in the tests come from Stripe's own library, not from our code.
+- Events saved before this change count as not verified.
+- Not built yet: rechecking held events after the secret is fixed, the alert, and the cap on
+  held events. Until the cap exists, anyone with the intake address could fill the database.
+
 [cpu]: https://developers.cloudflare.com/workers/platform/limits/#cpu-time
 [fetch]: https://developers.cloudflare.com/workers/runtime-apis/fetch/
 [domains]: https://developers.cloudflare.com/workers/configuration/routing/custom-domains/

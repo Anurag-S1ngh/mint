@@ -13,17 +13,24 @@ export async function reachTestApp(env: IntakeEnv) {
 	return Response.json({ url, publicAddress, serviceBinding });
 }
 
-/** Lists what was really stored for one source, with a hash of each body. */
-export async function readSaved(env: IntakeEnv, source: string) {
+/** Lists what was really stored for one test run, with a hash of each body. */
+export async function readSaved(env: IntakeEnv, run: string) {
 	const { results } = await env.DB.prepare(
-		"SELECT id, body FROM events WHERE source = ?",
+		`SELECT id, verified_at IS NOT NULL AS verified, held_reason, duplicates, body
+		FROM events WHERE source = 'stripe' AND event_id GLOB ?`,
 	)
-		.bind(source)
-		.all<{ id: string; body: number[] }>();
+		.bind(`evt_${run}_*`)
+		.all<{
+			id: string;
+			verified: number;
+			held_reason: string | null;
+			duplicates: number;
+			body: number[];
+		}>();
 
 	const saved = await Promise.all(
-		results.map(async ({ id, body }) => ({
-			id,
+		results.map(async ({ body, ...row }) => ({
+			...row,
 			sha256: Buffer.from(
 				await crypto.subtle.digest("SHA-256", new Uint8Array(body)),
 			).toString("hex"),

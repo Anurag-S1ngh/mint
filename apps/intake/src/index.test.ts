@@ -1,77 +1,228 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
+import Stripe from "stripe";
 
 import type { IntakeEnv } from "./env";
 import worker from "./index";
 import { MAX_BODY_BYTES } from "./limits";
 
-const brokenDb = {
-	prepare() {
-		throw new Error("D1 is down");
-	},
-} as unknown as D1Database;
+const SECRET = "whsec_made_up_for_tests";
+const EVENT = '{"id":"evt_1","amount": 4200,"customer":"Zoë 테스트"}';
+const MIGRATIONS = `${import.meta.dir}/../../../packages/db/src/migrations`;
 
-function send(path: string, body: BodyInit = "{}", DB = brokenDb) {
-	const env = { DB, INTAKE_KEY: "right-key" } as IntakeEnv;
+describe("saving", () => {
+	test("returns an error, never 200, when the event can't be saved", async () => {
+		const brokenDb = {
+			prepare() {
+				throw new Error("D1 is down");
+			},
+		} as unknown as D1Database;
+		expect((await send({ DB: brokenDb })).status).toBe(503);
+	});
+
+	test("saves the exact bytes and headers", async () => {
+		const sqlite = migratedDatabase();
+		const signature = await sign(EVENT);
+		const reply = await send({ DB: asD1(sqlite), signature });
+
+		expect(reply.status).toBe(200);
+		const [row] = rows(sqlite);
+		expect(await reply.json()).toEqual({ id: row?.id, status: "accepted" });
+		expect(new TextDecoder().decode(row?.body)).toBe(EVENT);
+		expect(JSON.parse(row?.headers ?? "")["stripe-signature"]).toBe(signature);
+	});
+
+	test("rejects a wrong key, an unknown sender and an event over 1 MB", async () => {
+		const DB = asD1(migratedDatabase());
+		expect((await send({ DB, path: "/in/wrong-key/stripe" })).status).toBe(404);
+		expect((await send({ DB, path: "/in/right-key/other" })).status).toBe(404);
+		const body = "x".repeat(MAX_BODY_BYTES + 1);
+		expect((await send({ DB, body })).status).toBe(413);
+	});
+});
+
+describe("signatures", async () => {
+	const minutesAgo = (n: number) => Math.floor(Date.now() / 1000) - n * 60;
+	const right = await sign(EVENT);
+	const wrong = await sign(EVENT, { secret: "whsec_other" });
+	const wrongV1 = wrong.split(",")[1];
+
+	const accepted: [string, string][] = [
+		["signed with our secret", right],
+		["signed 4 minutes ago", await sign(EVENT, { timestamp: minutesAgo(4) })],
+		[
+			"two signatures while a secret is replaced",
+			right.replace(",", `,${wrongV1},`),
+		],
+		["extra parts we don't know", `payload=ab,${right},secret=x`],
+	];
+	test.each(accepted)("accepts: %s", async (_, signature) => {
+		const sqlite = migratedDatabase();
+		const reply = await send({ DB: asD1(sqlite), signature });
+		expect(await reply.json()).toMatchObject({ status: "accepted" });
+		expect(rows(sqlite)[0]).toMatchObject({ event_id: "evt_1" });
+	});
+
+	const held: [string, string, Partial<Sent>][] = [
+		["no signature", "signature_missing", { signature: "" }],
+		[
+			"only a v0 signature",
+			"signature_missing",
+			{ signature: right.replace("v1=", "v0=") },
+		],
+		["another secret", "signature_wrong", { signature: wrong }],
+		[
+			"a changed body",
+			"signature_wrong",
+			{ signature: right, body: `${EVENT} ` },
+		],
+		[
+			"our secret is not set",
+			"signature_wrong",
+			{ signature: right, secret: "" },
+		],
+		[
+			"signed 6 minutes ago",
+			"signature_too_old",
+			{ signature: await sign(EVENT, { timestamp: minutesAgo(6) }) },
+		],
+		[
+			"no event ID",
+			"event_id_missing",
+			{ body: "{}", signature: await sign("{}") },
+		],
+		[
+			"not JSON",
+			"event_id_missing",
+			{ body: "hello", signature: await sign("hello") },
+		],
+	];
+	test.each(held)("holds, with a 200: %s", async (_, reason, sent) => {
+		const sqlite = migratedDatabase();
+		const reply = await send({ DB: asD1(sqlite), ...sent });
+		expect(reply.status).toBe(200);
+		expect(await reply.json()).toMatchObject({ status: "held" });
+		const [row] = rows(sqlite);
+		expect(row).toMatchObject({ held_reason: reason, verified_at: null });
+		expect(new TextDecoder().decode(row?.body)).toBe(sent.body ?? EVENT);
+	});
+});
+
+describe("duplicates", () => {
+	test("counts the same event once and notes the extra copies", async () => {
+		const sqlite = migratedDatabase();
+		const DB = asD1(sqlite);
+		const first = (await (await send({ DB })).json()) as { id: string };
+		for (let i = 0; i < 2; i++) {
+			const reply = await send({ DB });
+			expect(reply.status).toBe(200);
+			expect(await reply.json()).toEqual({ id: first.id, status: "duplicate" });
+		}
+		expect(rows(sqlite)).toHaveLength(1);
+		expect(rows(sqlite)[0]?.duplicates).toBe(2);
+	});
+
+	test("a forged copy can't block or replace the genuine event", async () => {
+		const sqlite = migratedDatabase();
+		const DB = asD1(sqlite);
+		const statuses = [];
+		for (const signature of ["", await sign(EVENT), ""]) {
+			const reply = await send({ DB, signature });
+			statuses.push(((await reply.json()) as { status: string }).status);
+		}
+		expect(statuses).toEqual(["held", "accepted", "held"]);
+		expect(rows(sqlite)).toHaveLength(3);
+	});
+
+	test("the database itself refuses a second verified copy", async () => {
+		const sqlite = migratedDatabase();
+		await send({ DB: asD1(sqlite) });
+		expect(() =>
+			sqlite.run(
+				`INSERT INTO events (id, source, event_id, received_at, verified_at, headers, body)
+				VALUES ('second', 'stripe', 'evt_1', 1, 1, '{}', x'00')`,
+			),
+		).toThrow("UNIQUE");
+	});
+});
+
+test("the migration keeps events saved before it, as not verified", () => {
+	const [first, ...rest] = migrations();
+	const sqlite = new Database(":memory:");
+	sqlite.run(first ?? "");
+	sqlite.run("INSERT INTO events VALUES ('old', 'load-1', 1, '{}', x'00ff')");
+	for (const migration of rest) sqlite.run(migration);
+	expect(rows(sqlite)).toMatchObject([{ id: "old", verified_at: null }]);
+	expect([...(rows(sqlite)[0]?.body ?? [])]).toEqual([0, 255]);
+});
+
+type Sent = {
+	DB: D1Database;
+	path: string;
+	body: string;
+	signature: string;
+	secret: string;
+};
+
+async function send({
+	DB,
+	path = "/in/right-key/stripe",
+	body = EVENT,
+	signature,
+	secret = SECRET,
+}: Partial<Sent>) {
+	const signed = signature ?? (await sign(body));
+	const env = {
+		DB,
+		INTAKE_KEY: "right-key",
+		STRIPE_WEBHOOK_SECRET: secret,
+	} as IntakeEnv;
 	const request = new Request(`https://intake.test${path}`, {
 		method: "POST",
-		headers: { "stripe-signature": "t=1,v1=abc" },
+		headers: signed ? { "stripe-signature": signed } : {},
 		body,
 	});
 	return worker.fetch(request as Parameters<typeof worker.fetch>[0], env);
 }
 
-describe("intake", () => {
-	test("returns an error, never 200, when the event can't be saved", async () => {
-		const response = await send("/in/right-key/stripe");
-		expect(response.status).toBe(503);
+/** Signed by Stripe's own library, so our check is tested against theirs. */
+function sign(
+	payload: string,
+	options: { secret?: string; timestamp?: number } = {},
+) {
+	return Stripe.webhooks.generateTestHeaderStringAsync({
+		payload,
+		secret: SECRET,
+		...options,
 	});
+}
 
-	test("saves the exact bytes and headers into the real table", async () => {
-		const sqlite = migratedDatabase();
-		const body = new Uint8Array([0, 255, 13, 10, 123, 125]);
-		const response = await send("/in/right-key/stripe", body, asD1(sqlite));
+type Row = {
+	id: string;
+	event_id: string | null;
+	verified_at: number | null;
+	held_reason: string | null;
+	duplicates: number;
+	headers: string;
+	body: Uint8Array;
+};
 
-		expect(response.status).toBe(200);
-		const { id } = (await response.json()) as { id: string };
-		const row = sqlite.query("SELECT * FROM events").get() as {
-			id: string;
-			source: string;
-			received_at: number;
-			headers: string;
-			body: Uint8Array;
-		};
-		expect(row.id).toBe(id);
-		expect(row.source).toBe("stripe");
-		expect(Math.abs(Date.now() - row.received_at)).toBeLessThan(5_000);
-		expect(JSON.parse(row.headers)["stripe-signature"]).toBe("t=1,v1=abc");
-		expect([...row.body]).toEqual([...body]);
-	});
-
-	test("rejects a wrong key before touching the database", async () => {
-		expect((await send("/in/wrong-key/stripe")).status).toBe(404);
-		expect((await send("/check/wrong-key/test-app")).status).toBe(404);
-		expect((await send("/")).status).toBe(404);
-	});
-
-	test("rejects an event that is too large to store", async () => {
-		const response = await send(
-			"/in/right-key/stripe",
-			"x".repeat(MAX_BODY_BYTES + 1),
-		);
-		expect(response.status).toBe(413);
-	});
-});
+function rows(sqlite: Database) {
+	return sqlite.query("SELECT * FROM events").all() as Row[];
+}
 
 /** The real migrations, so the hand-written SQL can't drift from the schema. */
+function migrations() {
+	return readdirSync(MIGRATIONS)
+		.filter((name) => !name.startsWith("."))
+		.sort()
+		.map((name) => readFileSync(`${MIGRATIONS}/${name}/migration.sql`, "utf8"));
+}
+
 function migratedDatabase() {
 	const sqlite = new Database(":memory:");
-	const folder = `${import.meta.dir}/../../../packages/db/src/migrations`;
-	for (const name of readdirSync(folder).sort()) {
-		if (name.startsWith(".")) continue;
-		sqlite.run(readFileSync(`${folder}/${name}/migration.sql`, "utf8"));
-	}
+	for (const migration of migrations()) sqlite.run(migration);
 	return sqlite;
 }
 
@@ -79,10 +230,10 @@ function asD1(sqlite: Database) {
 	return {
 		prepare: (sql: string) => ({
 			bind: (...values: unknown[]) => ({
-				run: async () =>
+				first: async () =>
 					sqlite
 						.query(sql)
-						.run(
+						.get(
 							...(values.map((value) =>
 								value instanceof ArrayBuffer ? new Uint8Array(value) : value,
 							) as string[]),

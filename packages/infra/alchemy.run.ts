@@ -53,6 +53,7 @@ export default Alchemy.Stack(
 			env: {
 				DB: db,
 				INTAKE_KEY: Config.Redacted("INTAKE_KEY"),
+				STRIPE_WEBHOOK_SECRET: Config.Redacted("STRIPE_WEBHOOK_SECRET"),
 				TEST_APP: testAppWorker,
 				TEST_APP_URL: testAppWorker.url.as<string>(),
 			},
