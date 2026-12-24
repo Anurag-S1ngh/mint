@@ -387,7 +387,7 @@ down, then brings that app back.
   ended about 58 seconds past the minute, whenever they began, so a periodic pass on Cloudflare's
   side probably picks up the late alarm. The cause is not proven.
   Our one-minute check doesn't help, because `wake` leaves an alarm alone if it is already
-  overdue. Not fixed yet. Likely fix: start sending inside `wake` and keep the alarm as a backup.
+  overdue. See the fix below.
   The earlier 13.6 second local result was blamed on the Mac's load and may be partly this.
 
 | CPU time                          | Runs seen | Highest | Middle |
@@ -405,6 +405,29 @@ each app 3 to create the delivery and 5 to send it (claim 1, start attempt 2, fi
 mark delivered 1). The claim is worked out, because Cloudflare mixes it with claims that found
 nothing. The database's total since the deploy (about 5,900 rows) fits this. The free limit of
 100,000 rows a day allows about 9,000 events with one app or 5,200 with two. Failures cost extra.
+
+### Sending without waiting for an alarm
+
+Built and tested locally on 25 December 2026. Not deployed yet.
+
+- An event starts the sender directly. The alarm is a backup, plus the timer for later retries and
+  for testing a paused app. Those can still start late, but never later than the next one-minute
+  check, which also starts the sender directly.
+- **More than 40 events:** the sender calls itself for each batch, which should give every batch its
+  own limit of 50 outgoing requests, so no batch waits for an alarm.
+- **One run per app at a time:** events, alarms and the one-minute check all go through `Runner`.
+  If a run is going, it notes that and looks again before it ends.
+- **Crash:** a backup alarm is saved before anything is sent. If that never fires, the one-minute
+  check finds the work.
+- To confirm live: Cloudflare allows 32 Worker calls per request over service bindings. If that
+  also covers a sender calling itself, a run would stop near 1,000 events and use the alarm.
+
+| Local check                                         | Result                                           |
+| --------------------------------------------------- | ------------------------------------------------ |
+| 100 events at once                                  | All delivered to both apps, slowest 0.41 seconds |
+| 100 events in 10 seconds while one app is down      | Healthy app's slowest 75 ms                      |
+| Processes killed with 757 of 800 deliveries waiting | All 800 delivered within a minute                |
+| Crash at every step, with no alarm ever firing      | Every event delivered                            |
 
 **Before publishing `/ai/sessions`:** the test intake key appears in the raw session logs, so
 replace `INTAKE_KEY` and `STRIPE_WEBHOOK_SECRET` first.
