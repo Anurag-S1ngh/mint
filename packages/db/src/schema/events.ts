@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
 	blob,
+	index,
 	integer,
 	sqliteTable,
 	text,
@@ -18,6 +19,10 @@ export const events = sqliteTable(
 		// Empty means held: saved, but never counted or delivered.
 		verifiedAt: integer("verified_at", { mode: "timestamp_ms" }),
 		heldReason: text("held_reason"),
+		/** When its deliveries were created. Verified but empty: the sweep does it. */
+		deliveriesCreatedAt: integer("deliveries_created_at", {
+			mode: "timestamp_ms",
+		}),
 		duplicates: integer().notNull().default(0),
 		headers: text({ mode: "json" }).$type<Record<string, string>>().notNull(),
 		// Exactly the body received, because signatures cover every byte. Intake stores
@@ -29,5 +34,10 @@ export const events = sqliteTable(
 		uniqueIndex("events_verified_once")
 			.on(table.source, table.eventId)
 			.where(sql`${table.verifiedAt} is not null`),
+		index("events_without_deliveries")
+			.on(table.receivedAt)
+			.where(
+				sql`${table.verifiedAt} is not null and ${table.deliveriesCreatedAt} is null`,
+			),
 	],
 );

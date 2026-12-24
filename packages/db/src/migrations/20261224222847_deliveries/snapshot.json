@@ -1,0 +1,505 @@
+{
+	"version": "7",
+	"dialect": "sqlite",
+	"id": "5c293d70-f355-4ada-a20a-9ebe8a5f2cee",
+	"prevIds": ["e86055d8-8425-45e9-a502-1ce2d6943e6c"],
+	"ddl": [
+		{
+			"name": "apps",
+			"entityType": "tables"
+		},
+		{
+			"name": "attempts",
+			"entityType": "tables"
+		},
+		{
+			"name": "deliveries",
+			"entityType": "tables"
+		},
+		{
+			"name": "events",
+			"entityType": "tables"
+		},
+		{
+			"table": "apps",
+			"name": "id",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "apps",
+			"name": "name",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "apps",
+			"name": "url",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "apps",
+			"name": "secret",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "apps",
+			"name": "added_at",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "apps",
+			"name": "failing_since",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "apps",
+			"name": "paused_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "apps",
+			"name": "next_probe_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "apps",
+			"name": "send_limit",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "6",
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "attempts",
+			"name": "event_id",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "attempts",
+			"name": "app_id",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "attempts",
+			"name": "number",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "attempts",
+			"name": "started_at",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "attempts",
+			"name": "finished_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "attempts",
+			"name": "http_status",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "attempts",
+			"name": "error",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "attempts",
+			"name": "reply",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "deliveries",
+			"name": "event_id",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "deliveries",
+			"name": "app_id",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "deliveries",
+			"name": "status",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "'waiting'",
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "deliveries",
+			"name": "attempts",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "0",
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "deliveries",
+			"name": "created_at",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "deliveries",
+			"name": "due_at",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "deliveries",
+			"name": "claimed_until",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "deliveries",
+			"name": "last_attempt_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "deliveries",
+			"name": "last_failed_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "deliveries",
+			"name": "delivered_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "deliveries",
+			"name": "retried_early",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "false",
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "id",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "source",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "event_id",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "received_at",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "verified_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "held_reason",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "deliveries_created_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "duplicates",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "0",
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "headers",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "body",
+			"type": "blob",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "deliveries",
+			"name": "deliveries_waiting",
+			"columns": [
+				{
+					"value": "app_id",
+					"isExpression": false
+				},
+				{
+					"value": "due_at",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": "\"deliveries\".\"status\" = 'waiting'",
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "events",
+			"name": "events_verified_once",
+			"columns": [
+				{
+					"value": "source",
+					"isExpression": false
+				},
+				{
+					"value": "event_id",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": "\"events\".\"verified_at\" is not null",
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "events",
+			"name": "events_without_deliveries",
+			"columns": [
+				{
+					"value": "received_at",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": "\"events\".\"verified_at\" is not null and \"events\".\"deliveries_created_at\" is null",
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "deliveries",
+			"name": "fk_deliveries_event_id_events_id_fk",
+			"columns": ["event_id"],
+			"tableTo": "events",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"entityType": "fks"
+		},
+		{
+			"table": "deliveries",
+			"name": "fk_deliveries_app_id_apps_id_fk",
+			"columns": ["app_id"],
+			"tableTo": "apps",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"entityType": "fks"
+		},
+		{
+			"table": "attempts",
+			"name": "attempts_pk",
+			"columns": ["event_id", "app_id", "number"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"table": "deliveries",
+			"name": "deliveries_pk",
+			"columns": ["event_id", "app_id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"table": "apps",
+			"name": "apps_pk",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"table": "events",
+			"name": "events_pk",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		}
+	],
+	"renames": []
+}
