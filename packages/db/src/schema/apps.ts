@@ -7,7 +7,6 @@ export const apps = sqliteTable("apps", {
 	url: text().notNull(),
 	/** Signs what we send to this app. Not the sender's secret. */
 	secret: text().notNull(),
-	/** Set by the database clock. The app gets events that arrive after this. */
 	addedAt: integer("added_at", { mode: "timestamp_ms" }).notNull(),
 	/** The first failure since the last success. Empty means healthy. */
 	failingSince: integer("failing_since", { mode: "timestamp_ms" }),
