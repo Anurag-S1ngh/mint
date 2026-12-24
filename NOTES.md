@@ -11,7 +11,8 @@ were read from the linked pages on 24–25 December 2026 and may change.
 - **Check every new name is unused before its first deploy.** Alchemy silently reuses a D1
   database that already has the same name, and uploading a Worker overwrites one with the
   same name. Everything we create starts with `mint-`.
-- Nothing has been deployed yet. Deploy only when asked.
+- Deployed so far: `mint-intake`, `mint-test-app` and `mint-db`. Deploy anything else only when
+  asked.
 - Build on the free plan. Its daily limits are shared by the whole account.
 - Due 28 December 2026. Paxel runs last, after the build.
 
@@ -185,14 +186,42 @@ Verified against the linked page unless marked otherwise.
   https://alchemy.run/state-store/. Don't lose this folder after the first deploy.
 - Alchemy is a beta (2.0.0-beta.88), so keep its version pinned.
 
-## Test first, once deploying is allowed
+## First deployed tests, 25 December 2026
 
-1. Whether `global_fetch_strictly_public` lets our Worker call the test receiver on
-   `workers.dev`. Cloudflare's docs conflict: the [fetch page][fetch] says yes, the
-   [custom domains page][domains] says only a service binding works. The fallback is a
-   service binding, which skips the public internet and the address blocking.
-2. Whether private addresses and redirects are really blocked.
-3. Whether intake stays under 10 ms CPU with 100 events in 10 seconds.
+Deployed `mint-intake`, `mint-test-app` and `mint-db` on the free plan, then ran
+`scripts/check-intake.ts` twice from India against the live address (served from Singapore).
+CPU times are from Cloudflare's stored logs, which had all 200 requests.
 
+| | Run 1, just after deploying | Run 2, about 45 seconds later |
+|---|---|---|
+| Sent in 10 seconds | 100 | 100 |
+| Accepted with a 200 | 100 | 100 |
+| Saved, body unchanged | 100 | 100 |
+| CPU, median | 2 ms | 1 ms |
+| CPU, 95th percentile | 7 ms | 3 ms |
+| CPU, highest | **15 ms** | 9 ms |
+| Requests over 10 ms | 4 | 0 |
+| Reply time, median / slowest | 116 / 416 ms | 106 / 332 ms |
+
+**Saving works, but CPU has little room.** The free limit is 10 ms per request. Four requests
+went over (15, 11, 12 and 13 ms) and none were stopped. Cloudflare [allows occasional
+overruns][cpu] but stops a Worker that keeps going over. Three of the four came in the first
+0.2 seconds, so warm-up is the likely cause; the fourth came 5.6 seconds in and is
+unexplained. Size was not the cause: the 15 ms request was one of the smallest.
+
+- Signature checks and duplicate checks will add CPU to intake. Measure again after each.
+- The temporary read-back check used 28 and 33 ms because it hashes 100 bodies at once. It
+  will be removed, but it shows that work on many events must be split into small batches.
+
+**The public address works.** With `global_fetch_strictly_public`, intake reached the test app
+at its `workers.dev` address in 3 of 3 tries, and the test app returned the ID it was sent.
+The service binding also worked 3 of 3 times. So the [fetch page][fetch] is right and the
+[custom domains page][domains] is wrong or out of date for this case. Deliver through the
+public address, so test apps and Riya's own apps take the same path.
+
+Still to test: whether private addresses and redirects are really blocked, and intake after a
+long quiet period.
+
+[cpu]: https://developers.cloudflare.com/workers/platform/limits/#cpu-time
 [fetch]: https://developers.cloudflare.com/workers/runtime-apis/fetch/
 [domains]: https://developers.cloudflare.com/workers/configuration/routing/custom-domains/
