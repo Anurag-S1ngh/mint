@@ -7,6 +7,7 @@
 		"test": "bun test"
 	},
 	"devDependencies": {
+		"@mint/db": "workspace:*",
 		"@cloudflare/workers-types": "catalog:",
 		"@mint/config": "workspace:*",
 		"@types/bun": "^1.3.0",

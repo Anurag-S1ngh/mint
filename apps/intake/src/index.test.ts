@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { asD1, migratedDatabase, migrations } from "@mint/db/test/fake-d1";
 import Stripe from "stripe";
 
 import type { IntakeEnv } from "./env";
@@ -10,12 +10,12 @@ import { MAX_BODY_BYTES } from "./limits";
 
 const SECRET = "whsec_made_up_for_tests";
 const EVENT = '{"id":"evt_1","amount": 4200,"customer":"Zoë 테스트"}';
-const MIGRATIONS = `${import.meta.dir}/../../../packages/db/src/migrations`;
 
 describe("saving", () => {
 	test("returns an error, never 200, when the event can't be saved", async () => {
 		const brokenDb = {
-			prepare() {
+			prepare: () => ({ bind: () => ({}) }),
+			batch() {
 				throw new Error("D1 is down");
 			},
 		} as unknown as D1Database;
@@ -199,6 +199,47 @@ test("the migration keeps events saved before it, as not verified", () => {
 	expect(rows(sqlite)[0]?.body).toEqual(new Uint8Array([0, 255]));
 });
 
+describe("creating deliveries", () => {
+	const addApp = (sqlite: Database, id: string, addedAt: number) =>
+		sqlite.run(
+			"INSERT INTO apps (id, name, url, secret, added_at) VALUES (?, ?, 'x', 'x', ?)",
+			[id, id, addedAt],
+		);
+	const deliveries = (sqlite: Database) =>
+		sqlite.query("SELECT app_id, status FROM deliveries ORDER BY 1").all();
+
+	test("one per app that was added before the event, and wakes each", async () => {
+		const sqlite = migratedDatabase();
+		addApp(sqlite, "orders", 1);
+		addApp(sqlite, "stock", 2);
+		addApp(sqlite, "added-later", Date.now() + 60_000);
+		const reply = await send({ DB: asD1(sqlite) });
+		expect(deliveries(sqlite)).toEqual([
+			{ app_id: "orders", status: "waiting" },
+			{ app_id: "stock", status: "waiting" },
+		]);
+		expect(reply.woken).toEqual([["orders", "stock"]]);
+	});
+
+	test("none for a held event, and none again for a duplicate", async () => {
+		const sqlite = migratedDatabase();
+		addApp(sqlite, "orders", 1);
+		const DB = asD1(sqlite);
+		expect((await send({ DB, signature: "" })).woken).toEqual([]);
+		expect(deliveries(sqlite)).toHaveLength(0);
+		await send({ DB });
+		expect((await send({ DB })).woken).toEqual([]);
+		expect(deliveries(sqlite)).toHaveLength(1);
+	});
+
+	test("if deliveries can't be created, the event isn't accepted either", async () => {
+		const sqlite = migratedDatabase();
+		sqlite.run("DROP TABLE deliveries");
+		expect((await send({ DB: asD1(sqlite) })).status).toBe(503);
+		expect(rows(sqlite)).toHaveLength(0);
+	});
+});
+
 type Sent = {
 	DB: D1Database;
 	path: string;
@@ -225,7 +266,14 @@ async function send({
 		headers: signed ? { "stripe-signature": signed } : {},
 		body,
 	});
-	return worker.fetch(request as Parameters<typeof worker.fetch>[0], env);
+	const woken: string[][] = [];
+	env.DELIVERY = { wake: async (appIds) => void woken.push(appIds) };
+	const reply = await worker.fetch(
+		request as Parameters<typeof worker.fetch>[0],
+		env,
+		{ waitUntil() {} } as unknown as ExecutionContext,
+	);
+	return Object.assign(reply, { woken });
 }
 
 /** Signed by Stripe's own library, so our check is tested against theirs. */
@@ -252,35 +300,4 @@ type Row = {
 
 function rows(sqlite: Database) {
 	return sqlite.query("SELECT * FROM events").all() as Row[];
-}
-
-/** The real migrations, so the hand-written SQL can't drift from the schema. */
-function migrations() {
-	return readdirSync(MIGRATIONS)
-		.filter((name) => !name.startsWith("."))
-		.sort()
-		.map((name) => readFileSync(`${MIGRATIONS}/${name}/migration.sql`, "utf8"));
-}
-
-function migratedDatabase() {
-	const sqlite = new Database(":memory:");
-	for (const migration of migrations()) sqlite.run(migration);
-	return sqlite;
-}
-
-function asD1(sqlite: Database) {
-	return {
-		prepare: (sql: string) => ({
-			bind: (...values: unknown[]) => ({
-				first: async () =>
-					sqlite
-						.query(sql)
-						.get(
-							...(values.map((value) =>
-								value instanceof ArrayBuffer ? new Uint8Array(value) : value,
-							) as string[]),
-						),
-			}),
-		}),
-	} as unknown as D1Database;
 }
