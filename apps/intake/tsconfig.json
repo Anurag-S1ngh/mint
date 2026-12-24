@@ -1,0 +1,9 @@
+{
+	"extends": "@mint/config/tsconfig.base.json",
+	"references": [{ "path": "../../packages/db" }],
+	"compilerOptions": {
+		"noEmit": true,
+		"types": ["@cloudflare/workers-types", "bun"]
+	},
+	"include": ["src"]
+}

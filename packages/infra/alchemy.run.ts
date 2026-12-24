@@ -5,6 +5,7 @@ import * as Effect from "effect/Effect";
 import "varlock/auto-load";
 
 export const db = Cloudflare.D1.Database("database", {
+	name: "mint-db",
 	migrations: "../../packages/db/src/migrations",
 });
 
@@ -22,6 +23,14 @@ export const server = Cloudflare.Worker("server", {
 	},
 });
 
+export const testApp = Cloudflare.Worker("test-app", {
+	name: "mint-test-app",
+	main: "../../apps/test-app/src/index.ts",
+	dev: {
+		port: 3003,
+	},
+});
+
 export type ServerEnv = Cloudflare.InferEnv<typeof server>;
 
 export default Alchemy.Stack(
@@ -33,6 +42,24 @@ export default Alchemy.Stack(
 		state: Alchemy.localState(),
 	},
 	Effect.gen(function* () {
+		const testAppWorker = yield* testApp;
+		const intakeWorker = yield* Cloudflare.Worker("intake", {
+			name: "mint-intake",
+			main: "../../apps/intake/src/index.ts",
+			compatibility: {
+				// Lets us reach the test app at its public address on the same account.
+				flags: ["global_fetch_strictly_public"],
+			},
+			env: {
+				DB: db,
+				INTAKE_KEY: Config.Redacted("INTAKE_KEY"),
+				TEST_APP: testAppWorker,
+				TEST_APP_URL: testAppWorker.url.as<string>(),
+			},
+			dev: {
+				port: 3002,
+			},
+		});
 		const serverWorker = yield* server;
 		const webWorker = yield* Cloudflare.Website.Vite("web", {
 			rootDir: "../../apps/web",
@@ -51,6 +78,8 @@ export default Alchemy.Stack(
 		return {
 			web: webWorker.url,
 			server: serverWorker.url,
+			intake: intakeWorker.url,
+			testApp: testAppWorker.url,
 		};
 	}),
 );

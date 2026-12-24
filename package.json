@@ -38,7 +38,8 @@
 		"destroy": "bun run --filter @mint/infra destroy",
 		"env:generate": "varlock codegen --path ./apps/web/ && varlock codegen --path ./apps/server/ && varlock codegen --path ./packages/db/",
 		"postinstall": "varlock codegen --path ./apps/web/ && varlock codegen --path ./apps/server/ && varlock codegen --path ./packages/db/",
-		"check": "biome check --write ."
+		"check": "biome check --write .",
+		"test": "turbo run test"
 	},
 	"dependencies": {
 		"zod": "catalog:"

@@ -36,7 +36,8 @@
 		"destroy": {
 			"cache": false,
 			"interactive": true
-		}
+		},
+		"test": {}
 	},
 	"globalEnv": [
 		"CI",
