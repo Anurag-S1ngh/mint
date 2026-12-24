@@ -44,6 +44,48 @@ export async function readSaved(env: IntakeEnv, run: string) {
 	return Response.json({ saved });
 }
 
+/** Creates one of our two test apps, or makes it succeed, fail or reply slowly. */
+export async function setTestApp(env: IntakeEnv, id: string, mode: string) {
+	if (!["steady", "switchable"].includes(id)) {
+		return Response.json({ error: "Unknown test app." }, { status: 404 });
+	}
+	if (!["ok", "fail", "slow"].includes(mode)) {
+		return Response.json({ error: "Unknown mode." }, { status: 400 });
+	}
+	const url = `${env.TEST_APP_URL.replace(/\/$/, "")}/${mode}`;
+	const secret = `whsec_${crypto.randomUUID().replaceAll("-", "")}`;
+	// The database clock decides when it was added, so no event can slip between.
+	await env.DB.prepare(
+		`INSERT INTO apps (id, name, url, secret, added_at)
+		VALUES (?1, ?1, ?2, ?3, CAST(unixepoch('subsec') * 1000 AS INTEGER))
+		ON CONFLICT (id) DO UPDATE SET url = excluded.url`,
+	)
+		.bind(id, url, secret)
+		.run();
+	return Response.json({ id, mode });
+}
+
+/** How one test run's deliveries are going, per app. */
+export async function readDeliveries(env: IntakeEnv, run: string) {
+	const { results } = await env.DB.prepare(
+		`SELECT apps.id AS app, apps.paused_at IS NOT NULL AS paused, status,
+			count(*) AS deliveries, sum(attempts) AS attempts,
+			max(delivered_at - deliveries.created_at) AS slowest_ms,
+			max(delivered_at) AS last_delivered_at,
+			sum((SELECT count(*) FROM attempts
+				WHERE attempts.event_id = events.id AND attempts.app_id = apps.id
+					AND http_status = 200 AND reply LIKE '%' || events.id || '%')) AS confirmed
+		FROM events
+		JOIN deliveries ON deliveries.event_id = events.id
+		JOIN apps ON apps.id = deliveries.app_id
+		WHERE events.source = 'stripe' AND events.event_id GLOB ?
+		GROUP BY apps.id, status`,
+	)
+		.bind(`evt_${run}_*`)
+		.all();
+	return Response.json({ apps: results });
+}
+
 async function call(send: (init: RequestInit) => Promise<Response>) {
 	const sentId = crypto.randomUUID();
 	try {

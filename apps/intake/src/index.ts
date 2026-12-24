@@ -1,5 +1,5 @@
 import { exactText } from "./body";
-import { reachTestApp, readSaved } from "./checks";
+import { reachTestApp, readDeliveries, readSaved, setTestApp } from "./checks";
 import type { IntakeEnv } from "./env";
 import { MAX_BODY_BYTES } from "./limits";
 import { checkStripeEvent } from "./stripe";
@@ -38,6 +38,10 @@ export default {
 		if (request.method === "GET" && area === "check") {
 			if (name === "test-app") return reachTestApp(env);
 			if (name === "saved" && run) return readSaved(env, run);
+			if (name === "deliveries" && run) return readDeliveries(env, run);
+		}
+		if (request.method === "PUT" && area === "check" && name && run) {
+			return setTestApp(env, name, run);
 		}
 		return notFound();
 	},

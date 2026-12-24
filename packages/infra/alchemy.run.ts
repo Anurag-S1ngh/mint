@@ -31,6 +31,25 @@ export const testApp = Cloudflare.Worker("test-app", {
 	},
 });
 
+export const delivery = Cloudflare.Worker("delivery", {
+	name: "mint-delivery",
+	main: "../../apps/delivery/src/index.ts",
+	// Only intake and the schedule call it, so it has no public address.
+	workersDev: false,
+	compatibility: {
+		// Lets us reach the test app at its public address on the same account.
+		flags: ["global_fetch_strictly_public"],
+	},
+	env: {
+		DB: db,
+		APP_SENDER: Cloudflare.DurableObject("AppSender"),
+	},
+	crons: ["* * * * *"],
+	dev: {
+		port: 3004,
+	},
+});
+
 export type ServerEnv = Cloudflare.InferEnv<typeof server>;
 
 export default Alchemy.Stack(
@@ -43,6 +62,7 @@ export default Alchemy.Stack(
 	},
 	Effect.gen(function* () {
 		const testAppWorker = yield* testApp;
+		const deliveryWorker = yield* delivery;
 		const intakeWorker = yield* Cloudflare.Worker("intake", {
 			name: "mint-intake",
 			main: "../../apps/intake/src/index.ts",
@@ -54,6 +74,7 @@ export default Alchemy.Stack(
 				DB: db,
 				INTAKE_KEY: Config.Redacted("INTAKE_KEY"),
 				STRIPE_WEBHOOK_SECRET: Config.Redacted("STRIPE_WEBHOOK_SECRET"),
+				DELIVERY: Cloudflare.WorkerEntrypoint(deliveryWorker, "Senders"),
 				TEST_APP: testAppWorker,
 				TEST_APP_URL: testAppWorker.url.as<string>(),
 			},
