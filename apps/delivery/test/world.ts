@@ -1,6 +1,7 @@
 import type { Database } from "bun:sqlite";
 import { asD1, migratedDatabase } from "@mint/db/test/fake-d1";
 
+import { type Alarm, Runner } from "../src/runner";
 import type { Fetcher } from "../src/send";
 import { Sender } from "../src/sender";
 import { Store } from "../src/store";
@@ -76,13 +77,72 @@ export class World {
 		return sweep(asD1(this.sqlite), this.now);
 	}
 
-	sender(appId: string) {
-		const step = () => {
-			if (this.crashed || ++this.steps === this.crashAt) {
-				this.crashed = true;
-				throw new Error("Crashed");
-			}
+	/** Each app's alarm. Like the database, it survives a crash. */
+	readonly alarms = new Map<string, number>();
+
+	private step() {
+		if (this.crashed || ++this.steps === this.crashAt) {
+			this.crashed = true;
+			throw new Error("Crashed");
+		}
+	}
+
+	/** A sender with its runner, as they are right after a (re)start. */
+	runner(appId: string) {
+		const sender = this.sender(appId);
+		const stored = async <T>(work: () => T) => {
+			this.step();
+			const result = work();
+			this.step();
+			return result;
 		};
+		const alarm: Alarm = {
+			getAlarm: () => stored(() => this.alarms.get(appId) ?? null),
+			setAlarm: (time) =>
+				stored(() => {
+					this.alarms.set(appId, time);
+				}),
+			deleteAlarm: () =>
+				stored(() => {
+					this.alarms.delete(appId);
+				}),
+		};
+		const batches = { sizes: [] as number[], open: 0, mostOpen: 0 };
+		const runner = new Runner(
+			async () => {
+				batches.mostOpen = Math.max(batches.mostOpen, ++batches.open);
+				const before = this.requests.length;
+				try {
+					return await sender.run();
+				} finally {
+					batches.open--;
+					batches.sizes.push(this.requests.length - before);
+				}
+			},
+			alarm,
+			() => this.now,
+		);
+		return {
+			batches,
+			alarm,
+			start: () => {
+				sender.nudge();
+				return runner.start();
+			},
+		};
+	}
+
+	/** Moves to the alarm and fires it. Cloudflare clears it as it fires. */
+	async fireAlarm(appId: string, runner = this.runner(appId)) {
+		const time = this.alarms.get(appId);
+		if (time === undefined) throw new Error("No alarm is set");
+		this.now = Math.max(this.now, time);
+		this.alarms.delete(appId);
+		await runner.start();
+	}
+
+	sender(appId: string) {
+		const step = () => this.step();
 		// A step on each side: a crash before the save, and just after it.
 		const db = asD1(this.sqlite, { beforeCall: step, afterCall: step });
 		const fetcher: Fetcher = async (url, init) => {
@@ -111,7 +171,7 @@ export class World {
 		this.crashed = false;
 		for (let i = 0; i < minutes; i++) {
 			this.now += MINUTE;
-			for (const appId of await this.sweep()) await this.sender(appId).run();
+			for (const appId of await this.sweep()) await this.runner(appId).start();
 		}
 	}
 
