@@ -283,7 +283,7 @@ with `verified_at` and `held_reason` both empty, so they would never be delivere
   those with a `held_reason`.
 - After changing what intake does, expect both versions to run side by side for a while.
 
-**Large events are over the CPU limit.** Three of each size, sent one at a time. All 12 were
+**Large events were over the CPU limit** (fixed below). Three of each size, sent one at a time. All 12 were
 saved unchanged on both versions, and 1,000,001 bytes got a 413. None were stopped.
 
 | Size   | CPU, highest before | CPU, highest after |
@@ -297,6 +297,29 @@ saved unchanged on both versions, and 1,000,001 bytes got a 413. None were stopp
   The sender would get an error and nothing would be saved.
 - The checks aren't the main cause: the old version was about as slow. Likely cause, not
   proven: D1 turns the raw bytes into a list of numbers to send them.
+
+### Bodies stored as text, 25 December 2026
+
+Intake now stores a body as text when that text turns back into exactly the same bytes, and as
+raw bytes otherwise (invalid UTF-8 or a zero character). Only `mint-intake` was redeployed. The
+tests started once the new version had answered 40 checks in a row.
+
+| Highest CPU                     | Raw bytes  | Text     |
+| ------------------------------- | ---------- | -------- |
+| 100 normal events in 10 seconds | 4 to 8 ms  | 3 ms     |
+| 100 KB                          | 7 ms       | 3 ms     |
+| 250 KB                          | 8 ms       | 3 ms     |
+| 500 KB                          | 15 ms      | 5 ms     |
+| 750 KB                          | not tested | 7 ms     |
+| 990 KB                          | **41 ms**  | **8 ms** |
+
+- Raw bytes had 3 events of each large size, text had 10. The normal events were one run for
+  text and three for raw bytes. All 187 test requests were logged and none went over 10 ms.
+- All 50 large events were saved unchanged as text, and a 1 KB event that is not valid text was
+  saved unchanged as raw bytes.
+- **Decision:** the size limit stays at 1 MB.
+- Not covered: large events that arrive together or right after a quiet period, and large
+  bodies that are not valid text, which should still cost about as much as before.
 
 [cpu]: https://developers.cloudflare.com/workers/platform/limits/#cpu-time
 [fetch]: https://developers.cloudflare.com/workers/runtime-apis/fetch/
