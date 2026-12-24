@@ -1,7 +1,7 @@
-import { type Database, createDb } from "@mint/db";
+import { createDb, type Database } from "@mint/db";
 
 import { ENV } from "./env.server";
 
 export function getDb(): Database {
-  return createDb(ENV);
+	return createDb(ENV);
 }
