@@ -246,7 +246,7 @@ ran three times on each version, and all 600 events were saved unchanged.
 
 ### Stripe signature and duplicate checks
 
-Built and tested locally on 25 December 2026. CPU time still has to be measured once deployed.
+Built and deployed on 25 December 2026. Only `mint-db` and `mint-intake` changed.
 
 - Intake accepts only `stripe` for now. Any other sender name gets a 404.
 - `verified_at` is empty on a held event. `held_reason` says why: `signature_missing`,
@@ -259,6 +259,44 @@ Built and tested locally on 25 December 2026. CPU time still has to be measured 
 - Events saved before this change count as not verified.
 - Not built yet: rechecking held events after the secret is fixed, the alert, and the cap on
   held events. Until the cap exists, anyone with the intake address could fill the database.
+
+**Measured before and after the checks.** 100 signed events in 10 seconds, three times each.
+
+|                                      | Before           | After                      |
+| ------------------------------------ | ---------------- | -------------------------- |
+| Saved unchanged, of 300              | 300              | 300 (4 by the old version) |
+| CPU, highest: right after deploying  | 3 ms             | 7 ms                       |
+| CPU, highest: about 45 seconds later | 4 ms             | 4 ms                       |
+| CPU, highest: after 32 quiet minutes | 5 ms             | 8 ms                       |
+| CPU, median in each run              | 1, 1, 2 ms       | 2, 1, 1 ms                 |
+| Slowest reply in each run            | 309, 334, 803 ms | 322, 359, 490 ms           |
+
+Each run then sent 35 more in bursts: 10 new events as two copies at once, 10 repeats and 5 with
+a bad signature. In runs 2 and 3 every one was counted once or held correctly. Of those 105
+requests, one used 11 ms and the rest 10 ms or less.
+
+**Run 1 failed its check, because the old version was still answering.** For at least 11 seconds
+after the deploy finished, the old version took 8 of the 135 requests. All 8 were saved, but
+with `verified_at` and `held_reason` both empty, so they would never be delivered.
+
+- The recheck of held events must include every event with an empty `verified_at`, not only
+  those with a `held_reason`.
+- After changing what intake does, expect both versions to run side by side for a while.
+
+**Large events are over the CPU limit.** Three of each size, sent one at a time. All 12 were
+saved unchanged on both versions, and 1,000,001 bytes got a 413. None were stopped.
+
+| Size   | CPU, highest before | CPU, highest after |
+| ------ | ------------------- | ------------------ |
+| 100 KB | 7 ms                | 7 ms               |
+| 250 KB | 9 ms                | 8 ms               |
+| 500 KB | **18 ms**           | **15 ms**          |
+| 990 KB | **37 ms**           | **41 ms**          |
+
+- Every 500 KB and 990 KB event went over 10 ms, so many arriving together could be stopped.
+  The sender would get an error and nothing would be saved.
+- The checks aren't the main cause: the old version was about as slow. Likely cause, not
+  proven: D1 turns the raw bytes into a list of numbers to send them.
 
 [cpu]: https://developers.cloudflare.com/workers/platform/limits/#cpu-time
 [fetch]: https://developers.cloudflare.com/workers/runtime-apis/fetch/
