@@ -14,17 +14,17 @@ were read from the linked pages on 24–25 December 2026 and may change.
 
 ## Decisions
 
-| Decision | Why |
-|---|---|
-| Push model: save first, then deliver. Apps never poll | Reply 200 only once the event is safely stored |
-| All Cloudflare: Workers, D1, Durable Objects, a one-minute cron | No sleeping server, per-minute cron and exact timers on the free plan |
-| One Durable Object per receiving app, not one shared queue | A slow app only delays itself. Free Queues also drop messages after 24 hours |
-| D1 is the source of truth | Losing a timer never loses an event; cron finds overdue work |
-| Intake is its own small Worker | A dashboard change can't break the part that must never fail |
-| Test receiver is its own Worker | Reviewers get a real HTTP target without setting up a server |
-| No login; a private sandbox per visitor | Reviewers don't affect each other |
-| Riya can add her own app, after confirming a code | See "Confirming a new app" |
-| Extra feature: the outage report | Retries fix the events, but not the customers |
+| Decision                                                        | Why                                                                          |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Push model: save first, then deliver. Apps never poll           | Reply 200 only once the event is safely stored                               |
+| All Cloudflare: Workers, D1, Durable Objects, a one-minute cron | No sleeping server, per-minute cron and exact timers on the free plan        |
+| One Durable Object per receiving app, not one shared queue      | A slow app only delays itself. Free Queues also drop messages after 24 hours |
+| D1 is the source of truth                                       | Losing a timer never loses an event; cron finds overdue work                 |
+| Intake is its own small Worker                                  | A dashboard change can't break the part that must never fail                 |
+| Test receiver is its own Worker                                 | Reviewers get a real HTTP target without setting up a server                 |
+| No login; a private sandbox per visitor                         | Reviewers don't affect each other                                            |
+| Riya can add her own app, after confirming a code               | See "Confirming a new app"                                                   |
+| Extra feature: the outage report                                | Retries fix the events, but not the customers                                |
 
 ### Delivery
 
@@ -108,14 +108,14 @@ Rejected extras: comparing with Stripe's records (needs live API keys), AI expla
 
 ## Free limits that shaped the design
 
-| Service | Limit | Source |
-|---|---|---|
-| Workers | 100,000 requests/day, 10 ms CPU, 50 outgoing requests per call | https://developers.cloudflare.com/workers/platform/limits/ |
-| D1 | 100,000 rows written/day, 500 MB per database | https://developers.cloudflare.com/d1/platform/pricing/ |
-| Durable Objects | 100,000 requests/day; alarms run at least once | https://developers.cloudflare.com/durable-objects/platform/pricing/ |
-| Queues (not used) | 10,000 operations/day, 24-hour retention | https://developers.cloudflare.com/queues/platform/limits/ |
-| Vercel Hobby (not used) | Cron once a day | https://vercel.com/docs/cron-jobs/usage-and-pricing |
-| Neon Free (not used) | 100 compute-hours/month | https://neon.com/docs/introduction/plans |
+| Service                 | Limit                                                          | Source                                                              |
+| ----------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Workers                 | 100,000 requests/day, 10 ms CPU, 50 outgoing requests per call | https://developers.cloudflare.com/workers/platform/limits/          |
+| D1                      | 100,000 rows written/day, 500 MB per database                  | https://developers.cloudflare.com/d1/platform/pricing/              |
+| Durable Objects         | 100,000 requests/day; alarms run at least once                 | https://developers.cloudflare.com/durable-objects/platform/pricing/ |
+| Queues (not used)       | 10,000 operations/day, 24-hour retention                       | https://developers.cloudflare.com/queues/platform/limits/           |
+| Vercel Hobby (not used) | Cron once a day                                                | https://vercel.com/docs/cron-jobs/usage-and-pricing                 |
+| Neon Free (not used)    | 100 compute-hours/month                                        | https://neon.com/docs/introduction/plans                            |
 
 About 5,000 events/day fits in D1's free writes. This is an estimate, not measured.
 
@@ -131,6 +131,7 @@ About 5,000 events/day fits in D1's free writes. This is an estimate, not measur
 Verified against the linked page unless marked otherwise.
 
 **Hookdeck** (closest to Mint)
+
 - 4.8 from 71 reviews. Complaints: price, a complex interface, and one reviewer on
   hard-to-find settings: https://www.g2.com/products/hookdeck/reviews
 - Duplicate checks are best-effort, 1 hour at most: https://hookdeck.com/docs/deduplication
@@ -144,6 +145,7 @@ Verified against the linked page unless marked otherwise.
   https://github.com/hookdeck/outpost/issues/611
 
 **Svix**
+
 - 5.0 from 14 reviews. One reviewer each on price and admin speed:
   https://www.g2.com/products/svix/reviews
 - Svix Ingest receives, verifies, retries and fans out, so it competes directly:
@@ -152,16 +154,19 @@ Verified against the linked page unless marked otherwise.
   switch this off: https://docs.svix.com/retries
 
 **Convoy**
+
 - Pausing failing endpoints needs a licence and is off by default:
   https://www.getconvoy.io/docs/product-manual/circuit-breaker
 - Retries stopped after a 2023 update, since fixed: https://github.com/frain-dev/convoy/issues/1811
 
 **Not verified**
+
 - That none of them has a customer-level outage report. None appeared in their docs
   indexes or a web search, but one could exist.
 - How they feel to use. We read docs, reviews and issues, but didn't use the products.
 
 **Corrected along the way**
+
 - We first cited Convoy issue 2074 as an event that returned 200 and never appeared. The
   reporter had misconfigured their setup. Don't use it.
 - We first described Svix as mainly for sending. Svix Ingest receives too.
