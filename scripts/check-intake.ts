@@ -26,7 +26,7 @@ const started = performance.now();
 const results = await Promise.all(
 	bodies.map(async (body, i) => {
 		await Bun.sleep((i * WINDOW_MS) / TOTAL);
-		return send(body, secret);
+		return send(body, secret, "main");
 	}),
 );
 const seconds = (performance.now() - started) / 1000;
@@ -91,7 +91,9 @@ const passed =
 console.log(passed ? "PASSED" : "FAILED");
 process.exit(passed ? 0 : 1);
 
-async function send(body: string, signingSecret: string) {
+async function send(body: string, signingSecret: string, part = "extra") {
+	// Intake ignores the query. It labels each request in Cloudflare's logs.
+	const url = `${base}/in/${key}/stripe?test=${run}-${part}`;
 	const timestamp = Math.floor(Date.now() / 1000);
 	const signature = createHmac("sha256", signingSecret)
 		.update(`${timestamp}.${body}`)
@@ -99,7 +101,7 @@ async function send(body: string, signingSecret: string) {
 	const sha256 = new Bun.CryptoHasher("sha256").update(body).digest("hex");
 	const sentAt = performance.now();
 	try {
-		const reply = await fetch(`${base}/in/${key}/stripe`, {
+		const reply = await fetch(url, {
 			method: "POST",
 			headers: {
 				"content-type": "application/json",
