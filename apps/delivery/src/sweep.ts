@@ -1,0 +1,40 @@
+/** Per run. Anything left over is picked up a minute later. */
+const EVENTS_PER_SWEEP = 200;
+
+const WITHOUT_DELIVERIES = `
+	SELECT id FROM events
+	WHERE verified_at IS NOT NULL AND deliveries_created_at IS NULL
+	ORDER BY received_at LIMIT ${EVENTS_PER_SWEEP}`;
+
+/**
+ * Runs every minute and catches whatever was missed: verified events that have
+ * no deliveries, and deliveries whose sender was never woken. Returns the apps
+ * that have something due.
+ */
+export async function sweep(db: D1Database, now: number) {
+	const results = await db.batch<{ id: string }>([
+		db
+			.prepare(
+				`INSERT INTO deliveries (event_id, app_id, created_at, due_at)
+				SELECT events.id, apps.id, ?1, ?1
+				FROM events JOIN apps ON apps.added_at <= events.received_at
+				WHERE events.id IN (${WITHOUT_DELIVERIES})
+				ON CONFLICT DO NOTHING`,
+			)
+			.bind(now),
+		db
+			.prepare(
+				`UPDATE events SET deliveries_created_at = ?1
+				WHERE id IN (${WITHOUT_DELIVERIES})`,
+			)
+			.bind(now),
+		db
+			.prepare(
+				`SELECT id FROM apps WHERE EXISTS (
+					SELECT 1 FROM deliveries
+					WHERE app_id = apps.id AND status = 'waiting' AND due_at <= ?1)`,
+			)
+			.bind(now),
+	]);
+	return results.at(-1)?.results.map((app) => app.id) ?? [];
+}
