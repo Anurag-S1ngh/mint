@@ -5,8 +5,8 @@ import { createHmac } from "node:crypto";
  * over the limit, and one that is not valid text. Reads each back from the database and compares.
  * Usage: INTAKE_KEY=... STRIPE_WEBHOOK_SECRET=... bun scripts/check-large-events.ts <intake url>
  */
-const SIZES = [100_000, 250_000, 500_000, 990_000];
-const COPIES = 3;
+const SIZES = [100_000, 250_000, 500_000, 750_000, 990_000];
+const COPIES = 10;
 const TOO_LARGE = 1_000_001;
 
 const base = process.argv[2]?.replace(/\/$/, "");
