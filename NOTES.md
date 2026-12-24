@@ -8,6 +8,9 @@ were read from the linked pages on 24–25 December 2026 and may change.
 - **Never touch, rename or delete anything else in the Cloudflare account.** It holds
   other projects. List names read-only before the first deploy, and never use
   Alchemy's `--adopt`, which takes over resources it did not create.
+- **Check every new name is unused before its first deploy.** Alchemy silently reuses a D1
+  database that already has the same name, and uploading a Worker overwrites one with the
+  same name. Everything we create starts with `mint-`.
 - Nothing has been deployed yet. Deploy only when asked.
 - Build on the free plan. Its daily limits are shared by the whole account.
 - Due 28 December 2026. Paxel runs last, after the build.
