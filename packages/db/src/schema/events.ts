@@ -20,7 +20,8 @@ export const events = sqliteTable(
 		heldReason: text("held_reason"),
 		duplicates: integer().notNull().default(0),
 		headers: text({ mode: "json" }).$type<Record<string, string>>().notNull(),
-		// Raw bytes, not text or JSON: signatures only match the exact body received.
+		// Exactly the body received, because signatures cover every byte. Intake stores
+		// it as text when that is lossless and as raw bytes otherwise.
 		body: blob({ mode: "buffer" }).notNull(),
 	},
 	(table) => [

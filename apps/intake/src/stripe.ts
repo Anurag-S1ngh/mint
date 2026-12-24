@@ -10,6 +10,8 @@ export type HeldReason =
 type StripeEvent = {
 	header: string | null;
 	body: ArrayBuffer;
+	/** The body as text, or null if it is not exact text. */
+	text: string | null;
 	secret: string;
 	/** Arrival time, not "now", so a held event can be checked again later. */
 	receivedAt: number;
@@ -17,7 +19,9 @@ type StripeEvent = {
 
 /** Returns why the event must be held, or null if it is genuine. */
 export async function checkStripeEvent(event: StripeEvent) {
-	const eventId = readEventId(event.body);
+	const eventId = readEventId(
+		event.text ?? new TextDecoder().decode(event.body),
+	);
 	const heldReason =
 		(await checkSignature(event)) ?? (eventId ? null : "event_id_missing");
 	return { eventId, heldReason };
@@ -62,9 +66,9 @@ async function checkSignature({
 	return age > MAX_AGE_SECONDS ? "signature_too_old" : null;
 }
 
-function readEventId(body: ArrayBuffer) {
+function readEventId(text: string) {
 	try {
-		const id = JSON.parse(new TextDecoder().decode(body))?.id;
+		const id = JSON.parse(text)?.id;
 		return typeof id === "string" && id ? id : null;
 	} catch {
 		return null;

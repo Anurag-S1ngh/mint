@@ -1,5 +1,6 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
+import { createHmac } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import Stripe from "stripe";
 
@@ -29,7 +30,7 @@ describe("saving", () => {
 		expect(reply.status).toBe(200);
 		const [row] = rows(sqlite);
 		expect(await reply.json()).toEqual({ id: row?.id, status: "accepted" });
-		expect(new TextDecoder().decode(row?.body)).toBe(EVENT);
+		expect(row?.body).toBe(EVENT);
 		expect(JSON.parse(row?.headers ?? "")["stripe-signature"]).toBe(signature);
 	});
 
@@ -39,6 +40,47 @@ describe("saving", () => {
 		expect((await send({ DB, path: "/in/right-key/other" })).status).toBe(404);
 		const body = "x".repeat(MAX_BODY_BYTES + 1);
 		expect((await send({ DB, body })).status).toBe(413);
+	});
+});
+
+describe("the stored body has exactly the bytes received", () => {
+	const bytes = (...parts: (string | number[])[]) =>
+		Buffer.concat(parts.map((part) => Buffer.from(part as string)));
+	const bodies: [string, string, Buffer][] = [
+		["plain JSON", "text", bytes('{"id":"evt_1"}')],
+		["accents, Korean and emoji", "text", bytes('{"a":"Zoë 테스트 🧾"}')],
+		["Windows line endings", "text", bytes("{\r\n}\r\n")],
+		["a leading byte-order mark", "text", bytes([0xef, 0xbb, 0xbf], "{}")],
+		["empty", "text", bytes("")],
+		["one invalid byte", "blob", bytes('{"a":"', [0xff], '"}')],
+		["half a character at the end", "blob", bytes("{}", [0xe2, 0x82])],
+		["a zero byte", "blob", bytes("a", [0], "b")],
+	];
+	test.each(bodies)("%s", async (_, storedAs, body) => {
+		const sqlite = migratedDatabase();
+		await send({ DB: asD1(sqlite), body, signature: "" });
+		const row = sqlite
+			.query(
+				"SELECT typeof(body) AS type, hex(CAST(body AS BLOB)) AS hex FROM events",
+			)
+			.get() as { type: string; hex: string };
+		expect(row).toEqual({
+			type: storedAs,
+			hex: body.toString("hex").toUpperCase(),
+		});
+	});
+
+	test("an event that is not valid text still passes its signature check", async () => {
+		const sqlite = migratedDatabase();
+		const body = bytes('{"id":"evt_1","a":"', [0xff], '"}');
+		const timestamp = Math.floor(Date.now() / 1000);
+		const v1 = createHmac("sha256", SECRET)
+			.update(`${timestamp}.`)
+			.update(body)
+			.digest("hex");
+		const signature = `t=${timestamp},v1=${v1}`;
+		const reply = await send({ DB: asD1(sqlite), body, signature });
+		expect(await reply.json()).toMatchObject({ status: "accepted" });
 	});
 });
 
@@ -105,7 +147,7 @@ describe("signatures", async () => {
 		expect(await reply.json()).toMatchObject({ status: "held" });
 		const [row] = rows(sqlite);
 		expect(row).toMatchObject({ held_reason: reason, verified_at: null });
-		expect(new TextDecoder().decode(row?.body)).toBe(sent.body ?? EVENT);
+		expect(row?.body).toBe(sent.body ?? EVENT);
 	});
 });
 
@@ -154,13 +196,13 @@ test("the migration keeps events saved before it, as not verified", () => {
 	sqlite.run("INSERT INTO events VALUES ('old', 'load-1', 1, '{}', x'00ff')");
 	for (const migration of rest) sqlite.run(migration);
 	expect(rows(sqlite)).toMatchObject([{ id: "old", verified_at: null }]);
-	expect([...(rows(sqlite)[0]?.body ?? [])]).toEqual([0, 255]);
+	expect(rows(sqlite)[0]?.body).toEqual(new Uint8Array([0, 255]));
 });
 
 type Sent = {
 	DB: D1Database;
 	path: string;
-	body: string;
+	body: string | Buffer;
 	signature: string;
 	secret: string;
 };
@@ -172,7 +214,7 @@ async function send({
 	signature,
 	secret = SECRET,
 }: Partial<Sent>) {
-	const signed = signature ?? (await sign(body));
+	const signed = signature ?? (await sign(String(body)));
 	const env = {
 		DB,
 		INTAKE_KEY: "right-key",
@@ -205,7 +247,7 @@ type Row = {
 	held_reason: string | null;
 	duplicates: number;
 	headers: string;
-	body: Uint8Array;
+	body: string | Uint8Array;
 };
 
 function rows(sqlite: Database) {

@@ -1,3 +1,4 @@
+import { exactText } from "./body";
 import { reachTestApp, readSaved } from "./checks";
 import type { IntakeEnv } from "./env";
 import { MAX_BODY_BYTES } from "./limits";
@@ -45,15 +46,25 @@ async function saveStripeEvent(request: Request, env: IntakeEnv) {
 	const receivedAt = Date.now();
 	const headers = JSON.stringify(Object.fromEntries(request.headers));
 	try {
+		const text = exactText(body);
 		const { eventId, heldReason } = await checkStripeEvent({
 			header: request.headers.get("stripe-signature"),
 			body,
+			text,
 			secret: env.STRIPE_WEBHOOK_SECRET,
 			receivedAt,
 		});
 		const verifiedAt = heldReason ? null : receivedAt;
 		const saved = await env.DB.prepare(SAVE_EVENT)
-			.bind(id, eventId, receivedAt, verifiedAt, heldReason, headers, body)
+			.bind(
+				id,
+				eventId,
+				receivedAt,
+				verifiedAt,
+				heldReason,
+				headers,
+				text ?? body,
+			)
 			.first<{ id: string }>();
 		if (!saved) throw new Error("The database did not confirm the save");
 
