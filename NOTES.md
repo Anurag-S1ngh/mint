@@ -203,7 +203,7 @@ CPU times are from Cloudflare's stored logs, which had all 200 requests.
 | Requests over 10 ms          | 4                           | 0                             |
 | Reply time, median / slowest | 116 / 416 ms                | 106 / 332 ms                  |
 
-**Saving works, but CPU has little room.** The free limit is 10 ms per request. Four requests
+**Saving works, but CPU had little room** (fixed below). The free limit is 10 ms per request. Four requests
 went over (15, 11, 12 and 13 ms) and none were stopped. Cloudflare [allows occasional
 overruns][cpu] but stops a Worker that keeps going over. Three of the four came in the first
 0.2 seconds, so warm-up is the likely cause; the fourth came 5.6 seconds in and is
@@ -219,8 +219,30 @@ The service binding also worked 3 of 3 times. So the [fetch page][fetch] is righ
 [custom domains page][domains] is wrong or out of date for this case. Deliver through the
 public address, so test apps and Riya's own apps take the same path.
 
-Still to test: whether private addresses and redirects are really blocked, and intake after a
-long quiet period.
+Still to test: whether private addresses and redirects are really blocked.
+
+### Intake rewritten in plain Worker code, same day
+
+Intake loaded Hono and Drizzle to do one insert. Replacing both with plain Worker code and SQL
+cut the minified code from 131 KB to 1.7 KB. Only `mint-intake` was redeployed. The same test
+ran three times on each version, and all 600 events were saved unchanged.
+
+|                                          | Before            | After            |
+| ---------------------------------------- | ----------------- | ---------------- |
+| **CPU, highest:** right after deploying  | 15 ms             | **3 ms**         |
+| **CPU, highest:** about 45 seconds later | 9 ms              | **4 ms**         |
+| **CPU, highest:** after a quiet period   | 19 ms             | **5 ms**         |
+| Requests over 10 ms, of 300              | 5                 | **0**            |
+| CPU, median in each run                  | 2, 1, 2 ms        | 1, 1, 2 ms       |
+| Slowest reply in each run                | 416, 332, 1630 ms | 309, 334, 803 ms |
+
+- The quiet periods differ: about 12 minutes before and 32 minutes after. The second was meant
+  to match but started late. The new version had the longer wait and still used less CPU.
+- One run per case, so treat small differences as noise.
+- **Decision:** intake stays free of frameworks and ORMs. The table is still defined with
+  Drizzle in `packages/db`, and a test runs intake's SQL against the real migrations so the two
+  can't drift apart. The dashboard API keeps Hono, oRPC and Drizzle.
+- The first replies after a quiet period are still slow (up to 0.8 seconds), though CPU is low.
 
 [cpu]: https://developers.cloudflare.com/workers/platform/limits/#cpu-time
 [fetch]: https://developers.cloudflare.com/workers/runtime-apis/fetch/
