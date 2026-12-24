@@ -22,8 +22,10 @@ const SAVE_EVENT = `
 // Neither does a held event.
 const CREATE_DELIVERIES = `
 	INSERT INTO deliveries (event_id, app_id, created_at, due_at)
-	SELECT events.id, apps.id, ?2, ?2
-	FROM events JOIN apps ON apps.added_at <= events.received_at
+	SELECT events.id, app_sources.app_id, ?2, ?2
+	FROM events
+	JOIN app_sources ON app_sources.source = events.source
+		AND app_sources.chosen_at <= events.received_at
 	WHERE events.id = ?1 AND events.verified_at IS NOT NULL
 	RETURNING app_id`;
 

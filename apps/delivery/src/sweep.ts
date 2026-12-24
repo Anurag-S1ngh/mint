@@ -8,7 +8,7 @@ const WITHOUT_DELIVERIES = `
 
 /**
  * Runs every minute and catches whatever was missed: verified events that have
- * no deliveries, and deliveries whose sender was never woken. Returns the apps
+ * no deliveries for the apps that chose their sender, and deliveries whose sender was never woken. Returns the apps
  * that have something due.
  */
 export async function sweep(db: D1Database, now: number) {
@@ -16,8 +16,10 @@ export async function sweep(db: D1Database, now: number) {
 		db
 			.prepare(
 				`INSERT INTO deliveries (event_id, app_id, created_at, due_at)
-				SELECT events.id, apps.id, ?1, ?1
-				FROM events JOIN apps ON apps.added_at <= events.received_at
+				SELECT events.id, app_sources.app_id, ?1, ?1
+				FROM events
+				JOIN app_sources ON app_sources.source = events.source
+					AND app_sources.chosen_at <= events.received_at
 				WHERE events.id IN (${WITHOUT_DELIVERIES})
 				ON CONFLICT DO NOTHING`,
 			)

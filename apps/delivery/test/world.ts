@@ -34,11 +34,19 @@ export class World {
 	private answers = new Map<string, Answer>();
 	readonly sqlite: Database = migratedDatabase();
 
-	addApp(id: string, answer: Answer, addedAt = START) {
+	addApp(id: string, answer: Answer, sources = ["stripe"]) {
 		this.answers.set(id, answer);
 		this.sqlite.run(
 			"INSERT INTO apps (id, name, url, secret, added_at) VALUES (?, ?, ?, ?, ?)",
-			[id, id, `https://${id}.test/hook`, `whsec_${id}`, addedAt],
+			[id, id, `https://${id}.test/hook`, `whsec_${id}`, START],
+		);
+		for (const source of sources) this.choose(id, source);
+	}
+
+	choose(appId: string, source: string, chosenAt = START) {
+		this.sqlite.run(
+			"INSERT INTO app_sources (source, app_id, chosen_at) VALUES (?, ?, ?)",
+			[source, appId, chosenAt],
 		);
 	}
 
@@ -47,11 +55,16 @@ export class World {
 	}
 
 	/** A verified event. The sweep gives it its deliveries. */
-	addEvent(id: string, receivedAt = this.now, body: string | Uint8Array = id) {
+	addEvent(
+		id: string,
+		receivedAt = this.now,
+		body: string | Uint8Array = id,
+		source = "stripe",
+	) {
 		this.sqlite.run(
 			`INSERT INTO events (id, source, event_id, received_at, verified_at, headers, body)
-			VALUES (?, 'stripe', ?, ?, ?, '{"content-type":"application/json"}', ?)`,
-			[id, `evt_${id}`, receivedAt, receivedAt, body],
+			VALUES (?, ?, ?, ?, ?, '{"content-type":"application/json"}', ?)`,
+			[id, source, `evt_${id}`, receivedAt, receivedAt, body],
 		);
 	}
 

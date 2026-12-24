@@ -249,7 +249,7 @@ test("a new event doesn't wait for a slow reply to an earlier one", async () => 
 describe("the one-minute sweep", () => {
 	test("finds verified events with no deliveries, only if the app came first", async () => {
 		const world = new World();
-		world.addApp("orders", ok, START);
+		world.addApp("orders", ok);
 		world.addEvent("before", START - 1);
 		world.addEvent("after", START + 1);
 		world.addEvent("held", START + 1);
@@ -259,6 +259,41 @@ describe("the one-minute sweep", () => {
 		await world.runUntil("orders", world.now);
 		expect([...world.received("orders")]).toEqual(["after"]);
 		expect(await world.sweep()).toEqual([]);
+	});
+
+	test("gives each app only the senders it chose, from when it chose them", async () => {
+		const world = new World();
+		world.addApp("orders", ok, ["stripe"]);
+		world.addApp("stock", ok, ["stripe", "shopify"]);
+		world.addApp("undecided", ok, []);
+		world.choose("orders", "shopify", START + 10);
+		world.addEvent("payment", START + 1, "{}", "stripe");
+		world.addEvent("early-order", START + 9, "{}", "shopify");
+		world.addEvent("later-order", START + 10, "{}", "shopify");
+		world.addEvent("push", START + 11, "{}", "github");
+		world.now = START + MINUTE;
+
+		expect((await world.sweep()).sort()).toEqual(["orders", "stock"]);
+		for (const app of ["orders", "stock"]) {
+			await world.sender(app).run();
+		}
+		expect([...world.received("orders")].sort()).toEqual([
+			"later-order",
+			"payment",
+		]);
+		expect([...world.received("stock")].sort()).toEqual([
+			"early-order",
+			"later-order",
+			"payment",
+		]);
+		expect(world.received("undecided").size).toBe(0);
+		// The event nobody chose is settled too, not looked at every minute.
+		expect(await world.sweep()).toEqual([]);
+		expect(
+			world.sqlite
+				.query("SELECT id FROM events WHERE deliveries_created_at IS NULL")
+				.all(),
+		).toEqual([]);
 	});
 
 	test("gets through more events than fit in one sweep", async () => {

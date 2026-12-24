@@ -44,9 +44,17 @@ export async function readSaved(env: IntakeEnv, run: string) {
 	return Response.json({ saved });
 }
 
-/** Creates one of our two test apps, or makes it succeed, fail or reply slowly. */
+/** Our test apps and the sender each one chose. */
+const TEST_APPS = new Map([
+	["steady", "stripe"],
+	["switchable", "stripe"],
+	["shopify-only", "shopify"],
+]);
+
+/** Creates one of our test apps, or makes it succeed, fail or reply slowly. */
 export async function setTestApp(env: IntakeEnv, id: string, mode: string) {
-	if (!["steady", "switchable"].includes(id)) {
+	const source = TEST_APPS.get(id);
+	if (!source) {
 		return Response.json({ error: "Unknown test app." }, { status: 404 });
 	}
 	if (!["ok", "fail", "slow"].includes(mode)) {
@@ -55,13 +63,18 @@ export async function setTestApp(env: IntakeEnv, id: string, mode: string) {
 	const url = `${env.TEST_APP_URL.replace(/\/$/, "")}/${mode}`;
 	const secret = `whsec_${crypto.randomUUID().replaceAll("-", "")}`;
 	// The database clock decides when it was added, so no event can slip between.
-	await env.DB.prepare(
-		`INSERT INTO apps (id, name, url, secret, added_at)
-		VALUES (?1, ?1, ?2, ?3, CAST(unixepoch('subsec') * 1000 AS INTEGER))
-		ON CONFLICT (id) DO UPDATE SET url = excluded.url`,
-	)
-		.bind(id, url, secret)
-		.run();
+	await env.DB.batch([
+		env.DB.prepare(
+			`INSERT INTO apps (id, name, url, secret, added_at)
+			VALUES (?1, ?1, ?2, ?3, CAST(unixepoch('subsec') * 1000 AS INTEGER))
+			ON CONFLICT (id) DO UPDATE SET url = excluded.url`,
+		).bind(id, url, secret),
+		env.DB.prepare(
+			`INSERT INTO app_sources (source, app_id, chosen_at)
+			VALUES (?, ?, CAST(unixepoch('subsec') * 1000 AS INTEGER))
+			ON CONFLICT DO NOTHING`,
+		).bind(source, id),
+	]);
 	return Response.json({ id, mode });
 }
 

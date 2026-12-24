@@ -200,19 +200,30 @@ test("the migration keeps events saved before it, as not verified", () => {
 });
 
 describe("creating deliveries", () => {
-	const addApp = (sqlite: Database, id: string, addedAt: number) =>
+	const addApp = (
+		sqlite: Database,
+		id: string,
+		chosenAt: number,
+		source = "stripe",
+	) => {
 		sqlite.run(
-			"INSERT INTO apps (id, name, url, secret, added_at) VALUES (?, ?, 'x', 'x', ?)",
-			[id, id, addedAt],
+			"INSERT INTO apps (id, name, url, secret, added_at) VALUES (?, ?, 'x', 'x', 0)",
+			[id, id],
 		);
+		sqlite.run(
+			"INSERT INTO app_sources (source, app_id, chosen_at) VALUES (?, ?, ?)",
+			[source, id, chosenAt],
+		);
+	};
 	const deliveries = (sqlite: Database) =>
 		sqlite.query("SELECT app_id, status FROM deliveries ORDER BY 1").all();
 
-	test("one per app that was added before the event, and wakes each", async () => {
+	test("one per app that had already chosen this sender, and wakes each", async () => {
 		const sqlite = migratedDatabase();
 		addApp(sqlite, "orders", 1);
 		addApp(sqlite, "stock", 2);
-		addApp(sqlite, "added-later", Date.now() + 60_000);
+		addApp(sqlite, "chose-later", Date.now() + 60_000);
+		addApp(sqlite, "shopify-only", 1, "shopify");
 		const reply = await send({ DB: asD1(sqlite) });
 		expect(deliveries(sqlite)).toEqual([
 			{ app_id: "orders", status: "waiting" },
