@@ -192,16 +192,16 @@ Deployed `mint-intake`, `mint-test-app` and `mint-db` on the free plan, then ran
 `scripts/check-intake.ts` twice from India against the live address (served from Singapore).
 CPU times are from Cloudflare's stored logs, which had all 200 requests.
 
-| | Run 1, just after deploying | Run 2, about 45 seconds later |
-|---|---|---|
-| Sent in 10 seconds | 100 | 100 |
-| Accepted with a 200 | 100 | 100 |
-| Saved, body unchanged | 100 | 100 |
-| CPU, median | 2 ms | 1 ms |
-| CPU, 95th percentile | 7 ms | 3 ms |
-| CPU, highest | **15 ms** | 9 ms |
-| Requests over 10 ms | 4 | 0 |
-| Reply time, median / slowest | 116 / 416 ms | 106 / 332 ms |
+|                              | Run 1, just after deploying | Run 2, about 45 seconds later |
+| ---------------------------- | --------------------------- | ----------------------------- |
+| Sent in 10 seconds           | 100                         | 100                           |
+| Accepted with a 200          | 100                         | 100                           |
+| Saved, body unchanged        | 100                         | 100                           |
+| CPU, median                  | 2 ms                        | 1 ms                          |
+| CPU, 95th percentile         | 7 ms                        | 3 ms                          |
+| CPU, highest                 | **15 ms**                   | 9 ms                          |
+| Requests over 10 ms          | 4                           | 0                             |
+| Reply time, median / slowest | 116 / 416 ms                | 106 / 332 ms                  |
 
 **Saving works, but CPU has little room.** The free limit is 10 ms per request. Four requests
 went over (15, 11, 12 and 13 ms) and none were stopped. Cloudflare [allows occasional
