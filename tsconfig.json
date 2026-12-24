@@ -1,0 +1,3 @@
+{
+  "extends": "@mint/config/tsconfig.base.json"
+}
