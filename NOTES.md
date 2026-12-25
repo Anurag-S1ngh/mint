@@ -408,7 +408,7 @@ nothing. The database's total since the deploy (about 5,900 rows) fits this. The
 
 ### Sending without waiting for an alarm
 
-Built and tested locally on 25 December 2026. Not deployed yet.
+Built, tested locally and deployed on 25 December 2026. Only `mint-delivery` changed.
 
 - An event starts the sender directly. The alarm is a backup, plus the timer for later retries and
   for testing a paused app. Those can still start late, but never later than the next one-minute
@@ -419,8 +419,10 @@ Built and tested locally on 25 December 2026. Not deployed yet.
   If a run is going, it notes that and looks again before it ends.
 - **Crash:** a backup alarm is saved before anything is sent. If that never fires, the one-minute
   check finds the work.
-- To confirm live: Cloudflare allows 32 Worker calls per request over service bindings. If that
-  also covers a sender calling itself, a run would stop near 1,000 events and use the alarm.
+- **Known limit, not tested:** Cloudflare allows 32 Worker calls per request over service bindings.
+  If that also covers a sender calling itself, one run would stop near 1,000 waiting events. The
+  alarm or the one-minute check would then continue it, so events would be late, not lost. The
+  largest live test was 500.
 
 | Local check                                         | Result                                           |
 | --------------------------------------------------- | ------------------------------------------------ |
@@ -428,6 +430,27 @@ Built and tested locally on 25 December 2026. Not deployed yet.
 | 100 events in 10 seconds while one app is down      | Healthy app's slowest 75 ms                      |
 | Processes killed with 757 of 800 deliveries waiting | All 800 delivered within a minute                |
 | Crash at every step, with no alarm ever firing      | Every event delivered                            |
+
+Live, the same outage test three times before and three times after:
+
+|                                          | Before                | After                 |
+| ---------------------------------------- | --------------------- | --------------------- |
+| Healthy app, slowest delivery            | 13.2, 15.0 and 11.7 s | 0.13, 0.05 and 0.07 s |
+| Healthy app, longest pause between sends | 13.2, 15.1 and 11.8 s | 0.18, 0.18 and 0.20 s |
+| Delivered, each app                      | 303 of 303            | 303 of 303            |
+| Delivered twice                          | 0                     | 0                     |
+| Recovery of 100 waiting events           | 43, 40 and 45 s       | 50, 50 and 50 s       |
+
+Recovery is not faster, and the fix wasn't meant to change it. A paused app is tested once a minute,
+so the time depends on when it comes back within that minute. The test now brings it back sooner
+after the pause, because it no longer waits out the stall, so more of the minute is left.
+
+**500 events at once to the healthy app only:** all 500 accepted and delivered, none twice, none
+retried. They arrived over 4.4 seconds and the last was delivered 4.9 seconds after the first
+arrived. The slowest took 4.2 seconds and the average was 2.3, because at most 6 are sent at a time.
+
+In that burst, 1 of the 183 wake calls seen from intake was cut short. Nothing was lost. For a single
+event it could mean waiting for the one-minute check.
 
 **Before publishing `/ai/sessions`:** the test intake key appears in the raw session logs, so
 replace `INTAKE_KEY` and `STRIPE_WEBHOOK_SECRET` first.
