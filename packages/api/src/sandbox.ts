@@ -1,12 +1,13 @@
 import { DEMO_LIMITS, day, MAX_SENDS_PER_REPLAY } from "@mint/senders/limits";
 import { sampleEvent, stripeSignature } from "@mint/senders/samples";
-import { ALERT_AFTER } from "@mint/senders/timing";
+import { timingFor } from "@mint/senders/timing";
 
 import type { Context } from "./context";
 import { DETAILS, type Details, PAYING_CUSTOMER } from "./details";
 import { matching, NEWEST_FIRST, type Search } from "./search";
 
 export type TestMode = "ok" | "fail" | "slow";
+export type SenderKind = "stripe" | "test";
 
 /** The senders and apps of this sandbox. ?1 is always the sandbox. */
 const MY_SENDERS = "SELECT source FROM senders WHERE sandbox_id = ?1";
@@ -37,6 +38,7 @@ type OutageRow = {
 	started_at: number;
 	recovered_at: number | null;
 	settled_at: number | null;
+	sped_up: number;
 	events: number;
 	delivered: number;
 	waiting: number;
@@ -63,7 +65,8 @@ export class Sandbox {
 		const [sandbox, senders, apps, used, outages] = await this.context.db.batch(
 			[
 				this.query(
-					"SELECT kind, alert_url IS NOT NULL AS has_channel FROM sandboxes WHERE id = ?1",
+					`SELECT kind, sped_up, alert_url IS NOT NULL AS has_channel
+					FROM sandboxes WHERE id = ?1`,
 				),
 				this.query(
 					`SELECT kind, address_key, secret, secret_version, held_count
@@ -90,9 +93,13 @@ export class Sandbox {
 				),
 			],
 		);
-		const { kind, has_channel } = one<{ kind: string; has_channel: number }>(
-			sandbox,
-		);
+		const { kind, sped_up, has_channel } = one<{
+			kind: string;
+			sped_up: number;
+			has_channel: number;
+		}>(sandbox);
+		const { alertAfter, remindAfter, giveUpAfter, probeEvery, replyWithin } =
+			timingFor(sped_up);
 		const addresses = (senders?.results ?? []) as {
 			kind: "stripe" | "test";
 			address_key: string | null;
@@ -117,6 +124,9 @@ export class Sandbox {
 		const today = (used?.results[0] ?? {}) as { events?: number };
 		return {
 			demo: kind === "demo",
+			spedUp: sped_up === 1,
+			/** In milliseconds. */
+			waits: { alertAfter, remindAfter, giveUpAfter, probeEvery, replyWithin },
 			stripe: {
 				address: address("stripe"),
 				// We made this one up. A real one is never shown again.
@@ -147,7 +157,7 @@ export class Sandbox {
 					/** Null until it has failed for a moment, or was paused. */
 					outage: down && down.recovered_at === null ? down : null,
 					stuck: outage("stuck_events"),
-					alert_at: since === null ? null : since + ALERT_AFTER,
+					alert_at: since === null ? null : since + alertAfter,
 				};
 			}),
 			hasAlertChannel: has_channel === 1,
@@ -203,13 +213,95 @@ export class Sandbox {
 		return true;
 	}
 
-	/** Goes through the real intake, exactly like an event from Stripe. */
-	async sendSamples(count: number, now: number) {
+	/**
+	 * Retries and alerts with short waits, or back to normal. Never while
+	 * something waits or fails: its times would change halfway.
+	 */
+	async setSpeed(spedUp: boolean, now: number) {
+		const { results } = await this.query(
+			`UPDATE sandboxes SET sped_up = ?2, last_used_at = ?3
+			WHERE id = ?1 AND kind = 'demo' AND NOT EXISTS (
+				SELECT 1 FROM apps a WHERE a.sandbox_id = ?1 AND (
+					a.failing_since IS NOT NULL
+					OR EXISTS (SELECT 1 FROM deliveries
+						WHERE app_id = a.id AND status = 'waiting')
+					OR EXISTS (SELECT 1 FROM replay_events
+						WHERE app_id = a.id AND status = 'queued')
+					OR EXISTS (SELECT 1 FROM outages
+						WHERE app_id = a.id AND settled_at IS NULL)))
+			RETURNING id`,
+			spedUp ? 1 : 0,
+			now,
+		).all();
+		return results.length > 0;
+	}
+
+	/** What the setup page needs and the other pages don't. */
+	async setup() {
+		const [last, channel, chosen] = await this.context.db.batch([
+			this.query(
+				`SELECT received_at, verified_at IS NULL AS held FROM events
+				WHERE source = (${MY_SENDERS} AND kind = 'stripe')
+				ORDER BY received_at DESC LIMIT 1`,
+			),
+			// Never the address itself: whoever has it can post there.
+			this.query(
+				`SELECT iif(alert_url LIKE 'https://hooks.slack.com/%', 'Slack', 'Discord')
+					AS name FROM sandboxes WHERE id = ?1 AND alert_url IS NOT NULL`,
+			),
+			this.query(
+				`SELECT c.app_id AS app, s.kind AS sender
+				FROM app_sources c JOIN senders s ON s.source = c.source
+				WHERE s.sandbox_id = ?1`,
+			),
+		]);
+		return {
+			/** The latest event at the Stripe address. */
+			last: (last?.results[0] ?? null) as {
+				received_at: number;
+				held: number;
+			} | null,
+			channel:
+				(channel?.results[0] as { name: string } | undefined)?.name ?? null,
+			chosen: (chosen?.results ?? []) as { app: string; sender: SenderKind }[],
+		};
+	}
+
+	/**
+	 * Whether an app gets a sender's events, from now on. Those already waiting
+	 * for it still go out. Only test apps can get unsigned test events.
+	 */
+	async chooseSender(appId: string, sender: SenderKind, on: boolean) {
+		const pair = `FROM senders s JOIN apps a ON a.sandbox_id = s.sandbox_id
+			WHERE s.sandbox_id = ?1 AND a.id = ?2 AND s.kind = ?3
+				AND (s.kind <> 'test' OR a.test_mode IS NOT NULL)`;
+		const [found] = await this.context.db.batch([
+			this.query(`SELECT 1 ${pair}`, appId, sender),
+			this.query(
+				on
+					? `INSERT INTO app_sources (source, app_id, chosen_at)
+						SELECT s.source, a.id, CAST(unixepoch('subsec') * 1000 AS INTEGER)
+						${pair} ON CONFLICT DO NOTHING`
+					: `DELETE FROM app_sources WHERE (source, app_id) IN (
+						SELECT s.source, a.id ${pair})`,
+				appId,
+				sender,
+			),
+		]);
+		return Boolean(found?.results.length);
+	}
+
+	/**
+	 * Goes through the real intake, exactly like an event from Stripe. Signed
+	 * with another secret than ours, it is held.
+	 */
+	async sendSamples(count: number, now: number, otherSecret?: string) {
 		const sender = await this.query(
 			"SELECT address_key, secret FROM senders WHERE sandbox_id = ?1 AND kind = 'stripe'",
 		).first<{ address_key: string | null; secret: string | null }>();
 		if (!sender?.address_key || !sender.secret) return null;
-		const { address_key, secret } = sender;
+		const { address_key } = sender;
+		const secret = otherSecret ?? sender.secret;
 		const replies = await Promise.all(
 			Array.from({ length: count }, async () => {
 				const body = JSON.stringify(sampleEvent(now));
@@ -354,7 +446,7 @@ export class Sandbox {
 		const { results } = await this.query(
 			`WITH ${HELD_UP}
 			SELECT o.id, o.app_id, apps.name AS app, o.kind, o.started_at,
-				o.recovered_at, o.settled_at, count(e.id) AS events,
+				o.recovered_at, o.settled_at, o.sped_up, count(e.id) AS events,
 				coalesce(sum(d.status = 'delivered'), 0) AS delivered,
 				coalesce(sum(d.status = 'waiting'), 0) AS waiting,
 				coalesce(sum(d.status = 'needs_you'), 0) AS needs_you,
@@ -403,10 +495,12 @@ export class Sandbox {
 	/** Also those that had no channel to go to. Newest first. */
 	async alerts() {
 		const { results } = await this.query(
-			`SELECT id, kind, text, created_at, sent_at FROM alerts
+			`SELECT id, kind, text, created_at, sent_at, skipped_at, last_error
+				FROM alerts
 				WHERE app_id IN (${MY_APPS})
 			UNION ALL
-			SELECT id, kind, text, created_at, sent_at FROM sender_alerts
+			SELECT id, kind, text, created_at, sent_at, skipped_at, last_error
+				FROM sender_alerts
 				WHERE source IN (${MY_SENDERS})
 			ORDER BY created_at DESC LIMIT 50`,
 		).all<{
@@ -415,6 +509,8 @@ export class Sandbox {
 			text: string;
 			created_at: number;
 			sent_at: number | null;
+			skipped_at: number | null;
+			last_error: string | null;
 		}>();
 		return results;
 	}

@@ -73,14 +73,35 @@ test("nobody can see or change another sandbox, whatever they try", async () => 
 				tried: false,
 			}),
 		sendSamples: () => api.sendSamples({ count: 1 }),
+		sendWrong: () => api.sendWrong({}),
+		setSpeed: async () => {
+			// Only my own sandbox. It is refused here because my events wait.
+			const status = await api
+				.setSpeed({ spedUp: true })
+				.catch((error) => error.status);
+			expect(status).toBe(409);
+		},
+		setup: async () => {
+			const { last, chosen } = await api.setup({});
+			expect(last).not.toBeNull();
+			expect(chosen.map((one) => one.app)).not.toContain(theirs.app.id);
+		},
+		chooseSender: async () => {
+			for (const on of [true, false]) {
+				await refused(
+					api.chooseSender({ app: theirs.app.id, sender: "stripe", on }),
+				);
+			}
+		},
 		events: async () => {
-			expect(await api.events({})).toHaveLength(2);
+			expect(await api.events({})).toHaveLength(3);
 			// Not even by asking for what comes after one of theirs.
 			const after = { received_at: Date.now() + 1000, id: theirs.event };
-			expect(await api.events({ after })).toHaveLength(2);
+			expect(await api.events({ after })).toHaveLength(3);
 			expect(await api.events({ app: theirs.app.id })).toEqual([]);
 			expect(await api.events({ text: theirs.event })).toEqual([]);
-			expect(await api.events({ status: "held" })).toEqual([]);
+			const mine = await api.events({ status: "held" });
+			expect(mine.map((event) => event.id)).not.toContain(theirs.held);
 		},
 		eventIds: async () => {
 			expect(await api.eventIds({})).toHaveLength(2);
@@ -96,7 +117,10 @@ test("nobody can see or change another sandbox, whatever they try", async () => 
 		alerts: async () => expect(await api.alerts({})).toEqual([]),
 		setAlertChannel: () =>
 			api.setAlertChannel({ url: "https://hooks.slack.com/services/mine" }),
-		held: async () => expect(await api.held({})).toEqual([]),
+		held: async () => {
+			const mine = (await api.held({})).map((event) => event.id);
+			expect(mine).not.toContain(theirs.held);
+		},
 		clearHeld: async () =>
 			expect(await api.clearHeld({ ids: [theirs.held] })).toEqual({
 				deleted: 0,

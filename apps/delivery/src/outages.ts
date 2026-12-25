@@ -1,3 +1,5 @@
+import { timingFor } from "@mint/senders/timing";
+
 import {
 	type AlertKind,
 	failingText,
@@ -5,8 +7,7 @@ import {
 	retriesStoppedText,
 	stuckText,
 } from "./alert-text";
-import type { App } from "./store";
-import { TIMING } from "./timing";
+import { type App, IS_SPED_UP } from "./store";
 
 type Outage = {
 	id: string;
@@ -87,10 +88,11 @@ export class Outages {
 	 */
 	async check(now: number) {
 		const app = await this.db
-			.prepare("SELECT * FROM apps WHERE id = ?")
+			.prepare(`SELECT *, ${IS_SPED_UP} FROM apps WHERE id = ?`)
 			.bind(this.appId)
 			.first<NamedApp>();
 		if (!app) return null;
+		const timing = timingFor(app.sped_up);
 
 		let outages = await this.unsettled();
 		let down = outages.find((outage) => outage.kind === "app_down");
@@ -105,17 +107,17 @@ export class Outages {
 
 		const lookAgain: (number | null)[] = [];
 		if (app.failing_since !== null) {
-			lookAgain.push(app.failing_since + TIMING.outageAfter);
+			lookAgain.push(app.failing_since + timing.outageAfter);
 		}
 		if (down && down.recovered_at === null) {
 			await this.alertWhileDown(app, down, now);
 			lookAgain.push(
-				down.started_at + TIMING.alertAfter,
-				down.started_at + TIMING.remindAfter,
+				down.started_at + timing.alertAfter,
+				down.started_at + timing.remindAfter,
 			);
 		} else if (down?.recovered_at) {
 			await this.settle(app, down, down.recovered_at, now);
-			lookAgain.push(down.recovered_at + TIMING.settleWithin);
+			lookAgain.push(down.recovered_at + timing.settleWithin);
 		} else if (app.paused_at === null) {
 			const stuck = outages.find((outage) => outage.kind === "stuck_events");
 			lookAgain.push(await this.checkStuck(app, stuck, now));
@@ -127,8 +129,9 @@ export class Outages {
 	/** Nothing yet if the app has only been failing for a moment. */
 	private open(app: App, now: number) {
 		const since = app.failing_since;
+		const timing = timingFor(app.sped_up);
 		if (since === null) return [];
-		if (app.paused_at === null && now < since + TIMING.outageAfter) return [];
+		if (app.paused_at === null && now < since + timing.outageAfter) return [];
 		const isDown = app.paused_at === null ? FRESH_FAILURE : "?2 = ?2";
 		return [
 			this.db
@@ -140,11 +143,11 @@ export class Outages {
 				.bind(this.appId, since),
 			this.db
 				.prepare(
-					`INSERT INTO outages (id, app_id, kind, started_at)
-					SELECT ?3, ?1, 'app_down', ?2 WHERE ${isDown}
+					`INSERT INTO outages (id, app_id, kind, started_at, sped_up)
+					SELECT ?3, ?1, 'app_down', ?2, ?4 WHERE ${isDown}
 					ON CONFLICT DO NOTHING`,
 				)
-				.bind(this.appId, since, crypto.randomUUID()),
+				.bind(this.appId, since, crypto.randomUUID(), app.sped_up),
 			// Retries may already have stopped for some of its events.
 			this.link("d.status = 'needs_you' AND d.stopped_at >= o.started_at"),
 		];
@@ -177,12 +180,13 @@ export class Outages {
 	}
 
 	private async alertWhileDown(app: NamedApp, outage: Outage, now: number) {
+		const timing = timingFor(app.sped_up);
 		const downFor = now - outage.started_at;
 		// Only the latest one, if we were late enough to miss the first.
 		const due =
-			downFor >= TIMING.remindAfter
+			downFor >= timing.remindAfter
 				? "still_failing"
-				: downFor >= TIMING.alertAfter
+				: downFor >= timing.alertAfter
 					? "failing"
 					: null;
 		if (due && !hasAlert(outage, due)) {
@@ -202,9 +206,9 @@ export class Outages {
 				stopsIn:
 					waiting?.oldest == null
 						? null
-						: waiting.oldest + TIMING.giveUpAfter - now,
+						: waiting.oldest + timing.giveUpAfter - now,
 			});
-			await this.db.batch([this.alert(outage, due, text, now)]);
+			await this.db.batch([this.alert(app, outage, due, text, now)]);
 		}
 		await this.alertIfStopped(app, outage, now);
 	}
@@ -216,9 +220,12 @@ export class Outages {
 		const text = retriesStoppedText({
 			app: app.name,
 			stopped,
+			giveUpAfter: timingFor(app.sped_up).giveUpAfter,
 			downFor: outage.kind === "app_down" ? now - outage.started_at : null,
 		});
-		await this.db.batch([this.alert(outage, "retries_stopped", text, now)]);
+		await this.db.batch([
+			this.alert(app, outage, "retries_stopped", text, now),
+		]);
 	}
 
 	/** Finishes an outage once its events are delivered, or after a few minutes. */
@@ -236,8 +243,9 @@ export class Outages {
 				.first<{ failing: number }>();
 			if (row?.failing) return;
 		}
+		const { settleWithin, giveUpAfter } = timingFor(app.sped_up);
 		const progress = await this.progress(outage);
-		if (progress.waiting > 0 && now < recoveredAt + TIMING.settleWithin) return;
+		if (progress.waiting > 0 && now < recoveredAt + settleWithin) return;
 
 		const statements = [this.markSettled(outage, now)];
 		// A short outage that nobody heard about needs no good news either.
@@ -245,9 +253,10 @@ export class Outages {
 			const text = recoveredText({
 				app: app.name,
 				downFor: recoveredAt - outage.started_at,
+				giveUpAfter,
 				...progress,
 			});
-			statements.push(this.alert(outage, "recovered", text, now));
+			statements.push(this.alert(app, outage, "recovered", text, now));
 		}
 		await this.db.batch(statements);
 	}
@@ -263,7 +272,8 @@ export class Outages {
 			AND d.last_failed_at > coalesce((
 				SELECT max(recovered_at) FROM outages
 				WHERE app_id = ?1 AND kind = 'app_down'), 0)`;
-		const longEnough = now - TIMING.stuckAfter;
+		const { stuckAfter, giveUpAfter } = timingFor(app.sped_up);
+		const longEnough = now - stuckAfter;
 		const found = await this.db
 			.prepare(
 				`SELECT coalesce(sum(d.created_at <= ?2), 0) AS count,
@@ -291,17 +301,18 @@ export class Outages {
 				statements.unshift(
 					this.db
 						.prepare(
-							`INSERT INTO outages (id, app_id, kind, started_at)
-							VALUES (?, ?, 'stuck_events', ?)`,
+							`INSERT INTO outages (id, app_id, kind, started_at, sped_up)
+							VALUES (?, ?, 'stuck_events', ?, ?)`,
 						)
-						.bind(id, this.appId, found?.oldest ?? now),
+						.bind(id, this.appId, found?.oldest ?? now, app.sped_up),
 				);
 				const text = stuckText({
 					app: app.name,
 					stuck: count,
+					giveUpAfter,
 					lastReply: await this.lastReply(),
 				});
-				statements.push(this.alert({ id }, "stuck_events", text, now));
+				statements.push(this.alert(app, { id }, "stuck_events", text, now));
 			}
 			await this.db.batch(statements);
 		}
@@ -309,7 +320,7 @@ export class Outages {
 			await this.alertIfStopped(app, outage, now);
 			if (count === 0) await this.db.batch([this.markSettled(outage, now)]);
 		}
-		return found?.next == null ? null : found.next + TIMING.stuckAfter;
+		return found?.next == null ? null : found.next + stuckAfter;
 	}
 
 	/** Where the events saved with an outage are now. */
@@ -350,6 +361,7 @@ export class Outages {
 
 	/** Saved here and sent later, so a crash can't lose it. */
 	private alert(
+		app: App,
 		outage: { id: string },
 		kind: AlertKind,
 		text: string,
@@ -360,7 +372,14 @@ export class Outages {
 				`INSERT INTO alerts (id, outage_id, app_id, kind, text, created_at, next_try_at)
 				VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6) ON CONFLICT DO NOTHING`,
 			)
-			.bind(crypto.randomUUID(), outage.id, this.appId, kind, text, now);
+			.bind(
+				crypto.randomUUID(),
+				outage.id,
+				this.appId,
+				kind,
+				app.sped_up ? `[Sped-up test] ${text}` : text,
+				now,
+			);
 	}
 }
 

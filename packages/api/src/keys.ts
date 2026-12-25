@@ -9,3 +9,8 @@ export async function hash(text: string) {
 	const digest = await crypto.subtle.digest("SHA-256", Buffer.from(text));
 	return Buffer.from(digest).toString("hex");
 }
+
+/** Looks like one from Stripe. */
+export function newSecret() {
+	return `whsec_${newKey()}`;
+}

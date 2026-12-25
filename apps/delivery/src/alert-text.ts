@@ -33,26 +33,28 @@ export function failingText(outage: {
 export function stuckText(problem: {
 	app: string;
 	stuck: number;
+	giveUpAfter: number;
 	lastReply: string | null;
 }) {
-	const { app, stuck, lastReply } = problem;
+	const { app, stuck, giveUpAfter, lastReply } = problem;
 	return join(
 		`${events(stuck)} for ${app} ${stuck === 1 ? "keeps" : "keep"} failing, but others have got through.`,
 		lastReply && `Last reply: ${withoutFullStop(lastReply)}.`,
-		`${stuck === 1 ? "It is" : "They are"} saved, and we keep trying for 24 hours after an event arrives.`,
+		`${stuck === 1 ? "It is" : "They are"} saved, and we keep trying for ${duration(giveUpAfter)} after an event arrives.`,
 	);
 }
 
 export function retriesStoppedText(problem: {
 	app: string;
 	stopped: number;
+	giveUpAfter: number;
 	/** Null when the app itself is fine. */
 	downFor: number | null;
 }) {
-	const { app, stopped, downFor } = problem;
+	const { app, stopped, giveUpAfter, downFor } = problem;
 	return join(
 		downFor !== null && `${app} has been down for ${duration(downFor)}.`,
-		`We have stopped retrying ${events(stopped)} for ${app} after 24 hours.`,
+		`We have stopped retrying ${events(stopped)} for ${app} after ${duration(giveUpAfter)}.`,
 		downFor !== null && "More will follow while it stays down.",
 		`${stopped === 1 ? "It is" : "They are"} saved and ${stopped === 1 ? "needs" : "need"} you.`,
 	);
@@ -64,8 +66,9 @@ export function recoveredText(outage: {
 	delivered: number;
 	waiting: number;
 	stopped: number;
+	giveUpAfter: number;
 }) {
-	const { app, downFor, delivered, waiting, stopped } = outage;
+	const { app, downFor, delivered, waiting, stopped, giveUpAfter } = outage;
 	const total = delivered + waiting + stopped;
 	return join(
 		`${app} is back after ${duration(downFor)}.`,
@@ -75,15 +78,16 @@ export function recoveredText(outage: {
 		waiting > 0 &&
 			`${waiting} still waiting, and we keep trying ${waiting === 1 ? "it" : "them"}.`,
 		stopped > 0 &&
-			`We stopped retrying ${stopped} after 24 hours. ${stopped === 1 ? "It is" : "They are"} saved and ${stopped === 1 ? "needs" : "need"} you.`,
+			`We stopped retrying ${stopped} after ${duration(giveUpAfter)}. ${stopped === 1 ? "It is" : "They are"} saved and ${stopped === 1 ? "needs" : "need"} you.`,
 	);
 }
 
-/** "10 minutes", "1 h 12 min". */
+/** "30 seconds", "10 minutes", "1 h 12 min", "24 hours". */
 export function duration(milliseconds: number) {
 	const minutes = Math.floor(milliseconds / 60_000);
-	if (minutes < 1) return "less than a minute";
+	if (minutes < 1) return `${Math.round(milliseconds / 1000)} seconds`;
 	if (minutes < 60) return minutes === 1 ? "1 minute" : `${minutes} minutes`;
+	if (minutes === 24 * 60) return "24 hours";
 	const rest = minutes % 60;
 	const hours = `${Math.floor(minutes / 60)} h`;
 	return rest === 0 ? hours : `${hours} ${rest} min`;

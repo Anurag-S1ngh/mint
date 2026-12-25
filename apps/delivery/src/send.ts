@@ -1,5 +1,3 @@
-import { TIMING } from "./timing";
-
 const REPLY_CHARACTERS = 500;
 
 export type Outcome = {
@@ -16,6 +14,8 @@ export type Outgoing = {
 	secret: string;
 	contentType: string;
 	body: Uint8Array<ArrayBuffer>;
+	/** How many milliseconds the app has to answer. */
+	replyWithin: number;
 };
 
 export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
@@ -40,7 +40,7 @@ export async function send(
 			body: event.body,
 			// A redirect could lead anywhere, so it counts as a failure.
 			redirect: "manual",
-			signal: AbortSignal.timeout(TIMING.replyWithin),
+			signal: AbortSignal.timeout(event.replyWithin),
 		});
 	} catch (error) {
 		const timedOut = error instanceof Error && error.name === "TimeoutError";
@@ -48,7 +48,7 @@ export async function send(
 			delivered: false,
 			httpStatus: null,
 			error: timedOut
-				? `No reply within ${TIMING.replyWithin / 1000} seconds`
+				? `No reply within ${event.replyWithin / 1000} seconds`
 				: `Could not connect: ${error instanceof Error ? error.message : error}`,
 			reply: null,
 		};

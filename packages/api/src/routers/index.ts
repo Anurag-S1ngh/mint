@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { addDevice, createDemo, findSandbox, replaceLink } from "../access";
 import type { Context } from "../context";
+import { newSecret } from "../keys";
 import { Sandbox } from "../sandbox";
 
 const anyone = os.$context<Context>();
@@ -103,6 +104,42 @@ export const appRouter = {
 			found(await context.sandbox.sendSamples(input.count, Date.now())),
 		),
 
+	/** One event that is held until its secret is entered in the setup. */
+	sendWrong: visitor.handler(async ({ context }) => {
+		const secret = newSecret();
+		const { error } = found(
+			await context.sandbox.sendSamples(1, Date.now(), secret),
+		);
+		return { secret, error };
+	}),
+
+	setSpeed: visitor
+		.input(z.object({ spedUp: z.boolean() }))
+		.handler(async ({ context, input }) => {
+			if (!(await context.sandbox.setSpeed(input.spedUp, Date.now()))) {
+				throw new ORPCError("CONFLICT", {
+					message:
+						"You can't change the speed while events are waiting or an app is failing. Set your test apps to Succeed and send one event. Then try again.",
+				});
+			}
+			return input;
+		}),
+
+	setup: visitor.handler(({ context }) => context.sandbox.setup()),
+
+	chooseSender: visitor
+		.input(
+			z.object({
+				app: id,
+				sender: z.enum(["stripe", "test"]),
+				on: z.boolean(),
+			}),
+		)
+		.handler(async ({ context, input: { app, sender, on } }) => {
+			found(await context.sandbox.chooseSender(app, sender, on));
+			return { on };
+		}),
+
 	events: visitor
 		.input(
 			search.extend({
@@ -135,7 +172,7 @@ export const appRouter = {
 
 	alerts: visitor.handler(({ context }) => context.sandbox.alerts()),
 
-	/** Null turns it off. */
+	/** Null turns it off. Otherwise a first message has to get through. */
 	setAlertChannel: visitor
 		.input(
 			z.object({
@@ -150,6 +187,14 @@ export const appRouter = {
 			}),
 		)
 		.handler(async ({ context, input }) => {
+			if (input.url !== null) {
+				const { error } = await context.delivery.tryChannel(input.url);
+				if (error) {
+					throw new ORPCError("BAD_REQUEST", {
+						message: `The test message didn't arrive: ${error}. Not saved.`,
+					});
+				}
+			}
 			await context.sandbox.setAlertChannel(input.url);
 			return { on: input.url !== null };
 		}),

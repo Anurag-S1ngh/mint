@@ -1,6 +1,8 @@
+import { NORMAL } from "@mint/senders/timing";
+
 import { type Channel, post } from "./channel";
 import type { Fetcher } from "./send";
-import { nextRetryAt, TIMING } from "./timing";
+import { nextRetryAt } from "./timing";
 
 type Claimed = {
 	id: string;
@@ -42,7 +44,8 @@ export const senderAlerts = (source: string): Queue => ({
 
 /**
  * Sends one app's or sender's saved alerts. After a crash an alert can arrive twice, which
- * is better than never.
+ * is better than never. Slack and Discord are real services, so these waits
+ * stay the same when time is sped up.
  */
 export class Alerts {
 	constructor(
@@ -73,7 +76,7 @@ export class Alerts {
 					WHERE ${this.unsent} AND next_try_at <= ?2
 					RETURNING id, text, attempts, created_at`,
 				)
-				.bind(this.queue.id, now, now + TIMING.claimFor),
+				.bind(this.queue.id, now, now + NORMAL.claimFor),
 			this.db
 				.prepare(
 					`SELECT min(next_try_at) AS next_try_at FROM ${this.queue.table} WHERE ${this.unsent}`,
@@ -110,7 +113,7 @@ export class Alerts {
 				WHERE ${this.unsent} AND next_try_at <= ?2 AND (
 					created_at <= ?3 OR ${this.queue.outdated})`,
 			)
-			.bind(this.queue.id, now, now - TIMING.giveUpAfter);
+			.bind(this.queue.id, now, now - NORMAL.giveUpAfter);
 	}
 
 	private finish(
@@ -128,7 +131,7 @@ export class Alerts {
 
 	private tryLater(alert: Claimed, error: string, wait: number) {
 		const now = this.clock();
-		const next = nextRetryAt(alert.attempts, alert.created_at, now);
+		const next = nextRetryAt(NORMAL, alert.attempts, alert.created_at, now);
 		return this.db
 			.prepare(
 				`UPDATE ${this.queue.table} SET next_try_at = ?, last_error = ? WHERE id = ?`,

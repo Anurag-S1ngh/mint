@@ -1,7 +1,7 @@
 import { day, whyFull } from "@mint/senders/limits";
 import { ORPCError } from "@orpc/server";
 
-import { hash, newKey } from "./keys";
+import { hash, newKey, newSecret } from "./keys";
 
 const HOUR = 3_600_000;
 
@@ -156,8 +156,4 @@ export async function replaceLink(
 			.bind(await hash(key), sandboxId, now),
 	]);
 	return key;
-}
-
-function newSecret() {
-	return `whsec_${newKey()}`;
 }

@@ -18,6 +18,8 @@ export const sandboxes = sqliteTable(
 		lastUsedAt: integer("last_used_at", { mode: "timestamp_ms" }).notNull(),
 		/** From here nobody can open it, and it is deleted bit by bit. */
 		closedAt: integer("closed_at", { mode: "timestamp_ms" }),
+		/** Retries and alerts use the short waits. Only a demo can have this. */
+		spedUp: integer("sped_up", { mode: "boolean" }).notNull().default(false),
 		/** The visitor's own Slack or Discord webhook. A secret. */
 		alertUrl: text("alert_url"),
 		/** A hash of where it was made from, for one day, to stop mass creation. */

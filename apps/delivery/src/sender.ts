@@ -1,3 +1,5 @@
+import { timingFor } from "@mint/senders/timing";
+
 import type { Outages } from "./outages";
 import { type Fetcher, type Outcome, send } from "./send";
 import type { App, Claimed, Store } from "./store";
@@ -6,7 +8,6 @@ import {
 	nextRetryAt,
 	nextSendLimit,
 	REPLAY_PER_SECOND,
-	TIMING,
 } from "./timing";
 
 /** One run may make 50 outgoing requests on the free plan. */
@@ -74,28 +75,35 @@ export class Sender {
 	/** Returns when the next replayed events may start, or null. */
 	private async startReplays(app: App) {
 		if (!app.replaying) return null;
+		const timing = timingFor(app.sped_up);
 		const now = this.clock();
 		const paused = app.paused_at !== null;
 		if (now >= app.replay_next_at) {
 			const count = paused ? 1 : REPLAY_PER_SECOND;
-			const { more } = await this.store.startReplays(count, paused, now);
+			const { more } = await this.store.startReplays(
+				timing,
+				count,
+				paused,
+				now,
+			);
 			// Also when newer events went first: then we look again after a while.
-			app.replay_next_at = now + TIMING.replayEvery;
+			app.replay_next_at = now + timing.replayEvery;
 			app.replaying = more ? 1 : 0;
 		}
 		return app.replaying && !paused ? app.replay_next_at : null;
 	}
 
 	private async claim(app: App, inFlight: number, room: number) {
+		const timing = timingFor(app.sped_up);
 		const now = this.clock();
 		if (app.paused_at !== null) {
 			const tooEarly = now < (app.next_probe_at ?? 0);
 			if (inFlight > 0 || room === 0 || tooEarly) return [];
-			app.next_probe_at = now + TIMING.probeEvery;
-			return this.store.claimProbe(now);
+			app.next_probe_at = now + timing.probeEvery;
+			return this.store.claimProbe(timing, now);
 		}
 		const limit = Math.min(app.send_limit - inFlight, room);
-		return limit > 0 ? this.store.claimDue(limit, now) : [];
+		return limit > 0 ? this.store.claimDue(timing, limit, now) : [];
 	}
 
 	private async deliver(app: App, delivery: Claimed) {
@@ -107,6 +115,7 @@ export class Sender {
 				secret: app.secret,
 				contentType: delivery.headers["content-type"] ?? "application/json",
 				body: delivery.body,
+				replyWithin: timingFor(app.sped_up).replyWithin,
 			},
 			this.fetcher,
 			this.clock(),
@@ -142,16 +151,17 @@ export class Sender {
 	}
 
 	private async failed(app: App, delivery: Claimed, outcome: Outcome) {
+		const timing = timingFor(app.sped_up);
 		const now = this.clock();
-		const givingUp = now >= delivery.createdAt + TIMING.giveUpAfter;
+		const givingUp = now >= delivery.createdAt + timing.giveUpAfter;
 		const retryAt = givingUp
 			? null
-			: nextRetryAt(delivery.attemptsThisTime, delivery.createdAt, now);
+			: nextRetryAt(timing, delivery.attemptsThisTime, delivery.createdAt, now);
 		const statements = this.store.failed(delivery, outcome, retryAt, now);
 
 		if (app.paused_at !== null) {
 			statements.push(
-				this.store.giveUpOnOld(now),
+				this.store.giveUpOnOld(timing, now),
 				this.outages.onStopped(now),
 				this.store.saveFailure(reasonOf(outcome)),
 			);
@@ -167,7 +177,7 @@ export class Sender {
 
 		if (await this.store.enoughFailuresToPause(app.failing_since)) {
 			app.paused_at = now;
-			app.next_probe_at = now + TIMING.probeEvery;
+			app.next_probe_at = now + timing.probeEvery;
 			await this.store.save([this.store.saveHealth(app)]);
 		}
 	}

@@ -25,6 +25,8 @@ export const outages = sqliteTable(
 		startedAt: integer("started_at", { mode: "timestamp_ms" }).notNull(),
 		/** The first success. Emptied again if the app fails before we settle it. */
 		recoveredAt: integer("recovered_at", { mode: "timestamp_ms" }),
+		/** It happened while the sandbox used the short waits. */
+		spedUp: integer("sped_up", { mode: "boolean" }).notNull().default(false),
 		/** Finished, and any recovery message is written. It never reopens. */
 		settledAt: integer("settled_at", { mode: "timestamp_ms" }),
 	},

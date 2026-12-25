@@ -5,6 +5,7 @@ type Failed = { error: string };
 /** What the delivery Worker does for one sandbox. */
 export type Delivery = {
 	wake(appIds: string[]): Promise<void>;
+	tryChannel(url: string): Promise<{ error: string | null }>;
 	setSecret(sandboxId: string, secret: string): Promise<void>;
 	listHeld(sandboxId: string): Promise<HeldEvent[]>;
 	clearHeld(sandboxId: string, ids: string[]): Promise<number>;

@@ -1,5 +1,7 @@
+import type { Timing } from "@mint/senders/timing";
+
 import type { Outcome } from "./send";
-import { PAUSE_AFTER, TIMING } from "./timing";
+import { PAUSE_AFTER } from "./timing";
 
 export type App = {
 	id: string;
@@ -11,6 +13,8 @@ export type App = {
 	next_probe_at: number | null;
 	send_limit: number;
 	replay_next_at: number;
+	/** 1 while its sandbox uses the short waits. */
+	sped_up: number;
 	/** 1 while replayed events are waiting for their turn. */
 	replaying: number;
 };
@@ -33,6 +37,10 @@ type ClaimedRow = {
 	created_at: number;
 };
 
+/** How long to wait, for an app `apps`: 1 means the short waits. */
+export const IS_SPED_UP =
+	"coalesce((SELECT sped_up FROM sandboxes WHERE id = apps.sandbox_id), 0) AS sped_up";
+
 /** Leaves out an event that is still being sent. Its turn comes after that. */
 const NEXT_REPLAYS = `
 	SELECT q.rowid FROM replay_events q
@@ -49,15 +57,16 @@ export class Store {
 
 	loadApp() {
 		return this.db
-			.prepare(`SELECT *, EXISTS (SELECT 1 FROM replay_events
+			.prepare(`SELECT *, ${IS_SPED_UP}, EXISTS (SELECT 1 FROM replay_events
 					WHERE app_id = apps.id AND status = 'queued') AS replaying
 				FROM apps WHERE id = ?`)
 			.bind(this.appId)
 			.first<App>();
 	}
 
-	async claimDue(limit: number, now: number) {
+	async claimDue(timing: Timing, limit: number, now: number) {
 		const { results } = await this.claimStatement(
+			timing,
 			"due_at <= ?3 ORDER BY due_at",
 			limit,
 			now,
@@ -69,12 +78,12 @@ export class Store {
 	 * Tests a paused app with the event that was tried longest ago, due or not.
 	 * Taking turns stops one broken event from keeping the app paused.
 	 */
-	async claimProbe(now: number) {
+	async claimProbe(timing: Timing, now: number) {
 		const [claimed] = await this.db.batch<ClaimedRow>([
-			this.claimStatement("1 ORDER BY last_attempt_at, due_at", 1, now),
+			this.claimStatement(timing, "1 ORDER BY last_attempt_at, due_at", 1, now),
 			this.db
 				.prepare("UPDATE apps SET next_probe_at = ? WHERE id = ?")
-				.bind(now + TIMING.probeEvery, this.appId),
+				.bind(now + timing.probeEvery, this.appId),
 		]);
 		return this.startAttempts(claimed?.results ?? [], now);
 	}
@@ -84,7 +93,12 @@ export class Store {
 	 * are due now, with a new 24 hours. New events go first. A paused app gets one
 	 * at a time, so there is always something to test it with.
 	 */
-	async startReplays(count: number, paused: boolean, now: number) {
+	async startReplays(
+		timing: Timing,
+		count: number,
+		paused: boolean,
+		now: number,
+	) {
 		const [started, , , queue] = await this.db.batch<{ next: number | null }>([
 			this.db
 				.prepare(
@@ -119,7 +133,7 @@ export class Store {
 						SELECT 1 FROM replay_events 
 							WHERE app_id = ?1 AND status = 'started' AND started_at = ?2)`,
 				)
-				.bind(this.appId, now, now + TIMING.replayEvery),
+				.bind(this.appId, now, now + timing.replayEvery),
 			this.db
 				.prepare(`SELECT (${NEXT_REPLAYS} LIMIT 1) AS next`)
 				.bind(this.appId),
@@ -130,7 +144,12 @@ export class Store {
 		};
 	}
 
-	private claimStatement(which: string, limit: number, now: number) {
+	private claimStatement(
+		timing: Timing,
+		which: string,
+		limit: number,
+		now: number,
+	) {
 		return this.db
 			.prepare(
 				`UPDATE deliveries
@@ -141,7 +160,7 @@ export class Store {
 						AND coalesce(claimed_until, 0) <= ?3 AND ${which} LIMIT ?2)
 				RETURNING event_id, attempts, attempts_before, replay_id, created_at`,
 			)
-			.bind(this.appId, limit, now, now + TIMING.claimFor);
+			.bind(this.appId, limit, now, now + timing.claimFor);
 	}
 
 	/** Records each attempt before anything is sent, and fetches what to send. */
@@ -283,14 +302,14 @@ export class Store {
 	}
 
 	/** While an app is paused its events aren't tried, so their time runs out here. */
-	giveUpOnOld(now: number) {
+	giveUpOnOld(timing: Timing, now: number) {
 		return this.db
 			.prepare(
 				`UPDATE deliveries SET status = 'needs_you', stopped_at = ?3
 				WHERE app_id = ?1 AND status = 'waiting' AND created_at <= ?2
 					AND coalesce(claimed_until, 0) <= ?3`,
 			)
-			.bind(this.appId, now - TIMING.giveUpAfter, now);
+			.bind(this.appId, now - timing.giveUpAfter, now);
 	}
 
 	async enoughFailuresToPause(failingSince: number) {

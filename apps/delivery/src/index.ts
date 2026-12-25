@@ -4,7 +4,7 @@ import type { Choice } from "@mint/senders/replay";
 
 import { Alerts, appAlerts, senderAlerts } from "./alerts";
 import { runBatch, runHeldBatch } from "./batch";
-import { findChannel } from "./channel";
+import { findChannel, tryChannel } from "./channel";
 import { HeldEvents, sendersToCheck } from "./held";
 import { Outages } from "./outages";
 import { Requests } from "./requests";
@@ -134,6 +134,11 @@ export class Senders extends WorkerEntrypoint<DeliveryEnv> {
 	/** Only makes sending start sooner, so it needs no sandbox. */
 	async wake(appIds: string[]) {
 		await wakeAll(this.env, appIds);
+	}
+
+	/** Posts one message there. Returns what went wrong, or null. */
+	async tryChannel(url: string) {
+		return tryChannel(url);
 	}
 
 	async setSecret(sandboxId: string, secret: string) {

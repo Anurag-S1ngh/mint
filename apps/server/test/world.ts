@@ -19,10 +19,18 @@ export class World {
 	/** Apps that were told to start sending. */
 	readonly woken: string[] = [];
 
+	/** Alert channels that got a first message, and how that went. */
+	readonly greeted: string[] = [];
+	channelError: string | null = null;
+
 	private delivery = () => {
 		const wake = async (ids: string[]) => void this.woken.push(...ids);
 		const requests = new Requests(this.db, OWNERS_SECRET, wake, async () => {});
-		return Object.assign(requests, { wake }) as unknown as Delivery;
+		const tryChannel = async (url: string) => {
+			this.greeted.push(url);
+			return { error: this.channelError };
+		};
+		return Object.assign(requests, { wake, tryChannel }) as unknown as Delivery;
 	};
 
 	constructor() {

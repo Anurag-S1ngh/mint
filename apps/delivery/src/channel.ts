@@ -80,6 +80,18 @@ export async function post(
 	}
 }
 
+/** Says hello, so a wrong address shows up now and not during an outage. */
+export async function tryChannel(
+	url: string,
+	fetcher: Fetcher = (url, init) => fetch(url, init),
+) {
+	const channel = parseChannel(url);
+	if (!channel) return { error: "This isn't a Slack or Discord webhook" };
+	const text = "Mint can reach you here. This is where alerts will arrive.";
+	const posted = await post(channel, text, fetcher);
+	return posted.ok ? { error: null } : { error: posted.error };
+}
+
 function address({ kind, url }: Channel) {
 	if (kind === "slack") return url;
 	// Without this Discord says yes even when it didn't save the message.

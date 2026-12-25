@@ -1,8 +1,9 @@
+import { NORMAL } from "@mint/senders/timing";
+
 import type { Alerts } from "./alerts";
 import type { HeldEvents } from "./held";
 import type { Outages } from "./outages";
 import type { Sender } from "./sender";
-import { TIMING } from "./timing";
 
 /**
  * Sends one batch of events, then sees whether anyone should be told anything.
@@ -81,7 +82,7 @@ async function runAlerts(
 		return earliest(next, due.next);
 	} catch (error) {
 		console.error("Could not check for alerts", error);
-		return clock() + TIMING.probeEvery;
+		return clock() + NORMAL.probeEvery;
 	}
 }
 
