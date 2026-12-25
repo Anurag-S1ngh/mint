@@ -2,8 +2,8 @@ import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 
-import { Button, Problem } from "@/components/button";
-import { orpc, queryClient } from "@/utils/orpc";
+import { Button, Problem } from "@/components/basics";
+import { orpc, queryClient } from "@/lib/orpc";
 
 export const Route = createFileRoute("/open")({ component: OpenLink });
 

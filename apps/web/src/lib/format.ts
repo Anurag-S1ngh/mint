@@ -1,0 +1,71 @@
+import { useEffect, useState } from "react";
+
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
+const HOUR = 60 * MINUTE;
+
+/** Such as "1 event" and "1,200 events". */
+export function count(number: number, one: string, many = `${one}s`) {
+	return `${number.toLocaleString()} ${number === 1 ? one : many}`;
+}
+
+export function duration(ms: number) {
+	if (ms < MINUTE) return count(Math.max(1, Math.round(ms / SECOND)), "second");
+	if (ms < HOUR) return count(Math.floor(ms / MINUTE), "minute");
+	const hours = count(Math.floor(ms / HOUR), "hour");
+	const minutes = Math.floor((ms % HOUR) / MINUTE);
+	return minutes ? `${hours} ${count(minutes, "minute")}` : hours;
+}
+
+/** The time, with the day unless it is today. */
+export function time(at: number) {
+	const date = new Date(at);
+	const today = date.toDateString() === new Date().toDateString();
+	return date.toLocaleString(undefined, {
+		...(today ? {} : { day: "numeric", month: "short" }),
+		hour: "2-digit",
+		minute: "2-digit",
+		second: "2-digit",
+	});
+}
+
+/** Stripe counts in the smallest unit: cents, but whole yen. */
+export function money(amount: number | null, currency: string | null) {
+	if (typeof amount !== "number") return null;
+	try {
+		const format = new Intl.NumberFormat(undefined, {
+			style: "currency",
+			currency: currency ?? "",
+		});
+		const digits = format.resolvedOptions().maximumFractionDigits ?? 2;
+		return format.format(amount / 10 ** digits);
+	} catch {
+		// Not a currency we know, so we show it as it came.
+		return `${amount} ${currency ?? ""}`.trim();
+	}
+}
+
+const TYPES: Record<string, string> = {
+	"checkout.session.completed": "Order",
+	"charge.refunded": "Refund",
+	"charge.failed": "Failed payment",
+	"invoice.paid": "Paid invoice",
+};
+
+export function kind(type: unknown) {
+	return typeof type === "string" ? (TYPES[type] ?? type) : "Event";
+}
+
+export function size(bytes: number) {
+	return bytes < 1000 ? `${bytes} bytes` : `${Math.round(bytes / 1000)} KB`;
+}
+
+/** Shows the page again every second, for times that count. */
+export function useNow() {
+	const [now, setNow] = useState(Date.now);
+	useEffect(() => {
+		const timer = setInterval(() => setNow(Date.now()), SECOND);
+		return () => clearInterval(timer);
+	}, []);
+	return now;
+}

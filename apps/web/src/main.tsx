@@ -3,8 +3,8 @@ import { createRouter, RouterProvider } from "@tanstack/react-router";
 import ReactDOM from "react-dom/client";
 
 import "./index.css";
+import { queryClient } from "./lib/orpc";
 import { routeTree } from "./routeTree.gen";
-import { queryClient } from "./utils/orpc";
 
 const router = createRouter({ routeTree });
 

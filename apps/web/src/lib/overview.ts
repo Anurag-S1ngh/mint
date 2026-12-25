@@ -1,0 +1,29 @@
+import { useQuery } from "@tanstack/react-query";
+
+import { type client, orpc } from "./orpc";
+
+export type Overview = Awaited<ReturnType<typeof client.overview>>;
+export type App = Overview["apps"][number];
+
+/** Often only while something is going on: every look costs database reads. */
+export const BUSY = 2500;
+export const QUIET = 10_000;
+
+const isBusy = (overview: Overview | undefined) =>
+	overview?.apps.some((app) => app.waiting > 0 || app.failing_since) ?? false;
+
+/** The apps, addresses and limits of this sandbox. Every page uses it. */
+export function useOverview() {
+	const query = useQuery(
+		orpc.overview.queryOptions({
+			refetchInterval: ({ state }) => (isBusy(state.data) ? BUSY : QUIET),
+		}),
+	);
+	return {
+		...query,
+		/** How often the other parts of a page should look. */
+		interval: isBusy(query.data) ? BUSY : QUIET,
+		nameOf: (id: string) =>
+			query.data?.apps.find((app) => app.id === id)?.name ?? "Deleted app",
+	};
+}
