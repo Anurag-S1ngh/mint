@@ -8,7 +8,6 @@ import { previewReplay, replayProgress, startReplay } from "./setup";
  *   bun scripts/check-replay-outage.ts <intake url>
  */
 const EVENTS = 20;
-/** The sender reads the app's address once per 40 sends, so these end its run. */
 const NEW_EVENTS = 40;
 const run = `down${Date.now()}`;
 const checks: Record<string, boolean> = {};
@@ -31,8 +30,9 @@ try {
 	};
 	const id = crypto.randomUUID();
 	await startReplay(id, choice, (await previewReplay(choice)).total);
+	// The switch works at once, so some must have arrived before the app breaks.
+	await waitFor(30, async () => ((await progress(id))?.delivered ?? 0) > 0);
 	await setApp("switchable", "fail");
-	await sendEvents(`${run}new`, NEW_EVENTS);
 	const paused = await waitFor(60, async () => {
 		const row = (await readApps(run))("switchable", "waiting");
 		return row?.paused === 1 && row;
@@ -42,11 +42,12 @@ try {
 		paused: paused !== undefined,
 		...during,
 	});
-	checks["it failed partway through the replay"] =
-		paused !== undefined &&
-		during !== undefined &&
-		during.delivered > 0 &&
-		during.delivered < EVENTS;
+	checks["part of the replay arrived before the app broke"] =
+		during !== undefined && during.delivered > 0 && during.delivered < EVENTS;
+	// Only the replay was being sent, so these are replayed events that failed.
+	checks["then replayed events failed and the app was paused"] =
+		paused !== undefined && during !== undefined && during.trying > 0;
+	await sendEvents(`${run}new`, NEW_EVENTS);
 
 	await setApp("switchable", "ok");
 	const broughtBack = Date.now();
