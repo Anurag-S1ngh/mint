@@ -14,7 +14,11 @@ const isRefused = (error: unknown) =>
 
 export const queryClient = new QueryClient({
 	defaultOptions: {
-		queries: { retry: (count, error) => !isRefused(error) && count < 3 },
+		queries: {
+			retry: (count, error) => !isRefused(error) && count < 3,
+			// Several parts of a page use the same answer, so they share it.
+			staleTime: 2000,
+		},
 	},
 });
 
