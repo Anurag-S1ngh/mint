@@ -9,7 +9,7 @@ const WITHOUT_DELIVERIES = `
 /**
  * Runs every minute and catches whatever was missed: verified events that have
  * no deliveries for the apps that chose their sender, and deliveries whose sender was never woken. Returns the apps
- * that have something due.
+ * that have something due, or a problem to keep an eye on.
  */
 export async function sweep(db: D1Database, now: number) {
 	const results = await db.batch<{ id: string }>([
@@ -32,9 +32,14 @@ export async function sweep(db: D1Database, now: number) {
 			.bind(now),
 		db
 			.prepare(
-				`SELECT id FROM apps WHERE EXISTS (
-					SELECT 1 FROM deliveries
-					WHERE app_id = apps.id AND status = 'waiting' AND due_at <= ?1)`,
+				`SELECT id FROM apps WHERE failing_since IS NOT NULL
+					OR EXISTS (SELECT 1 FROM deliveries
+						WHERE app_id = apps.id AND status = 'waiting'
+							AND (due_at <= ?1 OR retried_early = 1))
+					OR EXISTS (SELECT 1 FROM outages
+						WHERE app_id = apps.id AND settled_at IS NULL)
+					OR EXISTS (SELECT 1 FROM alerts
+						WHERE app_id = apps.id AND sent_at IS NULL AND skipped_at IS NULL)`,
 			)
 			.bind(now),
 	]);

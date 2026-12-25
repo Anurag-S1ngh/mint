@@ -1,5 +1,9 @@
 import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
 
+import { Alerts } from "./alerts";
+import { runBatch } from "./batch";
+import { type Channel, parseChannel } from "./channel";
+import { Outages } from "./outages";
 import { Runner } from "./runner";
 import { Sender } from "./sender";
 import { Store } from "./store";
@@ -8,6 +12,7 @@ import { sweep } from "./sweep";
 type DeliveryEnv = {
 	DB: D1Database;
 	APP_SENDER: DurableObjectNamespace<AppSender>;
+	ALERT_WEBHOOK_URL: string;
 };
 
 /**
@@ -43,9 +48,24 @@ export class AppSender extends DurableObject<DeliveryEnv> {
 	async sendBatch() {
 		const appId = await this.ctx.storage.get<string>("appId");
 		if (!appId) return null;
-		this.sender ??= new Sender(new Store(this.env.DB, appId));
-		return this.sender.run();
+		const { DB } = this.env;
+		const outages = new Outages(DB, appId);
+		this.sender ??= new Sender(new Store(DB, appId), outages);
+		return runBatch({
+			sender: this.sender,
+			outages,
+			alerts: new Alerts(DB, appId, () => alertChannel(this.env)),
+			inBackground: (work) => this.ctx.waitUntil(work),
+		});
 	}
+}
+
+/**
+ * The only place that decides where an app's alerts go. For one channel per
+ * sandbox, look it up by app here instead.
+ */
+async function alertChannel(env: DeliveryEnv): Promise<Channel | null> {
+	return parseChannel(env.ALERT_WEBHOOK_URL);
 }
 
 function wakeAll(env: DeliveryEnv, appIds: string[]) {

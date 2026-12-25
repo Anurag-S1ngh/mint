@@ -43,6 +43,7 @@ export const delivery = Cloudflare.Worker("delivery", {
 	env: {
 		DB: db,
 		APP_SENDER: Cloudflare.DurableObject("AppSender"),
+		ALERT_WEBHOOK_URL: Config.Redacted("ALERT_WEBHOOK_URL"),
 	},
 	crons: ["* * * * *"],
 	dev: {
