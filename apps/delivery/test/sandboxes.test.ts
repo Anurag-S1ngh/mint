@@ -21,7 +21,11 @@ function world(ids: string[], events = 2) {
 	const run = (sql: string, ...values: (string | number)[]) =>
 		void sqlite.run(sql, values);
 	for (const id of ids) {
-		run("INSERT INTO sandboxes VALUES (?, 'demo', 1, 1, NULL, NULL, 'x')", id);
+		run(
+			`INSERT INTO sandboxes (id, kind, created_at, last_used_at, network)
+			VALUES (?, 'demo', 1, 1, 'x')`,
+			id,
+		);
 		run("INSERT INTO sandbox_keys VALUES (?, ?, 'device', 1)", `key-${id}`, id);
 		run("INSERT INTO usage VALUES (?, '2026-11-01', 1, 1)", id);
 		run(
@@ -44,7 +48,7 @@ function world(ids: string[], events = 2) {
 		);
 		run("INSERT INTO app_sources VALUES (?, ?, 1)", `from-${id}`, `app-${id}`);
 		run(
-			"INSERT INTO outages VALUES (?, ?, 'app_down', 1, NULL, NULL)",
+			"INSERT INTO outages (id, app_id, kind, started_at) VALUES (?, ?, 'app_down', 1)",
 			`out-${id}`,
 			`app-${id}`,
 		);
