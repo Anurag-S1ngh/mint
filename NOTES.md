@@ -731,6 +731,32 @@ deploy, and all 594 were answered. New Workers starting up is the likely cause, 
 of 4 "start a demo". All were answered. Cloudflare allows an occasional overrun, so watch this when the
 dashboard is added.
 
+## Dashboard pages
+
+Approved 25 December. Each page opens with the one thing Riya needs to know, in a sentence. Built in seven
+steps: 1 test bench, 2 Now, 3 Events and event details, 4 Outages and report, 5 Setup, 6 speed up time,
+7 her own app. Steps 1 to 4 are built and tested locally, not deployed. They look plain on purpose: design
+comes last.
+
+- **Test address:** each demo has a second address that needs no signature, so a reviewer can use `curl`.
+  Its events are marked "Test", count towards the daily limit and only ever go to test apps. An empty body
+  gets a made-up order.
+- **Sample events:** 20 customers and four currencies. About one in six is messy: no name, no customer, a
+  very long name, no order number, a free order, or 400 products.
+- **An outage that is still going on** shows its waiting events in the report too. The saved list is only
+  complete when the outage ends.
+- **Sending again** always shows how many events go to which app first.
+- **Pages ask for news** every 2.5 seconds while something is waiting or failing, else every 10.
+
+### Local results, 25 December 2026
+
+- Orders failing, 100 events sent: all saved, Stock got its copies, all 100 reached Orders after it came back.
+- Both `curl` commands work: 100 of 100 answered 200. Text that isn't JSON is refused with 400.
+- The visitor check and the five older checks pass.
+- No sideways scrolling at 375 pixels, also with very long names.
+- Not measured yet: CPU time and database reads of the new pages on Cloudflare. Locally, pages took about
+  2 seconds to open on a busy Mac, because the development server sends about 40 separate files.
+
 **Before publishing `/ai/sessions`:** the test intake key appears in the raw session logs, so
 replace `INTAKE_KEY` and `STRIPE_WEBHOOK_SECRET` first.
 
