@@ -68,18 +68,31 @@ test("nobody can see or change another sandbox, whatever they try", async () => 
 				theirs.app.id,
 			),
 		setMode: () => refused(api.setMode({ app: theirs.app.id, mode: "fail" })),
+		tryNow: async () =>
+			expect(await api.tryNow({ app: theirs.app.id })).toEqual({
+				tried: false,
+			}),
 		sendSamples: () => api.sendSamples({ count: 1 }),
 		events: async () => {
 			expect(await api.events({})).toHaveLength(2);
 			// Not even by asking for what comes after one of theirs.
 			const after = { received_at: Date.now() + 1000, id: theirs.event };
 			expect(await api.events({ after })).toHaveLength(2);
+			expect(await api.events({ app: theirs.app.id })).toEqual([]);
+			expect(await api.events({ text: theirs.event })).toEqual([]);
+			expect(await api.events({ status: "held" })).toEqual([]);
+		},
+		eventIds: async () => {
+			expect(await api.eventIds({})).toHaveLength(2);
+			expect(await api.eventIds({ app: theirs.app.id })).toEqual([]);
+			expect(await api.eventIds({ text: theirs.event })).toEqual([]);
 		},
 		event: async () => {
 			await refused(api.event({ id: theirs.event }));
 			await refused(api.event({ id: theirs.held }));
 		},
 		outages: async () => expect(await api.outages({})).toEqual([]),
+		outage: () => refused(api.outage({ id: theirs.outage })),
 		alerts: async () => expect(await api.alerts({})).toEqual([]),
 		setAlertChannel: () =>
 			api.setAlertChannel({ url: "https://hooks.slack.com/services/mine" }),
@@ -149,6 +162,9 @@ test("nobody can see or change another sandbox, whatever they try", async () => 
 		(await theirs.api.event({ id: theirs.event })).attempts[0]?.reply,
 	).toBe("private reply");
 	expect(await theirs.api.outages({})).toHaveLength(1);
+	// The one it held up, and two that still wait: it isn't over.
+	expect((await theirs.api.outage({ id: theirs.outage })).rows).toHaveLength(3);
+	expect(await theirs.api.eventIds({ text: theirs.event })).toHaveLength(1);
 	expect((await theirs.api.alerts({}))[0]?.text).toBe("private alert");
 	expect(await theirs.api.held({})).toHaveLength(1);
 	expect((await theirs.api.replay({ id: theirs.replay })).id).toBe(
@@ -178,7 +194,7 @@ test("without a sandbox, every action but opening one is refused", async () => {
 test("the same event sent to two sandboxes counts once in each", async () => {
 	const world = new World();
 	const [a, b] = [await world.demo(), await world.demo()];
-	const { stripeSignature } = await import("@mint/api/samples");
+	const { stripeSignature } = await import("@mint/senders/samples");
 	const body = '{"id":"evt_same"}';
 	const send = async ({ path, overview }: typeof a) => {
 		const secret = overview.stripe.secret ?? "";

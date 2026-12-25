@@ -20,6 +20,13 @@ const visitor = anyone.use(async ({ context, next }) => {
 const id = z.string().min(1).max(100);
 const key = z.string().regex(/^[\w-]{43}$/);
 // The delivery Worker says in plain words what is wrong with a choice.
+const search = z.object({
+	text: z.string().trim().max(200).optional(),
+	app: id.optional(),
+	status: z.enum(["waiting", "needs_you", "delivered", "held"]).optional(),
+	from: z.int().optional(),
+	to: z.int().optional(),
+});
 const choice = z.custom<Choice>((value) => typeof value === "object");
 
 /** Also for something that exists, but in another sandbox. */
@@ -82,6 +89,13 @@ export const appRouter = {
 			return { mode: input.mode };
 		}),
 
+	/** Tries a failing app right away. */
+	tryNow: visitor
+		.input(z.object({ app: id }))
+		.handler(async ({ context, input }) => ({
+			tried: await context.sandbox.tryNow(input.app, Date.now()),
+		})),
+
 	/** Up to 10 per call. For 100, call it 10 times. */
 	sendSamples: visitor
 		.input(z.object({ count: z.int().min(1).max(10) }))
@@ -91,9 +105,18 @@ export const appRouter = {
 
 	events: visitor
 		.input(
-			z.object({ after: z.object({ received_at: z.int(), id }).optional() }),
+			search.extend({
+				after: z.object({ received_at: z.int(), id }).optional(),
+			}),
 		)
-		.handler(({ context, input }) => context.sandbox.events(input.after)),
+		.handler(({ context, input: { after, ...search } }) =>
+			context.sandbox.events(search, after),
+		),
+
+	/** To send all matches again, not only those on the page. */
+	eventIds: visitor
+		.input(search)
+		.handler(({ context, input }) => context.sandbox.eventIds(input)),
 
 	event: visitor
 		.input(z.object({ id }))
@@ -101,9 +124,14 @@ export const appRouter = {
 			found(await context.sandbox.event(input.id)),
 		),
 
-	outages: visitor.handler(({ context }) =>
-		context.delivery.listOutages(context.sandbox.id),
-	),
+	outages: visitor.handler(({ context }) => context.sandbox.outages()),
+
+	/** An outage with each event it held up. */
+	outage: visitor
+		.input(z.object({ id }))
+		.handler(async ({ context, input }) =>
+			found(await context.sandbox.report(input.id)),
+		),
 
 	alerts: visitor.handler(({ context }) => context.sandbox.alerts()),
 

@@ -1,3 +1,5 @@
+import { ALERT_AFTER, REMIND_AFTER } from "@mint/senders/timing";
+
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 
@@ -18,8 +20,8 @@ export const TIMING = {
 	probeEvery: 1 * MINUTE,
 	/** Shorter problems are not worth an outage report. */
 	outageAfter: 1 * MINUTE,
-	alertAfter: 10 * MINUTE,
-	remindAfter: 60 * MINUTE,
+	alertAfter: ALERT_AFTER,
+	remindAfter: REMIND_AFTER,
 	/** The longest the recovery message waits for the backlog. */
 	settleWithin: 5 * MINUTE,
 	/** An event that keeps failing while others get through. */

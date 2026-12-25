@@ -1,4 +1,4 @@
-import type { Choice, Outage, Preview, Progress } from "@mint/senders/replay";
+import type { Choice, Preview, Progress } from "@mint/senders/replay";
 
 type Failed = { error: string };
 
@@ -17,7 +17,6 @@ export type Delivery = {
 	): Promise<Progress | Failed | null>;
 	stopReplay(sandboxId: string, id: string): Promise<Progress | null>;
 	replayProgress(sandboxId: string, id: string): Promise<Progress | null>;
-	listOutages(sandboxId: string): Promise<Outage[]>;
 };
 
 export type HeldEvent = {

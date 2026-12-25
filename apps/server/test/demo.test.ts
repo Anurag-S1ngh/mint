@@ -221,7 +221,7 @@ describe("limits", () => {
 	test("the owner has none", async () => {
 		const world = new World();
 		setUsage(world, "owner", 100_000);
-		const { stripeSignature } = await import("@mint/api/samples");
+		const { stripeSignature } = await import("@mint/senders/samples");
 		const { OWNERS_SECRET } = await import("./world");
 		const body = '{"id":"evt_owner"}';
 		const reply = await world.post("/in/owner-key/stripe", {
