@@ -2,3 +2,4 @@ export * from "./app-sources";
 export * from "./apps";
 export * from "./deliveries";
 export * from "./events";
+export * from "./outages";

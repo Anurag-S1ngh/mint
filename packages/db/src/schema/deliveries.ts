@@ -31,6 +31,8 @@ export const deliveries = sqliteTable(
 		lastAttemptAt: integer("last_attempt_at", { mode: "timestamp_ms" }),
 		lastFailedAt: integer("last_failed_at", { mode: "timestamp_ms" }),
 		deliveredAt: integer("delivered_at", { mode: "timestamp_ms" }),
+		/** When we stopped retrying it. */
+		stoppedAt: integer("stopped_at", { mode: "timestamp_ms" }),
 		/** It already jumped the queue once because another event got through. */
 		retriedEarly: integer("retried_early", { mode: "boolean" })
 			.notNull()
@@ -41,6 +43,9 @@ export const deliveries = sqliteTable(
 		index("deliveries_waiting")
 			.on(table.appId, table.dueAt)
 			.where(sql`${table.status} = 'waiting'`),
+		index("deliveries_stopped")
+			.on(table.appId, table.stoppedAt)
+			.where(sql`${table.status} = 'needs_you'`),
 	],
 );
 
