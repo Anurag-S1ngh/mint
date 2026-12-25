@@ -38,7 +38,7 @@ export const outages = sqliteTable(
 	],
 );
 
-/** The events each outage held up, for its report. */
+/** The events each outage held up, for its report. Also WITHOUT ROWID. */
 export const outageEvents = sqliteTable(
 	"outage_events",
 	{

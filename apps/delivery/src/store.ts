@@ -275,12 +275,14 @@ export class Store {
 			.bind(this.appId, now);
 	}
 
+	/** Writes nothing if it is all the same, as after most failures in a row. */
 	saveHealth(app: App) {
+		const health =
+			"(failing_since, last_failure, paused_at, next_probe_at, send_limit)";
 		return this.db
 			.prepare(
-				`UPDATE apps SET failing_since = ?, last_failure = ?, paused_at = ?,
-					next_probe_at = ?, send_limit = ?
-				WHERE id = ?`,
+				`UPDATE apps SET ${health} = (?1, ?2, ?3, ?4, ?5)
+				WHERE id = ?6 AND ${health} IS NOT (?1, ?2, ?3, ?4, ?5)`,
 			)
 			.bind(
 				app.failing_since,

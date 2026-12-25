@@ -55,7 +55,10 @@ export const deliveries = sqliteTable(
 	],
 );
 
-/** One try at sending. No finish time means we stopped before the reply. */
+/**
+ * One try at sending. No finish time means we stopped before the reply. Made
+ * WITHOUT ROWID in a migration, which Drizzle can't say: one row less to write.
+ */
 export const attempts = sqliteTable(
 	"attempts",
 	{
