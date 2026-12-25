@@ -1,4 +1,5 @@
 import type { Alerts } from "./alerts";
+import type { HeldEvents } from "./held";
 import type { Outages } from "./outages";
 import type { Sender } from "./sender";
 import { TIMING } from "./timing";
@@ -22,21 +23,69 @@ export async function runBatch({
 	clock?: () => number;
 }) {
 	const nextSend = await sender.run();
-	const times = [nextSend];
+	const nextAlert = await runAlerts(
+		() => outages.check(clock()),
+		alerts,
+		inBackground,
+		clock,
+	);
+	return earliest(nextSend, nextAlert);
+}
+
+/** Checks one batch of a sender's held events again, then tells someone. */
+export async function runHeldBatch({
+	held,
+	alerts,
+	wakeApps,
+	inBackground,
+	clock = Date.now,
+}: {
+	held: HeldEvents;
+	alerts: Alerts;
+	/** Only makes delivery start sooner. The one-minute check also does it. */
+	wakeApps: (appIds: string[]) => Promise<void>;
+	inBackground: (work: Promise<void>) => void;
+	clock?: () => number;
+}) {
+	const appIds = await held.recheck(clock());
+	if (appIds !== null) {
+		if (appIds.length > 0) await wakeApps(appIds);
+		return clock();
+	}
+	return runAlerts(
+		async () => {
+			await held.check(clock());
+			return null;
+		},
+		alerts,
+		inBackground,
+		clock,
+	);
+}
+
+/** Never throws: a problem with alerts must not stop events. */
+async function runAlerts(
+	check: () => Promise<number | null>,
+	alerts: Alerts,
+	inBackground: (work: Promise<void>) => void,
+	clock: () => number,
+) {
 	try {
-		times.push(await outages.check(clock()));
+		const next = await check();
 		const due = await alerts.claimDue();
-		times.push(due.next);
 		inBackground(
 			alerts
 				.send(due.alerts)
 				.catch((error) => console.error("Could not send an alert", error)),
 		);
+		return earliest(next, due.next);
 	} catch (error) {
-		// A problem with alerts must never stop events from being delivered.
-		console.error("Could not check for outages", error);
-		times.push(clock() + TIMING.probeEvery);
+		console.error("Could not check for alerts", error);
+		return clock() + TIMING.probeEvery;
 	}
+}
+
+function earliest(...times: (number | null)[]) {
 	const known = times.filter((time) => time !== null);
 	return known.length > 0 ? Math.min(...known) : null;
 }

@@ -8,7 +8,7 @@ export type Alarm = {
 };
 
 /**
- * Keeps one app's deliveries going, one run at a time. A new event, the alarm
+ * Keeps one app's deliveries going, or one sender's rechecks, one run at a time. A new event, the alarm
  * and the one-minute check all come through `start`. Cloudflare can fire an
  * alarm many seconds late, so nothing that is due now ever waits for one.
  */
@@ -44,7 +44,7 @@ export class Runner {
 				else if (next > this.clock()) await this.alarm.setAlarm(next);
 			} while (this.startAgain || (next !== null && next <= this.clock()));
 		} catch (error) {
-			console.error("Delivery run failed", error);
+			console.error("Run failed", error);
 			// Go straight on if this run was getting somewhere, otherwise wait.
 			const wait = batches > 0 ? 0 : BACKUP_AFTER;
 			await this.alarm.setAlarm(this.clock() + wait);

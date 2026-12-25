@@ -1,8 +1,9 @@
 import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
 
-import { Alerts } from "./alerts";
-import { runBatch } from "./batch";
+import { Alerts, appAlerts, senderAlerts } from "./alerts";
+import { runBatch, runHeldBatch } from "./batch";
 import { type Channel, parseChannel } from "./channel";
+import { HeldEvents, sendersToCheck } from "./held";
 import { Outages } from "./outages";
 import { Runner } from "./runner";
 import { Sender } from "./sender";
@@ -12,7 +13,10 @@ import { sweep } from "./sweep";
 type DeliveryEnv = {
 	DB: D1Database;
 	APP_SENDER: DurableObjectNamespace<AppSender>;
+	HELD_CHECKER: DurableObjectNamespace<HeldChecker>;
 	ALERT_WEBHOOK_URL: string;
+	/** Used until the secret is changed for the first time. */
+	STRIPE_WEBHOOK_SECRET: string;
 };
 
 /**
@@ -54,10 +58,54 @@ export class AppSender extends DurableObject<DeliveryEnv> {
 		return runBatch({
 			sender: this.sender,
 			outages,
-			alerts: new Alerts(DB, appId, () => alertChannel(this.env)),
+			alerts: new Alerts(DB, appAlerts(appId), () => alertChannel(this.env)),
 			inBackground: (work) => this.ctx.waitUntil(work),
 		});
 	}
+}
+
+/** One per sender. Checks its held events again after the secret changes. */
+export class HeldChecker extends DurableObject<DeliveryEnv> {
+	private runner = new Runner(
+		// Calling ourselves gives each batch its own limits.
+		() => this.env.HELD_CHECKER.get(this.ctx.id).checkBatch(),
+		this.ctx.storage,
+	);
+
+	async wake(source: string) {
+		if ((await this.ctx.storage.get("source")) !== source) {
+			await this.ctx.storage.put("source", source);
+		}
+		this.ctx.waitUntil(this.runner.start());
+	}
+
+	override async alarm() {
+		this.ctx.waitUntil(this.runner.start());
+	}
+
+	/** Only the runner calls this, or two runs could overlap. */
+	async checkBatch() {
+		const source = await this.ctx.storage.get<string>("source");
+		if (!source) return null;
+		return runHeldBatch({
+			held: heldEvents(this.env, source),
+			alerts: new Alerts(this.env.DB, senderAlerts(source), () =>
+				alertChannel(this.env),
+			),
+			wakeApps: async (appIds) => {
+				await wakeAll(this.env, appIds);
+			},
+			inBackground: (work) => this.ctx.waitUntil(work),
+		});
+	}
+}
+
+function heldEvents(env: DeliveryEnv, source: string) {
+	return new HeldEvents(env.DB, source, env.STRIPE_WEBHOOK_SECRET);
+}
+
+function checkHeld(env: DeliveryEnv, source: string) {
+	return env.HELD_CHECKER.getByName(source).wake(source);
 }
 
 /**
@@ -74,15 +122,46 @@ function wakeAll(env: DeliveryEnv, appIds: string[]) {
 	);
 }
 
-/** Intake calls this after it saves an event. */
+/** What other Workers can ask for. */
 export class Senders extends WorkerEntrypoint<DeliveryEnv> {
+	/** Intake calls this after it saves an event. */
 	async wake(appIds: string[]) {
 		await wakeAll(this.env, appIds);
+	}
+
+	/** Also checks the sender's held events again. */
+	async setSecret(source: string, secret: string) {
+		await heldEvents(this.env, source).setSecret(secret, Date.now());
+		try {
+			await checkHeld(this.env, source);
+		} catch (error) {
+			// The secret is saved, and the one-minute check starts the recheck.
+			console.error("Could not start the recheck", error);
+		}
+	}
+
+	async listHeld(source: string) {
+		return heldEvents(this.env, source).list();
+	}
+
+	async clearHeld(source: string, ids: string[]) {
+		return heldEvents(this.env, source).clear(ids, Date.now());
 	}
 }
 
 export default {
 	async scheduled(_controller, env) {
-		await wakeAll(env, await sweep(env.DB, Date.now()));
+		// Both always run: trouble with held events must not stop deliveries.
+		const results = await Promise.allSettled([
+			sweep(env.DB, Date.now()).then((appIds) => wakeAll(env, appIds)),
+			sendersToCheck(env.DB).then((sources) =>
+				Promise.all(sources.map((source) => checkHeld(env, source))),
+			),
+		]);
+		for (const result of results) {
+			if (result.status === "rejected") {
+				console.error("One-minute check failed", result.reason);
+			}
+		}
 	},
 } satisfies ExportedHandler<DeliveryEnv>;

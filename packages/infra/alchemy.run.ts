@@ -43,6 +43,8 @@ export const delivery = Cloudflare.Worker("delivery", {
 	env: {
 		DB: db,
 		APP_SENDER: Cloudflare.DurableObject("AppSender"),
+		HELD_CHECKER: Cloudflare.DurableObject("HeldChecker"),
+		STRIPE_WEBHOOK_SECRET: Config.Redacted("STRIPE_WEBHOOK_SECRET"),
 		ALERT_WEBHOOK_URL: Config.Redacted("ALERT_WEBHOOK_URL"),
 	},
 	crons: ["* * * * *"],
@@ -74,6 +76,7 @@ export default Alchemy.Stack(
 			env: {
 				DB: db,
 				INTAKE_KEY: Config.Redacted("INTAKE_KEY"),
+				SETUP_KEY: Config.Redacted("SETUP_KEY"),
 				STRIPE_WEBHOOK_SECRET: Config.Redacted("STRIPE_WEBHOOK_SECRET"),
 				DELIVERY: Cloudflare.WorkerEntrypoint(deliveryWorker, "Senders"),
 				TEST_APP: testAppWorker,
