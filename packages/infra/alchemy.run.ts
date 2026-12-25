@@ -9,23 +9,12 @@ export const db = Cloudflare.D1.Database("database", {
 	migrations: "../../packages/db/src/migrations",
 });
 
-export const server = Cloudflare.Worker("server", {
-	main: "../../apps/server/src/index.ts",
-	compatibility: {
-		flags: ["nodejs_compat"],
-	},
-	env: {
-		DB: db,
-		CORS_ORIGIN: Config.String("CORS_ORIGIN"),
-	},
-	dev: {
-		port: 3000,
-	},
-});
-
 export const testApp = Cloudflare.Worker("test-app", {
 	name: "mint-test-app",
 	main: "../../apps/test-app/src/index.ts",
+	env: {
+		DB: db,
+	},
 	dev: {
 		port: 3003,
 	},
@@ -53,8 +42,6 @@ export const delivery = Cloudflare.Worker("delivery", {
 	},
 });
 
-export type ServerEnv = Cloudflare.InferEnv<typeof server>;
-
 export default Alchemy.Stack(
 	"mint",
 	{
@@ -79,22 +66,28 @@ export default Alchemy.Stack(
 				SETUP_KEY: Config.Redacted("SETUP_KEY"),
 				STRIPE_WEBHOOK_SECRET: Config.Redacted("STRIPE_WEBHOOK_SECRET"),
 				DELIVERY: Cloudflare.WorkerEntrypoint(deliveryWorker, "Senders"),
-				TEST_APP: testAppWorker,
 				TEST_APP_URL: testAppWorker.url.as<string>(),
 			},
 			dev: {
 				port: 3002,
 			},
 		});
-		const serverWorker = yield* server;
+		// The site and its API share one address, so the browser sends the cookie.
 		const webWorker = yield* Cloudflare.Website.Vite("web", {
+			name: "mint-web",
 			rootDir: "../../apps/web",
+			main: "../server/src/index.ts",
 			assets: {
 				htmlHandling: "auto-trailing-slash",
 				notFoundHandling: "single-page-application",
+				runWorkerFirst: ["/rpc/*"],
 			},
 			env: {
-				VITE_SERVER_URL: serverWorker.url.as<string>(),
+				DB: db,
+				DELIVERY: Cloudflare.WorkerEntrypoint(deliveryWorker, "Senders"),
+				INTAKE: intakeWorker,
+				INTAKE_URL: intakeWorker.url.as<string>(),
+				TEST_APP_URL: testAppWorker.url.as<string>(),
 			},
 			dev: {
 				port: 3001,
@@ -103,7 +96,6 @@ export default Alchemy.Stack(
 
 		return {
 			web: webWorker.url,
-			server: serverWorker.url,
 			intake: intakeWorker.url,
 			testApp: testAppWorker.url,
 		};

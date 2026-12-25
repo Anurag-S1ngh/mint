@@ -31,13 +31,9 @@
 		"dev": "turbo run dev",
 		"build": "turbo run build",
 		"check-types": "turbo run check-types",
-		"dev:web": "turbo run dev:bare -F web --",
-		"dev:server": "turbo run dev:bare -F hono --",
 		"db:generate": "bun run --filter @mint/db db:generate",
 		"deploy": "bun run --filter @mint/infra deploy",
 		"destroy": "bun run --filter @mint/infra destroy",
-		"env:generate": "varlock codegen --path ./apps/web/ && varlock codegen --path ./apps/server/ && varlock codegen --path ./packages/db/",
-		"postinstall": "varlock codegen --path ./apps/web/ && varlock codegen --path ./apps/server/ && varlock codegen --path ./packages/db/",
 		"check": "biome check --write .",
 		"test": "turbo run test"
 	},
@@ -51,7 +47,8 @@
 		"@types/node": "catalog:",
 		"turbo": "^2.11.15",
 		"typescript": "catalog:",
-		"varlock": "catalog:"
+		"varlock": "catalog:",
+		"@orpc/client": "catalog:"
 	},
 	"packageManager": "bun@1.4.4"
 }

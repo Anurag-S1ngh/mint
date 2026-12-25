@@ -1,11 +1,195 @@
-import type { RouterClient } from "@orpc/server";
+import type { Choice } from "@mint/senders/replay";
+import { ORPCError, os, type RouterClient } from "@orpc/server";
+import { z } from "zod";
 
-import { publicProcedure } from "../index";
+import { addDevice, createDemo, findSandbox, replaceLink } from "../access";
+import type { Context } from "../context";
+import { Sandbox } from "../sandbox";
+
+const anyone = os.$context<Context>();
+
+/** Everything but opening a sandbox needs one, and works only inside it. */
+const visitor = anyone.use(async ({ context, next }) => {
+	const id = await findSandbox(context.db, context.key, "device", Date.now());
+	if (!id) {
+		throw new ORPCError("UNAUTHORIZED", { message: "Start the demo first." });
+	}
+	return next({ context: { sandbox: new Sandbox(context, id) } });
+});
+
+const id = z.string().min(1).max(100);
+const key = z.string().regex(/^[\w-]{43}$/);
+// The delivery Worker says in plain words what is wrong with a choice.
+const choice = z.custom<Choice>((value) => typeof value === "object");
+
+/** Also for something that exists, but in another sandbox. */
+function found<T>(value: T | null | false | undefined): T {
+	if (!value) throw new ORPCError("NOT_FOUND", { message: "Not found." });
+	return value;
+}
+
+function worked<T extends object>(value: T | { error: string } | null) {
+	const result = found(value);
+	if ("error" in result) {
+		throw new ORPCError("BAD_REQUEST", { message: result.error });
+	}
+	return result as T;
+}
 
 export const appRouter = {
-	healthCheck: publicProcedure.handler(() => {
-		return "OK";
+	/** Starts a demo, unless this browser already has one. */
+	start: anyone.handler(async ({ context }) => {
+		const { db, key, testAppUrl, network } = context;
+		const now = Date.now();
+		if (await findSandbox(db, key, "device", now)) return { isNew: false };
+		context.setKey(await createDemo(db, testAppUrl, network, now));
+		return { isNew: true };
 	}),
+
+	/** Opens the sandbox of a private link in this browser. */
+	open: anyone
+		.input(z.object({ key, leaveCurrent: z.boolean() }))
+		.handler(async ({ context, input }) => {
+			const now = Date.now();
+			const linked = await findSandbox(context.db, input.key, "link", now);
+			if (!linked) {
+				throw new ORPCError("NOT_FOUND", {
+					message:
+						"This link doesn't work any more. A newer one may have replaced it.",
+				});
+			}
+			const current = await findSandbox(context.db, context.key, "device", now);
+			// Opening it twice must not fill the table with keys.
+			if (current === linked) return { opened: true };
+			// Without an account there is no way back to the one they have now.
+			if (current && !input.leaveCurrent) return { opened: false };
+			context.setKey(await addDevice(context.db, linked, now));
+			return { opened: true };
+		}),
+
+	makeLink: visitor.handler(async ({ context }) => ({
+		key: await replaceLink(context.db, context.sandbox.id, Date.now()),
+	})),
+
+	overview: visitor.handler(({ context }) =>
+		context.sandbox.overview(Date.now()),
+	),
+
+	setMode: visitor
+		.input(z.object({ app: id, mode: z.enum(["ok", "fail", "slow"]) }))
+		.handler(async ({ context, input }) => {
+			found(await context.sandbox.setMode(input.app, input.mode, Date.now()));
+			return { mode: input.mode };
+		}),
+
+	/** Up to 10 per call. For 100, call it 10 times. */
+	sendSamples: visitor
+		.input(z.object({ count: z.int().min(1).max(10) }))
+		.handler(async ({ context, input }) =>
+			found(await context.sandbox.sendSamples(input.count, Date.now())),
+		),
+
+	events: visitor
+		.input(
+			z.object({ after: z.object({ received_at: z.int(), id }).optional() }),
+		)
+		.handler(({ context, input }) => context.sandbox.events(input.after)),
+
+	event: visitor
+		.input(z.object({ id }))
+		.handler(async ({ context, input }) =>
+			found(await context.sandbox.event(input.id)),
+		),
+
+	outages: visitor.handler(({ context }) =>
+		context.delivery.listOutages(context.sandbox.id),
+	),
+
+	alerts: visitor.handler(({ context }) => context.sandbox.alerts()),
+
+	/** Null turns it off. */
+	setAlertChannel: visitor
+		.input(
+			z.object({
+				url: z
+					.string()
+					.max(500)
+					.regex(
+						/^https:\/\/(hooks\.slack\.com\/services|discord(app)?\.com\/api\/webhooks)\/\S+$/,
+						"Paste a Slack or Discord webhook address.",
+					)
+					.nullable(),
+			}),
+		)
+		.handler(async ({ context, input }) => {
+			await context.sandbox.setAlertChannel(input.url);
+			return { on: input.url !== null };
+		}),
+
+	setSecret: visitor
+		.input(
+			z.object({
+				// Also catches a Stripe API key pasted by mistake.
+				secret: z
+					.string()
+					.trim()
+					.max(200)
+					.regex(
+						/^whsec_\S+$/,
+						'A Stripe signing secret starts with "whsec_".',
+					),
+			}),
+		)
+		.handler(async ({ context, input }) => {
+			await context.delivery.setSecret(context.sandbox.id, input.secret);
+			return { changed: true };
+		}),
+
+	held: visitor.handler(({ context }) =>
+		context.delivery.listHeld(context.sandbox.id),
+	),
+
+	clearHeld: visitor
+		.input(z.object({ ids: z.array(id).min(1).max(1000) }))
+		.handler(async ({ context, input }) => ({
+			deleted: await context.delivery.clearHeld(context.sandbox.id, input.ids),
+		})),
+
+	previewReplay: visitor
+		.input(z.object({ choice }))
+		.handler(async ({ context, input }) =>
+			worked(
+				await context.delivery.previewReplay(context.sandbox.id, input.choice),
+			),
+		),
+
+	/** `id` is made by the page, so a double click starts one replay. */
+	startReplay: visitor
+		.input(z.object({ id: z.uuid(), choice, expected: z.int().min(1) }))
+		.handler(async ({ context, input }) =>
+			worked(
+				await context.delivery.startReplay(
+					context.sandbox.id,
+					input.id,
+					input.choice,
+					input.expected,
+				),
+			),
+		),
+
+	replay: visitor
+		.input(z.object({ id }))
+		.handler(async ({ context, input }) =>
+			found(
+				await context.delivery.replayProgress(context.sandbox.id, input.id),
+			),
+		),
+
+	stopReplay: visitor
+		.input(z.object({ id }))
+		.handler(async ({ context, input }) =>
+			found(await context.delivery.stopReplay(context.sandbox.id, input.id)),
+		),
 };
 export type AppRouter = typeof appRouter;
 export type AppRouterClient = RouterClient<typeof appRouter>;

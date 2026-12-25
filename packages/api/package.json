@@ -2,7 +2,6 @@
 	"name": "@mint/api",
 	"type": "module",
 	"exports": {
-		".": "./src/index.ts",
 		"./*": "./src/*.ts"
 	},
 	"scripts": {
@@ -10,14 +9,13 @@
 		"check-types": "tsc -b"
 	},
 	"dependencies": {
-		"@mint/db": "workspace:*",
-		"@orpc/client": "catalog:",
-		"@orpc/openapi": "catalog:",
+		"@mint/senders": "workspace:*",
 		"@orpc/server": "catalog:",
-		"@orpc/zod": "catalog:",
 		"zod": "catalog:"
 	},
 	"devDependencies": {
+		"@cloudflare/workers-types": "catalog:",
+		"@types/bun": "^1.3.0",
 		"@mint/config": "workspace:*",
 		"typescript": "catalog:"
 	}
