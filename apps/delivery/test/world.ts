@@ -1,6 +1,10 @@
 import type { Database } from "bun:sqlite";
 import { asD1, migratedDatabase } from "@mint/db/test/fake-d1";
 
+import { Alerts } from "../src/alerts";
+import { runBatch } from "../src/batch";
+import { type Channel, parseChannel } from "../src/channel";
+import { Outages } from "../src/outages";
 import { type Alarm, Runner } from "../src/runner";
 import type { Fetcher } from "../src/send";
 import { Sender } from "../src/sender";
@@ -13,7 +17,7 @@ export const HANG_LIMIT = 60_000;
 export const START = Date.UTC(2026, 11, 25, 9);
 export const MINUTE = 60_000;
 
-type Request = {
+export type Request = {
 	app: string;
 	event: string;
 	at: number;
@@ -87,6 +91,65 @@ export class World {
 		}
 	}
 
+	/** What reached the alert channel, and how the channel answers. */
+	posts: { at: number; text: string }[] = [];
+	channelAnswer: () => Response = () => new Response(null, { status: 204 });
+	channel: Channel | null = parseChannel(
+		"https://discord.com/api/webhooks/1/x",
+	);
+	private background: Promise<void>[] = [];
+
+	private alerts(appId: string) {
+		const fetcher: Fetcher = async (_, init) => {
+			this.step();
+			const response = this.channelAnswer();
+			if (response.ok) {
+				const { content } = JSON.parse(init.body as string);
+				this.posts.push({ at: (this.now - START) / MINUTE, text: content });
+			}
+			this.step();
+			return response;
+		};
+		return new Alerts(
+			this.db(),
+			appId,
+			async () => this.channel,
+			fetcher,
+			() => this.now,
+		);
+	}
+
+	/** A step on each side: a crash before the save, and just after it. */
+	private db() {
+		const step = () => this.step();
+		return asD1(this.sqlite, { beforeCall: step, afterCall: step });
+	}
+
+	/** Lives minute by minute: alarms fire on time and the sweep runs. */
+	async live(minutes: number, appIds = ["orders"]) {
+		const end = this.now + minutes * MINUTE;
+		while (this.now < end) {
+			const nextSweep = (Math.floor(this.now / MINUTE) + 1) * MINUTE;
+			const alarms = appIds.filter(
+				(id) => (this.alarms.get(id) ?? Number.POSITIVE_INFINITY) < nextSweep,
+			);
+			const first = alarms.sort(
+				(a, b) => (this.alarms.get(a) ?? 0) - (this.alarms.get(b) ?? 0),
+			)[0];
+			if (first) {
+				await this.fireAlarm(first);
+				continue;
+			}
+			this.now = nextSweep;
+			for (const appId of await this.sweep()) await this.start(appId);
+		}
+	}
+
+	/** Wakes the app's sender and waits for everything it does. */
+	async start(appId: string) {
+		await this.runner(appId).start();
+	}
+
 	/** A sender with its runner, as they are right after a (re)start. */
 	runner(appId: string) {
 		const sender = this.sender(appId);
@@ -113,7 +176,13 @@ export class World {
 				batches.mostOpen = Math.max(batches.mostOpen, ++batches.open);
 				const before = this.requests.length;
 				try {
-					return await sender.run();
+					return await runBatch({
+						sender,
+						outages: new Outages(this.db(), appId),
+						alerts: this.alerts(appId),
+						inBackground: (work) => this.background.push(work),
+						clock: () => this.now,
+					});
 				} finally {
 					batches.open--;
 					batches.sizes.push(this.requests.length - before);
@@ -127,7 +196,9 @@ export class World {
 			alarm,
 			start: () => {
 				sender.nudge();
-				return runner.start();
+				return runner
+					.start()
+					.finally(() => Promise.all(this.background.splice(0)));
 			},
 		};
 	}
@@ -143,15 +214,19 @@ export class World {
 
 	sender(appId: string) {
 		const step = () => this.step();
-		// A step on each side: a crash before the save, and just after it.
-		const db = asD1(this.sqlite, { beforeCall: step, afterCall: step });
+		const db = this.db();
 		const fetcher: Fetcher = async (url, init) => {
 			step();
 			const response = await this.receive(url, init);
 			step();
 			return response;
 		};
-		return new Sender(new Store(db, appId), fetcher, () => this.now);
+		return new Sender(
+			new Store(db, appId),
+			new Outages(db, appId),
+			fetcher,
+			() => this.now,
+		);
 	}
 
 	/** Runs one app's sender whenever it asks to, until `until`. */
