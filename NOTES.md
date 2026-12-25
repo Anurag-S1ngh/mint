@@ -765,9 +765,34 @@ comes last.
 - **Setup:** whether Stripe events arrive, the signing secret, held events (with a button that makes one to try it), Slack or Discord, latest alerts, which app gets which sender, the private link. A new alert address is saved only if a test message gets through. It and an entered secret are never shown again.
 - **Speed up time:** `packages/senders/src/timing.ts` has two lists of waits, and the same delivery code reads one of them per sandbox. Alert 10 s, reminder 30 s, retries stop 60 s, answers within 3 s. Demos only. The database refuses the switch while anything waits, fails or isn't settled. Every page has a banner; alerts start with "[Sped-up test]" and outages stay marked after switching back.
 - Posting to Slack or Discord keeps its normal waits: those are real services.
-- Measured locally with `scripts/check-speed.ts`: alert after 10.0 s, reminder after 30.0 s, retries stopped after about 61 s; after the app came back 10 waiting events arrived in 3.1 s, once each. On Cloudflare alarms can be 10 to 15 s late, so these times are not proven there yet.
+- Measured locally with `scripts/check-speed.ts`: alert after 10.0 s, reminder after 30.0 s, retries stopped after about 61 s; after the app came back 10 waiting events arrived in 3.1 s, once each. On Cloudflare alarms can be 10 to 15 s late, so we measured there too, see below.
 - Not tried: a real Slack or Discord address from the setup page.
-- New migrations, not deployed: `test_address`, `failure_reason`, `sped_up`.
+- New migrations: `test_address`, `failure_reason`, `sped_up`. Deployed, see below.
+
+### Steps 1 to 6 live (25 Dec, deployed 16:35 UTC)
+
+Deployed database, intake, delivery, test app and web. Later intake alone, for a cheaper test query.
+
+- **Fixed first:** the event page says "it didn't reply within 3 seconds". "Send it again" leaves out an app the event is still waiting for. The first visit logged a 401 because the start page asks for the sandbox; `overview` now answers "none yet" (`null`). Every other action is still refused without a sandbox.
+
+| Live check                        | Result                                                               |
+| --------------------------------- | -------------------------------------------------------------------- |
+| Sped-up outage, app stays down    | Alert 10.0 s, reminder 30.0 s, retries stopped 60.2 s after it began |
+| Sped-up outage, app comes back    | 10 waiting events in 3.6 s, one good answer each                     |
+| Visitor check                     | All parts pass; 100 events saved in 1.9 s, caught up in 2.3 s        |
+| Intake, 100 events in 10 seconds  | 100 saved unchanged, 10 repeats counted once, 5 fakes held           |
+| 100 events while an app is down   | 100 arrived, 48 s after it came back                                 |
+| Replay of 100, and one stopped    | 100 once more in 24 s; 20 sent and 80 left alone                     |
+| App broken partway through replay | All 20 exactly once more, 59 s after it came back                    |
+| Held events                       | 60 delivered once, 3 s after the secret was fixed                    |
+| Events from before the deploy     | 3,078 and 3,075 accepted, the same after                             |
+| Accepted twice by an app          | 0, apart from replays                                                |
+
+- **Discord:** two messages, from our own fakes in the owner's sandbox (5 held at 16:41 UTC, 3 at 16:45). The 7 demo alerts were not sent anywhere.
+- **CPU, free limit 10 ms:** intake middle 2 ms, highest 20, over in 13 of 639. Web: over in 11 of 270, highest 47 ("send samples"); "start a demo" 4 of 7, up to 20 ms. Sending to apps: 23 of 1,378, highest 48. Cloudflare stopped none of them.
+- **One intake reply took 7.5 s** on our side (middle 0.36 s). Every request ended within 0.47 s inside the Worker, so the wait was outside our code.
+- **Database reads:** 81% of the day's reads came from one query in our check scripts, which looked at every event once a second. It uses the index now: 257 rows instead of 3,189. The product was not the cause. After the tests: 4.2 of 5 million reads and 79,000 of 100,000 writes in 24 hours.
+- Two crash tests hit their 60 s limit when everything ran at once, and passed alone in 41 and 44 s.
 
 **Before publishing `/ai/sessions`:** the test intake key appears in the raw session logs, so
 replace `INTAKE_KEY` and `STRIPE_WEBHOOK_SECRET` first.
