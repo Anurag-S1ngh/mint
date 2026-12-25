@@ -3,7 +3,8 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"check-types": "tsc --noEmit"
+		"check-types": "tsc --noEmit",
+		"test": "bun test"
 	},
 	"dependencies": {
 		"hono": "^5.0.3"
@@ -11,6 +12,8 @@
 	"devDependencies": {
 		"@cloudflare/workers-types": "catalog:",
 		"@mint/config": "workspace:*",
-		"typescript": "catalog:"
+		"typescript": "catalog:",
+		"@mint/db": "workspace:*",
+		"@types/bun": "^1.3.0"
 	}
 }

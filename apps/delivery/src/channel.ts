@@ -26,6 +26,30 @@ export function parseChannel(address: string | undefined): Channel | null {
 	return null;
 }
 
+/**
+ * Where one app's or sender's alerts go. A demo's go to its visitor's own
+ * channel or nowhere, never to the owner's.
+ */
+export async function findChannel(
+	db: D1Database,
+	about: { app: string } | { source: string },
+	ownersAddress: string,
+): Promise<Channel | null> {
+	const [table, column, id] =
+		"app" in about
+			? ["apps", "id", about.app]
+			: ["senders", "source", about.source];
+	const row = await db
+		.prepare(
+			`SELECT kind, alert_url FROM sandboxes
+			WHERE id = (SELECT sandbox_id FROM ${table} WHERE ${column} = ?)`,
+		)
+		.bind(id)
+		.first<{ kind: "owner" | "demo"; alert_url: string | null }>();
+	if (row?.kind === "owner") return parseChannel(ownersAddress);
+	return parseChannel(row?.alert_url ?? undefined);
+}
+
 export type Posted = { ok: true } | { ok: false; error: string; wait: number };
 
 /** Posts one message. `wait` is how long the channel asked us to hold off. */

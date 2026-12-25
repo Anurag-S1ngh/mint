@@ -1,23 +1,33 @@
 import { MAX_HELD_BYTES, MAX_HELD_EVENTS } from "@mint/senders/held";
-import type { SigningSecret } from "@mint/senders/secret";
+import { DEMO_LIMITS, day } from "@mint/senders/limits";
 import { checkStripeEvent } from "@mint/senders/stripe";
 import { exactText } from "./body";
-import { reachTestApp, readDeliveries, readSaved, setTestApp } from "./checks";
+import { readDeliveries, readSaved, setTestApp } from "./checks";
 import type { IntakeEnv } from "./env";
 import { MAX_BODY_BYTES } from "./limits";
-import { cachedSecret, latestSecret } from "./secret-cache";
+import { cachedSender, latestSender, type Sender } from "./senders";
 import { setUp } from "./setup";
 
 // Plain Worker code and SQL on purpose: a framework and an ORM add startup
 // work, and the free plan allows only 10 ms of CPU per request.
 // The table is defined in packages/db/src/schema/events.ts.
+// In what saves or counts an event, ?1 to ?5 are its ID, its sender, when it
+// arrived, that day and its size.
+
+// False once a demo sandbox has had its day's worth. The owner has no limit.
+const HAS_ROOM = `EXISTS (
+	SELECT 1 FROM senders s JOIN sandboxes b ON b.id = s.sandbox_id
+	WHERE s.source = ?2 AND b.closed_at IS NULL AND (b.kind = 'owner' OR
+		NOT EXISTS (SELECT 1 FROM usage WHERE sandbox_id = b.id AND day = ?4
+			AND (events >= ${DEMO_LIMITS.events} OR bytes + ?5 > ${DEMO_LIMITS.bytes}))))`;
+
 // The database decides what is a duplicate, so two copies arriving at the same
 // moment can't both count.
 const SAVE_EVENT = `
 	INSERT INTO events
-		(id, source, event_id, received_at, verified_at, deliveries_created_at,
+		(id, source, received_at, verified_at, deliveries_created_at, event_id,
 		headers, body)
-	VALUES (?1, 'stripe', ?2, ?3, ?3, ?3, ?4, ?5)
+	SELECT ?1, ?2, ?3, ?3, ?3, ?6, ?7, ?8 WHERE ${HAS_ROOM}
 	ON CONFLICT (source, event_id) WHERE verified_at IS NOT NULL
 	DO UPDATE SET duplicates = duplicates + 1
 	RETURNING id`;
@@ -26,20 +36,30 @@ const SAVE_EVENT = `
 // index, so a fake can't block the genuine event.
 const HOLD_EVENT = `
 	INSERT INTO events
-		(id, source, event_id, received_at, held_reason, checked_version,
-		held_size, headers, body)
-	SELECT ?1, 'stripe', ?2, ?3, ?4, ?5, ?6, ?7, ?8
-	FROM senders WHERE source = 'stripe'
-		AND held_count < ${MAX_HELD_EVENTS} AND held_bytes + ?6 <= ${MAX_HELD_BYTES}
+		(id, source, received_at, held_size, event_id, headers, body, held_reason,
+		checked_version)
+	SELECT ?1, ?2, ?3, ?5, ?6, ?7, ?8, ?9, ?10
+	FROM senders WHERE source = ?2 AND ${HAS_ROOM}
+		AND held_count < ${MAX_HELD_EVENTS} AND held_bytes + ?5 <= ${MAX_HELD_BYTES}
 	RETURNING id`;
 const COUNT_HELD = `
-	UPDATE senders SET held_count = held_count + 1, held_bytes = held_bytes + ?2
-	WHERE source = 'stripe' AND EXISTS (SELECT 1 FROM events WHERE id = ?1)`;
+	UPDATE senders SET held_count = held_count + 1, held_bytes = held_bytes + ?3
+	WHERE source = ?2 AND EXISTS (SELECT 1 FROM events WHERE id = ?1)`;
 // Only the first refusal writes anything.
 const NOTE_REFUSED = `
-	UPDATE senders SET refused_at = ?2
-	WHERE source = 'stripe' AND refused_at IS NULL
+	UPDATE senders SET refused_at = ?3
+	WHERE source = ?2 AND refused_at IS NULL
+		AND (held_count >= ${MAX_HELD_EVENTS} OR held_bytes + ?4 > ${MAX_HELD_BYTES})
 		AND NOT EXISTS (SELECT 1 FROM events WHERE id = ?1)`;
+
+// Runs in the same transaction, after the save, and only for a demo.
+const COUNT_USAGE = `
+	INSERT INTO usage (sandbox_id, day, events, bytes)
+	SELECT sandbox_id, ?4, 1, ?5 FROM senders
+	WHERE source = ?2 AND ${HAS_ROOM}
+		AND (?6 = 0 OR EXISTS (SELECT 1 FROM events WHERE id = ?1))
+	ON CONFLICT (sandbox_id, day)
+	DO UPDATE SET events = events + 1, bytes = bytes + excluded.bytes`;
 
 // A duplicate was not inserted under our new ID, so it creates nothing here.
 const CREATE_DELIVERIES = `
@@ -55,13 +75,11 @@ export default {
 	async fetch(request, env, ctx) {
 		const [, area, key, name, run] = new URL(request.url).pathname.split("/");
 		if (area === "setup") return setUp(request, env, key, name);
-		if (key !== env.INTAKE_KEY) return notFound();
-
 		if (request.method === "POST" && area === "in" && name === "stripe") {
-			return saveStripeEvent(request, env, ctx);
+			return saveStripeEvent(request, env, ctx, key ?? "");
 		}
+		if (key !== env.INTAKE_KEY) return notFound();
 		if (request.method === "GET" && area === "check") {
-			if (name === "test-app") return reachTestApp(env);
 			if (name === "saved" && run) return readSaved(env, run);
 			if (name === "deliveries" && run) return readDeliveries(env, run);
 		}
@@ -76,6 +94,7 @@ async function saveStripeEvent(
 	request: Request,
 	env: IntakeEnv,
 	ctx: ExecutionContext,
+	key: string,
 ) {
 	const body = await request.arrayBuffer();
 	if (body.byteLength > MAX_BODY_BYTES) {
@@ -89,42 +108,59 @@ async function saveStripeEvent(
 	const receivedAt = Date.now();
 	const headers = JSON.stringify(Object.fromEntries(request.headers));
 	try {
+		const known = await cachedSender(env, key);
+		if (!known) return notFound();
+		if (known.full) return refuse(known.full, 503);
+
 		const text = exactText(body);
-		const check = async (signing: SigningSecret) => ({
+		const check = async (sender: Sender) => ({
 			...(await checkStripeEvent({
 				header: request.headers.get("stripe-signature"),
 				body,
 				text,
-				secret: signing.secret,
+				secret: sender.secret,
 				receivedAt,
 			})),
-			version: signing.version,
+			sender,
 		});
-		let checked = await check(await cachedSecret(env));
-		// The secret may just have changed, so look again before holding it.
-		if (checked.heldReason) checked = await check(await latestSecret(env));
-		const { eventId, heldReason, version } = checked;
+		let checked = await check(known);
+		if (checked.heldReason) {
+			// The secret may just have changed, so look again before holding it.
+			const latest = await latestSender(env, key);
+			if (!latest) return notFound();
+			checked = await check(latest);
+		}
+		const { eventId, heldReason, sender } = checked;
+		const { source } = sender;
+		const size = body.byteLength + Buffer.byteLength(headers);
+		const common = [id, source, receivedAt, day(receivedAt)];
+		// The owner has no limits, so there is nothing to count.
+		const countUsage = (heldOnly: 0 | 1) =>
+			sender.demo
+				? [env.DB.prepare(COUNT_USAGE).bind(...common, size, heldOnly)]
+				: [];
 
 		if (heldReason) {
-			const size = body.byteLength + Buffer.byteLength(headers);
 			const [held] = await env.DB.batch([
 				env.DB.prepare(HOLD_EVENT).bind(
-					id,
-					eventId,
-					receivedAt,
-					heldReason,
-					version,
+					...common,
 					size,
+					eventId,
 					headers,
 					text ?? body,
+					heldReason,
+					sender.version,
 				),
-				env.DB.prepare(COUNT_HELD).bind(id, size),
-				env.DB.prepare(NOTE_REFUSED).bind(id, receivedAt),
+				env.DB.prepare(COUNT_HELD).bind(id, source, size),
+				env.DB.prepare(NOTE_REFUSED).bind(id, source, receivedAt, size),
+				...countUsage(1),
 			]);
 			if (held?.results.length) return Response.json({ id, status: "held" });
-			return Response.json(
-				{ error: "Too many unconfirmed events. Not saved. Send it again." },
-				{ status: 503 },
+			const used = await whyNoRoom(env, sender, receivedAt, size);
+			if (used) return used;
+			return refuse(
+				"Too many unconfirmed events. Not saved. Send it again.",
+				503,
 			);
 		}
 
@@ -133,16 +169,21 @@ async function saveStripeEvent(
 			{ id: string } & { app_id: string }
 		>([
 			env.DB.prepare(SAVE_EVENT).bind(
-				id,
+				...common,
+				size,
 				eventId,
-				receivedAt,
 				headers,
 				text ?? body,
 			),
 			env.DB.prepare(CREATE_DELIVERIES).bind(id, receivedAt),
+			...countUsage(0),
 		]);
 		const saved = savedEvent?.results[0];
-		if (!saved) throw new Error("The database did not confirm the save");
+		if (!saved) {
+			const used = await whyNoRoom(env, sender, receivedAt, size);
+			if (used) return used;
+			throw new Error("The database did not confirm the save");
+		}
 
 		const appIds = created?.results.map((row) => row.app_id) ?? [];
 		if (appIds.length > 0) ctx.waitUntil(wake(env, appIds));
@@ -159,6 +200,43 @@ async function saveStripeEvent(
 			{ status: 503 },
 		);
 	}
+}
+
+/** Asked only after a refusal, so a normal event costs no extra read. */
+async function whyNoRoom(
+	env: IntakeEnv,
+	{ source, demo }: Sender,
+	now: number,
+	size: number,
+) {
+	if (!demo) return null;
+	const row = await env.DB.prepare(
+		`SELECT b.closed_at IS NULL AS open, u.events, u.bytes
+		FROM senders s JOIN sandboxes b ON b.id = s.sandbox_id
+		LEFT JOIN usage u ON u.sandbox_id = b.id AND u.day = ?2
+		WHERE s.source = ?1`,
+	)
+		.bind(source, day(now))
+		.first<{ open: number; events: number | null; bytes: number | null }>();
+	if (!row?.open) return notFound();
+	if ((row.events ?? 0) >= DEMO_LIMITS.events) {
+		return refuse(
+			`This demo has used its ${DEMO_LIMITS.events} events for today. Not saved. It starts again at midnight UTC.`,
+			429,
+		);
+	}
+	if ((row.bytes ?? 0) + size > DEMO_LIMITS.bytes) {
+		return refuse(
+			`This demo has used its ${DEMO_LIMITS.bytes / 1_000_000} MB for today. Not saved. It starts again at midnight UTC.`,
+			429,
+		);
+	}
+	return null;
+}
+
+/** Any answer but 200 makes a real sender try again later. */
+function refuse(error: string, status: 429 | 503) {
+	return Response.json({ error }, { status });
 }
 
 /** Only makes delivery start sooner. If this is lost, the sweep starts it. */

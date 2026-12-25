@@ -32,16 +32,15 @@ export async function sweep(db: D1Database, now: number) {
 			.bind(now),
 		db
 			.prepare(
+				// Each part has its own small index. Going through every app instead
+				// would use up the free plan's daily reads once there are many demos.
 				`SELECT id FROM apps WHERE failing_since IS NOT NULL
-					OR EXISTS (SELECT 1 FROM deliveries
-						WHERE app_id = apps.id AND status = 'waiting'
-							AND (due_at <= ?1 OR retried_early = 1))
-					OR EXISTS (SELECT 1 FROM replay_events
-						WHERE app_id = apps.id AND status = 'queued')
-					OR EXISTS (SELECT 1 FROM outages
-						WHERE app_id = apps.id AND settled_at IS NULL)
-					OR EXISTS (SELECT 1 FROM alerts
-						WHERE app_id = apps.id AND sent_at IS NULL AND skipped_at IS NULL)`,
+				UNION SELECT app_id FROM deliveries
+					WHERE status = 'waiting' AND (due_at <= ?1 OR retried_early = 1)
+				UNION SELECT app_id FROM replay_events WHERE status = 'queued'
+				UNION SELECT app_id FROM outages WHERE settled_at IS NULL
+				UNION SELECT app_id FROM alerts
+					WHERE sent_at IS NULL AND skipped_at IS NULL`,
 			)
 			.bind(now),
 	]);

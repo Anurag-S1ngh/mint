@@ -1,17 +1,8 @@
+import { OWNER } from "@mint/senders/limits";
+
 import type { IntakeEnv } from "./env";
 
-// Temporary: answers the questions the Cloudflare docs leave open.
-// Remove once delivery is built.
-
-/** Calls the test app over its public address and over the internal link. */
-export async function reachTestApp(env: IntakeEnv) {
-	const url = `${env.TEST_APP_URL.replace(/\/$/, "")}/ok`;
-	const [publicAddress, serviceBinding] = await Promise.all([
-		call((init) => fetch(url, init)),
-		call((init) => env.TEST_APP.fetch(url, init)),
-	]);
-	return Response.json({ url, publicAddress, serviceBinding });
-}
+// For the check scripts. Only the owner's sandbox, and only with its key.
 
 /** Lists what was really stored for one test run, with a hash of each body. */
 export async function readSaved(env: IntakeEnv, run: string) {
@@ -60,15 +51,18 @@ export async function setTestApp(env: IntakeEnv, id: string, mode: string) {
 	if (!["ok", "fail", "slow"].includes(mode)) {
 		return Response.json({ error: "Unknown mode." }, { status: 400 });
 	}
-	const url = `${env.TEST_APP_URL.replace(/\/$/, "")}/${mode}`;
+	const url = `${env.TEST_APP_URL.replace(/\/$/, "")}/app/${id}`;
 	const secret = `whsec_${crypto.randomUUID().replaceAll("-", "")}`;
 	// The database clock decides when it was added, so no event can slip between.
 	await env.DB.batch([
 		env.DB.prepare(
-			`INSERT INTO apps (id, name, url, secret, added_at)
-			VALUES (?1, ?1, ?2, ?3, CAST(unixepoch('subsec') * 1000 AS INTEGER))
-			ON CONFLICT (id) DO UPDATE SET url = excluded.url`,
-		).bind(id, url, secret),
+			`INSERT INTO apps
+				(id, sandbox_id, name, url, secret, test_mode, test_mode_at, added_at)
+			VALUES (?1, '${OWNER}', ?1, ?2, ?3, ?4, unixepoch() * 1000,
+				CAST(unixepoch('subsec') * 1000 AS INTEGER))
+			ON CONFLICT (id) DO UPDATE SET test_mode = excluded.test_mode,
+				test_mode_at = excluded.test_mode_at`,
+		).bind(id, url, secret, mode),
 		env.DB.prepare(
 			`INSERT INTO app_sources (source, app_id, chosen_at)
 			VALUES (?, ?, CAST(unixepoch('subsec') * 1000 AS INTEGER))
@@ -97,25 +91,4 @@ export async function readDeliveries(env: IntakeEnv, run: string) {
 		.bind(`evt_${run}_*`)
 		.all();
 	return Response.json({ apps: results });
-}
-
-async function call(send: (init: RequestInit) => Promise<Response>) {
-	const sentId = crypto.randomUUID();
-	try {
-		const response = await send({
-			method: "POST",
-			headers: { "x-mint-event-id": sentId },
-			body: "{}",
-			signal: AbortSignal.timeout(10_000),
-		});
-		const reply = await response.text();
-		// The test app repeats the ID, which proves our request is the one it got.
-		return {
-			reached: response.ok && reply.includes(sentId),
-			status: response.status,
-			reply: reply.slice(0, 300),
-		};
-	} catch (error) {
-		return { reached: false, error: String(error) };
-	}
 }

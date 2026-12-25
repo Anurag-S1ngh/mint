@@ -24,8 +24,14 @@ type HeldEvent = {
 export async function sendersToCheck(db: D1Database) {
 	const { results } = await db
 		.prepare(
-			`SELECT source FROM senders s WHERE
-				EXISTS (SELECT 1 FROM events
+			// Only senders that hold something, not every sender there is. The first
+			// one also gets what an older version saved without counting it.
+			`SELECT source FROM senders s WHERE source IN (
+				SELECT source FROM senders WHERE held_count > 0
+				UNION SELECT source FROM senders WHERE source = 'stripe'
+				UNION SELECT source FROM sender_alerts
+					WHERE sent_at IS NULL AND skipped_at IS NULL)
+			AND (EXISTS (SELECT 1 FROM events
 					WHERE source = s.source AND ${HELD} AND checked_version IS NULL)
 				OR EXISTS (SELECT 1 FROM events
 					WHERE source = s.source AND ${HELD} AND checked_version < s.secret_version)
@@ -38,7 +44,7 @@ export async function sendersToCheck(db: D1Database) {
 							AND checked_version = s.secret_version
 							AND received_at >= s.alert_from))
 				OR (s.refused_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM sender_alerts
-					WHERE source = s.source AND kind = 'held_full' AND since = s.alert_from))`,
+					WHERE source = s.source AND kind = 'held_full' AND since = s.alert_from)))`,
 		)
 		.all<{ source: string }>();
 	return results.map((row) => row.source);

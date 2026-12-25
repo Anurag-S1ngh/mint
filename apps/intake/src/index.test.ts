@@ -8,7 +8,7 @@ import Stripe from "stripe";
 import type { IntakeEnv } from "./env";
 import worker from "./index";
 import { MAX_BODY_BYTES } from "./limits";
-import { forgetSecret } from "./secret-cache";
+import { forgetSenders } from "./senders";
 
 const SECRET = "whsec_made_up_for_tests";
 const EVENT = '{"id":"evt_1","amount": 4200,"customer":"Zoë 테스트"}';
@@ -16,7 +16,11 @@ const EVENT = '{"id":"evt_1","amount": 4200,"customer":"Zoë 테스트"}';
 describe("saving", () => {
 	test("returns an error, never 200, when the event can't be saved", async () => {
 		const brokenDb = {
-			prepare: () => ({ bind: () => ({ first: async () => null }) }),
+			prepare: () => ({
+				bind: () => ({
+					first: async () => ({ source: "stripe", sandbox_id: "owner" }),
+				}),
+			}),
 			batch() {
 				throw new Error("D1 is down");
 			},
@@ -376,7 +380,7 @@ describe("setup", () => {
 		}
 		const reply = await setup("secret", "PUT", { secret: " whsec_abc\n" });
 		expect(await reply.text()).not.toContain("abc");
-		expect(calls).toEqual([["stripe", "whsec_abc"]]);
+		expect(calls).toEqual([["owner", "whsec_abc"]]);
 	});
 
 	test("deleting needs a list of events", async () => {
@@ -403,7 +407,7 @@ async function send({
 	secret = SECRET,
 	remember = false,
 }: Partial<Sent>) {
-	if (!remember) forgetSecret();
+	if (!remember) forgetSenders();
 	const signed = signature ?? (await sign(String(body)));
 	const env = {
 		DB,

@@ -1,15 +1,18 @@
 import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
 
+import type { Choice } from "@mint/senders/replay";
+
 import { Alerts, appAlerts, senderAlerts } from "./alerts";
 import { runBatch, runHeldBatch } from "./batch";
-import { type Channel, parseChannel } from "./channel";
+import { findChannel } from "./channel";
 import { HeldEvents, sendersToCheck } from "./held";
 import { Outages } from "./outages";
-import { type Choice, problemWith, Replays } from "./replay";
+import { Requests } from "./requests";
 import { Runner } from "./runner";
 import { Sender } from "./sender";
 import { Store } from "./store";
 import { sweep } from "./sweep";
+import { cleanUp, resetSwitches } from "./unused";
 
 type DeliveryEnv = {
 	DB: D1Database;
@@ -59,7 +62,9 @@ export class AppSender extends DurableObject<DeliveryEnv> {
 		return runBatch({
 			sender: this.sender,
 			outages,
-			alerts: new Alerts(DB, appAlerts(appId), () => alertChannel(this.env)),
+			alerts: new Alerts(DB, appAlerts(appId), () =>
+				findChannel(DB, { app: appId }, this.env.ALERT_WEBHOOK_URL),
+			),
 			inBackground: (work) => this.ctx.waitUntil(work),
 		});
 	}
@@ -91,7 +96,7 @@ export class HeldChecker extends DurableObject<DeliveryEnv> {
 		return runHeldBatch({
 			held: heldEvents(this.env, source),
 			alerts: new Alerts(this.env.DB, senderAlerts(source), () =>
-				alertChannel(this.env),
+				findChannel(this.env.DB, { source }, this.env.ALERT_WEBHOOK_URL),
 			),
 			wakeApps: async (appIds) => {
 				await wakeAll(this.env, appIds);
@@ -109,92 +114,77 @@ function checkHeld(env: DeliveryEnv, source: string) {
 	return env.HELD_CHECKER.getByName(source).wake(source);
 }
 
-/**
- * The only place that decides where an app's alerts go. For one channel per
- * sandbox, look it up by app here instead.
- */
-async function alertChannel(env: DeliveryEnv): Promise<Channel | null> {
-	return parseChannel(env.ALERT_WEBHOOK_URL);
-}
-
 function wakeAll(env: DeliveryEnv, appIds: string[]) {
 	return Promise.all(
 		appIds.map((appId) => env.APP_SENDER.getByName(appId).wake(appId)),
 	);
 }
 
-/** What other Workers can ask for. */
+/** What other Workers can ask for. They say for which sandbox. */
 export class Senders extends WorkerEntrypoint<DeliveryEnv> {
-	/** Intake calls this after it saves an event. */
+	private get requests() {
+		return new Requests(
+			this.env.DB,
+			this.env.STRIPE_WEBHOOK_SECRET,
+			(appIds) => wakeAll(this.env, appIds),
+			(source) => checkHeld(this.env, source),
+		);
+	}
+
+	/** Only makes sending start sooner, so it needs no sandbox. */
 	async wake(appIds: string[]) {
 		await wakeAll(this.env, appIds);
 	}
 
-	/** Also checks the sender's held events again. */
-	async setSecret(source: string, secret: string) {
-		await heldEvents(this.env, source).setSecret(secret, Date.now());
-		try {
-			await checkHeld(this.env, source);
-		} catch (error) {
-			// The secret is saved, and the one-minute check starts the recheck.
-			console.error("Could not start the recheck", error);
-		}
+	async setSecret(sandboxId: string, secret: string) {
+		return this.requests.setSecret(sandboxId, secret);
 	}
 
-	async listHeld(source: string) {
-		return heldEvents(this.env, source).list();
+	async listHeld(sandboxId: string) {
+		return this.requests.listHeld(sandboxId);
 	}
 
-	async clearHeld(source: string, ids: string[]) {
-		return heldEvents(this.env, source).clear(ids, Date.now());
+	async clearHeld(sandboxId: string, ids: string[]) {
+		return this.requests.clearHeld(sandboxId, ids);
 	}
 
-	async previewReplay(choice: Choice) {
-		const error = problemWith(choice);
-		if (error) return { error };
-		return new Replays(this.env.DB).preview(choice);
+	async previewReplay(sandboxId: string, choice: Choice) {
+		return this.requests.previewReplay(sandboxId, choice);
 	}
 
-	/** `expected` is the preview's total. Asking twice with one ID starts it once. */
-	async startReplay(id: string, choice: Choice, expected: number) {
-		const error = problemWith(choice);
-		if (error) return { error };
-		const replays = new Replays(this.env.DB);
-		if (!(await replays.start(id, choice, expected, Date.now()))) {
-			return { error: "This changed since the preview. Look at it again." };
-		}
-		try {
-			await wakeAll(this.env, choice.apps);
-		} catch (error) {
-			// It is saved, and the one-minute check starts it.
-			console.error("Could not start the replay", error);
-		}
-		return replays.progress(id);
+	async startReplay(
+		sandboxId: string,
+		id: string,
+		choice: Choice,
+		expected: number,
+	) {
+		return this.requests.startReplay(sandboxId, id, choice, expected);
 	}
 
-	async stopReplay(id: string) {
-		const replays = new Replays(this.env.DB);
-		await replays.stop(id, Date.now());
-		return replays.progress(id);
+	async stopReplay(sandboxId: string, id: string) {
+		return this.requests.stopReplay(sandboxId, id);
 	}
 
-	async replayProgress(id: string) {
-		return new Replays(this.env.DB).progress(id);
+	async replayProgress(sandboxId: string, id: string) {
+		return this.requests.replayProgress(sandboxId, id);
 	}
 
-	async listOutages() {
-		return new Replays(this.env.DB).outages();
+	async listOutages(sandboxId: string) {
+		return this.requests.listOutages(sandboxId);
 	}
 }
 
 export default {
-	async scheduled(_controller, env) {
-		// Both always run: trouble with held events must not stop deliveries.
+	async scheduled({ scheduledTime }, env) {
+		const hourly = new Date(scheduledTime).getUTCMinutes() === 7;
+		// All of them always run: trouble with one must not stop deliveries.
 		const results = await Promise.allSettled([
 			sweep(env.DB, Date.now()).then((appIds) => wakeAll(env, appIds)),
 			sendersToCheck(env.DB).then((sources) =>
 				Promise.all(sources.map((source) => checkHeld(env, source))),
 			),
+			resetSwitches(env.DB, Date.now()),
+			hourly && cleanUp(env.DB, Date.now()),
 		]);
 		for (const result of results) {
 			if (result.status === "rejected") {

@@ -136,6 +136,9 @@ describe("the alarm is a backup", () => {
 	test("it restarts a run that hit an error, and the runner isn't stuck", async () => {
 		const world = await worldWith(1);
 		const runner = world.runner("orders");
+		// SQLite can't rename a table while these name its columns.
+		world.sqlite.run("DROP INDEX apps_failing");
+		world.sqlite.run("DROP INDEX apps_test_mode_changed");
 		world.sqlite.run("ALTER TABLE apps RENAME TO hidden");
 		await runner.start();
 		expect(world.alarms.get("orders")).toBe(START + BACKUP_AFTER);

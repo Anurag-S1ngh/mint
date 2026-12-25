@@ -43,7 +43,7 @@ export class World {
 	addApp(id: string, answer: Answer, sources = ["stripe"]) {
 		this.answers.set(id, answer);
 		this.sqlite.run(
-			"INSERT INTO apps (id, name, url, secret, added_at) VALUES (?, ?, ?, ?, ?)",
+			"INSERT INTO apps (id, name, url, secret, added_at, sandbox_id) VALUES (?, ?, ?, ?, ?, 'owner')",
 			[id, id, `https://${id}.test/hook`, `whsec_${id}`, START],
 		);
 		for (const source of sources) this.choose(id, source);

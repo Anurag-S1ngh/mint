@@ -1,7 +1,9 @@
+import { OWNER } from "@mint/senders/limits";
+
 import type { IntakeEnv } from "./env";
 
 /**
- * What a person can do until there is a dashboard. It has its own key: senders
+ * What the owner can do until there is a dashboard. It has its own key: senders
  * know the intake address, and that must not be enough.
  */
 export async function setUp(
@@ -13,10 +15,10 @@ export async function setUp(
 	if (!(await hasSetupKey(request, env.SETUP_KEY))) {
 		return Response.json({ error: "Wrong setup key." }, { status: 401 });
 	}
-	if (area === "stripe") return setUpSender(request, env, area, what);
+	if (area === "stripe") return setUpSender(request, env, what);
 	if (area === "replays" && what) return replay(request, env, what);
 	if (area === "outages" && request.method === "GET") {
-		return Response.json({ outages: await env.DELIVERY.listOutages() });
+		return Response.json({ outages: await env.DELIVERY.listOutages(OWNER) });
 	}
 	return unknownAddress();
 }
@@ -24,7 +26,9 @@ export async function setUp(
 /** Looks at, starts, follows or stops sending events again. */
 async function replay(request: Request, env: IntakeEnv, id: string) {
 	if (id === "preview" && request.method === "POST") {
-		return answer(await env.DELIVERY.previewReplay(await readJson(request)));
+		return answer(
+			await env.DELIVERY.previewReplay(OWNER, await readJson(request)),
+		);
 	}
 	if (!/^[0-9a-f-]{36}$/.test(id)) return unknownAddress();
 	if (request.method === "PUT") {
@@ -38,13 +42,13 @@ async function replay(request: Request, env: IntakeEnv, id: string) {
 				{ status: 400 },
 			);
 		}
-		return answer(await env.DELIVERY.startReplay(id, choice, expected));
+		return answer(await env.DELIVERY.startReplay(OWNER, id, choice, expected));
 	}
 	if (request.method === "GET") {
-		return answer(await env.DELIVERY.replayProgress(id));
+		return answer(await env.DELIVERY.replayProgress(OWNER, id));
 	}
 	if (request.method === "DELETE") {
-		return answer(await env.DELIVERY.stopReplay(id));
+		return answer(await env.DELIVERY.stopReplay(OWNER, id));
 	}
 	return unknownAddress();
 }
@@ -62,7 +66,6 @@ function unknownAddress() {
 async function setUpSender(
 	request: Request,
 	env: IntakeEnv,
-	source: string,
 	what: string | undefined,
 ) {
 	if (what === "secret" && request.method === "PUT") {
@@ -74,11 +77,11 @@ async function setUpSender(
 				{ status: 400 },
 			);
 		}
-		await env.DELIVERY.setSecret(source, secret.trim());
+		await env.DELIVERY.setSecret(OWNER, secret.trim());
 		return Response.json({ status: "changed" });
 	}
 	if (what === "held" && request.method === "GET") {
-		return Response.json({ held: await env.DELIVERY.listHeld(source) });
+		return Response.json({ held: await env.DELIVERY.listHeld(OWNER) });
 	}
 	if (what === "held" && request.method === "DELETE") {
 		const { ids } = await readJson<{ ids?: unknown }>(request);
@@ -89,7 +92,7 @@ async function setUpSender(
 			);
 		}
 		return Response.json({
-			deleted: await env.DELIVERY.clearHeld(source, ids),
+			deleted: await env.DELIVERY.clearHeld(OWNER, ids),
 		});
 	}
 	return unknownAddress();

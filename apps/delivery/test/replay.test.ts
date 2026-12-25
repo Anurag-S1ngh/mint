@@ -1,7 +1,9 @@
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { asD1 } from "@mint/db/test/fake-d1";
 
-import { type Choice, problemWith, Replays } from "../src/replay";
+import type { Choice } from "@mint/senders/replay";
+
+import { problemWith, Replays } from "../src/replay";
 import { broken, HANG_LIMIT, MINUTE, ok, START, World } from "./world";
 
 setDefaultTimeout(HANG_LIMIT);
@@ -9,11 +11,11 @@ setDefaultTimeout(HANG_LIMIT);
 const DAY = 24 * 60;
 
 class ReplayWorld extends World {
-	readonly replays = new Replays(asD1(this.sqlite));
+	readonly replays = new Replays(asD1(this.sqlite), "owner");
 
 	/** Starts what the preview says. The sender is not woken yet. */
 	async replay(choice: Choice, id = "r1") {
-		const { total } = await this.replays.preview(choice);
+		const { total } = await this.replays.preview(choice, START);
 		return this.replays.start(id, choice, total, this.now);
 	}
 
@@ -61,17 +63,17 @@ describe("choosing events", () => {
 	test("a time range leaves out what was delivered, unless asked", async () => {
 		const world = await delivered(4);
 		const range = { from: START, to: START + 1, apps: ["orders"] };
-		expect(await world.replays.preview(range)).toMatchObject({
+		expect(await world.replays.preview(range, START)).toMatchObject({
 			total: 0,
 			apps: [{ neverDelivered: 0, leftOutDelivered: 4 }],
 		});
 		const all = { ...range, includeDelivered: true };
-		expect(await world.replays.preview(all)).toMatchObject({
+		expect(await world.replays.preview(all, START)).toMatchObject({
 			total: 4,
 			apps: [{ deliveredBefore: 4, leftOutDelivered: 0 }],
 		});
 		const earlier = { ...all, from: START - 1000, to: START };
-		expect((await world.replays.preview(earlier)).total).toBe(0);
+		expect((await world.replays.preview(earlier, START)).total).toBe(0);
 	});
 
 	test("an outage: everything whose retries stopped", async () => {
@@ -117,10 +119,13 @@ describe("choosing events", () => {
 		);
 		world.sqlite.run("UPDATE events SET duplicate_of = 'x' WHERE id = 'copy'");
 		expect(
-			await world.replays.preview({
-				events: ["waiting", "held", "copy"],
-				apps: ["orders"],
-			}),
+			await world.replays.preview(
+				{
+					events: ["waiting", "held", "copy"],
+					apps: ["orders"],
+				},
+				START,
+			),
 		).toMatchObject({
 			total: 0,
 			apps: [{ leftOutWaiting: 1, leftOutHeld: 1 }],
@@ -136,7 +141,7 @@ describe("choosing events", () => {
 			apps: ["orders", "stock"],
 			includeDelivered: true,
 		};
-		const preview = await world.replays.preview(choice);
+		const preview = await world.replays.preview(choice, START);
 		expect(preview).toMatchObject({ total: 1002, tooMany: true });
 		expect(await world.replay(choice)).toBe(false);
 		expect(world.sqlite.query("SELECT 1 FROM replay_events").all()).toEqual([]);
@@ -368,7 +373,7 @@ describe("starting and stopping", () => {
 
 	test("asking twice, or from two tabs, sends once", async () => {
 		const world = await delivered(3);
-		const { total } = await world.replays.preview(choice);
+		const { total } = await world.replays.preview(choice, START);
 		const start = (id: string) =>
 			world.replays.start(id, choice, total, world.now);
 		expect(await start("r1")).toBe(true);
