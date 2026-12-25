@@ -456,7 +456,7 @@ event it could mean waiting for the one-minute check.
 
 ## Outages and alerts
 
-Built and tested locally on 25 December 2026. Not deployed yet.
+Built, tested and deployed on 25 December 2026. Only `mint-db` and `mint-delivery` changed.
 
 - **Opens** when an app is paused, or fails for 1 minute with no success. It is dated from the
   first failure. **Closes** at the first success.
@@ -478,6 +478,46 @@ Built and tested locally on 25 December 2026. Not deployed yet.
 - **Limits:** no alert goes out if Cloudflare itself is down. Alerts can be about a minute late.
   Once every waiting event has stopped, we only notice a recovery when a new event arrives.
 - **Local runs** must set `ALERT_WEBHOOK_URL=http://localhost:<port>/`, or they post for real.
+
+### Live 12-minute outage
+
+`switchable` was down from 00:54:10 to 01:06:11 UTC on 25 December 2026. 300 made-up events were sent
+in three bursts during it. Times are when Discord confirmed it had saved the message. All UTC.
+
+| Sent     | Message                                                                                                                                              |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 01:04:12 | switchable has been failing for 10 minutes. 300 events are saved and waiting. Last reply: 500. We keep trying, so you don't need to resend anything. |
+| 01:06:13 | switchable is back after 12 minutes. All 300 waiting events were delivered.                                                                          |
+
+- The first message went out 10 minutes and 1.4 seconds after the first failure. The second went out
+  0.6 seconds after the last waiting event was delivered. Both took one try.
+- All 300 waiting events were delivered, none twice, and all 300 were saved with the outage. They
+  took 2.3 seconds, but the one-minute test of the paused app happened to come just after it was
+  fixed. It can take up to a minute longer.
+
+| Delivery to the healthy app, 100 events in 10 seconds | Before alerts (3 runs) | After (4 runs)          |
+| ----------------------------------------------------- | ---------------------- | ----------------------- |
+| Middle                                                | 27, 27 and 27 ms       | 41, 39, 43 and 41 ms    |
+| Average                                               | 30, 29 and 34 ms       | 47, 44, 46 and 45 ms    |
+| Slowest                                               | 129, 47 and 70 ms      | 143, 96, 100 and 103 ms |
+
+**A typical delivery is about 15 ms slower.** The likely cause, not proven: the alert check runs after
+every batch, and an event that arrives during it waits. Skipping the check when nothing is wrong
+should remove most of it.
+
+| CPU time                          | Before: highest / middle | After: highest / middle |
+| --------------------------------- | ------------------------ | ----------------------- |
+| Sender, per run of up to 40 sends | 36 / 2 ms                | 27 / 2 ms               |
+| One-minute check                  | 2 / 2 ms                 | 2 / 1 ms                |
+
+7 of the 86 sender runs seen used more than 10 ms, and all finished normally. Intake didn't change, so
+it wasn't measured again.
+
+**Database rows written per event: the same as before, 11 with one app and 19 with two.** Each write of a
+normal delivery still costs the same, and the alert checks write nothing when all is well. An event held
+up by an outage costs 2 more, to save it with the outage. That 2 is worked out (the row and its index),
+because Cloudflare's counts had not shown it yet. Failed tries cost extra, as before. The checks also
+read more, which was not measured.
 
 **Before publishing `/ai/sessions`:** the test intake key appears in the raw session logs, so
 replace `INTAKE_KEY` and `STRIPE_WEBHOOK_SECRET` first.
