@@ -174,6 +174,13 @@ export const appRouter = {
 			worked(await context.sandbox.enterCode(input.code, Date.now())),
 		),
 
+	/** Its past events, tries and outages stay. */
+	removeApp: visitor
+		.input(z.object({ app: id }))
+		.handler(async ({ context, input }) => ({
+			removed: found(await context.sandbox.removeApp(input.app, Date.now())),
+		})),
+
 	events: visitor
 		.input(
 			search.extend({

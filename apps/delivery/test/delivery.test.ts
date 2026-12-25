@@ -305,3 +305,47 @@ describe("the one-minute sweep", () => {
 		expect(world.count("orders", "waiting")).toBe(450);
 	});
 });
+
+describe("an app that is removed while an event is on its way", () => {
+	// What the API does, without the parts that don't matter here.
+	const remove = (world: World) => {
+		world.sqlite.run("UPDATE deliveries SET status = 'needs_you'");
+		world.sqlite.run("DELETE FROM app_sources");
+		world.sqlite.run(
+			"UPDATE apps SET removed_at = 1, failing_since = NULL, paused_at = NULL",
+		);
+	};
+
+	test("keeps the good answer", async () => {
+		const world = new World();
+		world.addApp("orders", (request) => {
+			remove(world);
+			return ok(request);
+		});
+		world.addEvent("e1");
+		await world.sweep();
+		await world.runUntil("orders", START);
+		expect(world.count("orders", "delivered")).toBe(1);
+		expect(await world.sweep()).toEqual([]);
+	});
+
+	test("isn't tried again after a bad one, and opens no outage", async () => {
+		const world = new World();
+		world.addApp("orders", (request) => {
+			remove(world);
+			return broken(request);
+		});
+		world.addEvents(8);
+		await world.sweep();
+		await world.runUntil("orders", START + HOUR);
+		const tries = world.requests.length;
+		expect(tries).toBeLessThanOrEqual(8);
+		expect(world.app("orders")).toMatchObject({
+			failing_since: null,
+			paused_at: null,
+		});
+		expect(world.sqlite.query("SELECT * FROM outages").all()).toEqual([]);
+		world.now += HOUR;
+		expect(await world.sweep()).toEqual([]);
+	});
+});

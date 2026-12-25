@@ -49,7 +49,7 @@ const CHOSEN = `
 					AND app_id IN (SELECT value FROM json_each(?1))) AS on_its_way,
 			d.delivered_at IS NOT NULL AS delivered
 		FROM events e
-		JOIN apps a ON a.sandbox_id = ?7
+		JOIN apps a ON a.sandbox_id = ?7 AND a.removed_at IS NULL
 			AND a.id IN (SELECT value FROM json_each(?1))
 			-- Anyone can make up a test event, so only test apps get them.
 			AND (a.test_mode IS NOT NULL
@@ -102,7 +102,7 @@ export class Replays {
 						AS leftOutWaiting,
 					count(c.event_id) FILTER (WHERE held) AS leftOutHeld
 				FROM apps LEFT JOIN chosen c ON c.app_id = apps.id
-				WHERE apps.sandbox_id = ?7
+				WHERE apps.sandbox_id = ?7 AND apps.removed_at IS NULL
 					AND apps.id IN (SELECT value FROM json_each(?1))
 				GROUP BY apps.id ORDER BY apps.name`,
 				)

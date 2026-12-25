@@ -44,6 +44,9 @@ export function matching(
 		const which = [
 			search.app && `app_id = ${value(search.app)}`,
 			search.status && `status = ${value(search.status)}`,
+			// Nobody can do anything about those of a removed app.
+			search.status === "needs_you" &&
+				"app_id NOT IN (SELECT id FROM apps WHERE sandbox_id = ?1 AND removed_at IS NOT NULL)",
 		].filter(Boolean);
 		where.push(`EXISTS (SELECT 1 FROM deliveries
 			WHERE event_id = e.id AND ${which.join(" AND ")})`);

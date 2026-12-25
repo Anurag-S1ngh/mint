@@ -59,7 +59,7 @@ export class Store {
 		return this.db
 			.prepare(`SELECT *, ${IS_SPED_UP}, EXISTS (SELECT 1 FROM replay_events
 					WHERE app_id = apps.id AND status = 'queued') AS replaying
-				FROM apps WHERE id = ?`)
+				FROM apps WHERE id = ? AND removed_at IS NULL`)
 			.bind(this.appId)
 			.first<App>();
 	}
@@ -203,14 +203,15 @@ export class Store {
 		});
 	}
 
+	/** Also if its app was removed while it was on its way: it did arrive. */
 	delivered(delivery: Claimed, outcome: Outcome, now: number) {
 		return [
 			this.db
 				.prepare(
 					`UPDATE deliveries
 					SET status = 'delivered', delivered_at = coalesce(delivered_at, ?),
-						claimed_until = NULL
-					WHERE event_id = ? AND app_id = ? AND status = 'waiting'`,
+						claimed_until = NULL, stopped_at = NULL
+					WHERE event_id = ? AND app_id = ? AND status <> 'delivered'`,
 				)
 				.bind(now, delivery.eventId, this.appId),
 			this.finishAttempt(delivery, outcome, now),
@@ -282,7 +283,8 @@ export class Store {
 		return this.db
 			.prepare(
 				`UPDATE apps SET ${health} = (?1, ?2, ?3, ?4, ?5)
-				WHERE id = ?6 AND ${health} IS NOT (?1, ?2, ?3, ?4, ?5)`,
+				WHERE id = ?6 AND removed_at IS NULL
+					AND ${health} IS NOT (?1, ?2, ?3, ?4, ?5)`,
 			)
 			.bind(
 				app.failing_since,
@@ -298,7 +300,8 @@ export class Store {
 	saveFailure(reason: string | null) {
 		return this.db
 			.prepare(
-				"UPDATE apps SET last_failure = ?2 WHERE id = ?1 AND last_failure IS NOT ?2",
+				`UPDATE apps SET last_failure = ?2 WHERE id = ?1
+					AND removed_at IS NULL AND last_failure IS NOT ?2`,
 			)
 			.bind(this.appId, reason);
 	}

@@ -95,7 +95,16 @@ function Search({ filters }: { filters: Filters }) {
 				<Choose
 					label="App"
 					value={filters.app}
-					options={(data?.apps ?? []).map((app) => [app.id, app.name])}
+					options={[
+						...(data?.apps ?? []).map((app): [string, string] => [
+							app.id,
+							app.name,
+						]),
+						...(data?.removedApps ?? []).map((app): [string, string] => [
+							app.id,
+							`${app.name} (removed)`,
+						]),
+					]}
 					onChange={(app) => change({ app })}
 				/>
 				<Choose

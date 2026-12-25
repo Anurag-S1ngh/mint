@@ -2,7 +2,7 @@ import { count, duration } from "./format";
 
 type Delivery = {
 	app: string;
-	status: "waiting" | "delivered" | "needs_you";
+	status: "waiting" | "delivered" | "needs_you" | "removed";
 	attempts: number;
 };
 
@@ -15,6 +15,7 @@ export const HELD_REASONS: Record<string, string> = {
 export function deliveryStatus({ status, attempts }: Omit<Delivery, "app">) {
 	if (status === "delivered") return "delivered";
 	if (status === "needs_you") return "needs you";
+	if (status === "removed") return "not delivered, app removed";
 	return attempts === 0
 		? "waiting"
 		: `waiting after ${count(attempts, "try", "tries")}`;
@@ -48,13 +49,17 @@ export function whatHappened(
 		kind: "app_down" | "stuck_events";
 		started_at: number;
 		recovered_at: number | null;
+		settled_at: number | null;
 	},
 	now: number,
 ) {
-	const { app, kind, recovered_at, started_at } = outage;
+	const { app, kind, recovered_at, settled_at, started_at } = outage;
 	if (kind === "stuck_events") return `Some events kept failing at ${app}`;
-	return recovered_at
-		? `${app} was down for ${duration(recovered_at - started_at)}`
+	if (recovered_at) {
+		return `${app} was down for ${duration(recovered_at - started_at)}`;
+	}
+	return settled_at
+		? `${app} was down for ${duration(settled_at - started_at)} until you removed it`
 		: `${app} has been down for ${duration(now - started_at)}`;
 }
 

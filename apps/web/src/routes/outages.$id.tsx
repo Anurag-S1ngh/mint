@@ -96,23 +96,25 @@ function Report() {
 	);
 }
 
-function headline({ kind, customers, events, app, recovered_at }: Outage) {
+function headline({ kind, customers, events, app, ...outage }: Outage) {
 	if (kind === "stuck_events") {
 		return `${count(events, "event")} kept failing at ${app}.`;
 	}
-	const down = recovered_at ? "was down" : "is down";
+	const over = outage.recovered_at ?? outage.settled_at;
+	const down = over ? "was down" : "is down";
 	return customers > 0
 		? `${count(customers, "customer")} paid while ${app} ${down}.`
 		: `${count(events, "event")} held up while ${app} ${down}.`;
 }
 
-function progress({ events, delivered, waiting, needs_you }: Outage) {
+function progress({ events, delivered, waiting, needs_you, removed }: Outage) {
 	if (events > 0 && delivered === events) {
 		return `All ${count(events, "event")} are delivered now.`;
 	}
 	const rest = [
 		waiting > 0 && `${waiting} waiting`,
 		needs_you > 0 && `${needs_you} ${needs_you === 1 ? "needs" : "need"} you`,
+		removed > 0 && `${removed} not, because you removed the app`,
 	].filter(Boolean);
 	return `${delivered} of ${count(events, "event")} delivered${rest.length > 0 ? `, ${rest.join(", ")}` : ""}.`;
 }

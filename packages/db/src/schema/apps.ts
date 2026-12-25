@@ -15,6 +15,8 @@ export const apps = sqliteTable(
 		/** Signs what we send to this app. Not the sender's secret. */
 		secret: text().notNull(),
 		addedAt: integer("added_at", { mode: "timestamp_ms" }).notNull(),
+		/** Gets nothing any more. We keep it, because its past events name it. */
+		removedAt: integer("removed_at", { mode: "timestamp_ms" }),
 		/** The first failure since the last success. Empty means healthy. */
 		failingSince: integer("failing_since", { mode: "timestamp_ms" }),
 		/** Its last bad answer since then: "500", or why there was none. */

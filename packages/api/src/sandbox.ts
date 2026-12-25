@@ -25,6 +25,17 @@ const MY_SENDERS = "SELECT source FROM senders WHERE sandbox_id = ?1";
 const TEST_SENDER = `${MY_SENDERS} AND kind = 'test'`;
 const MY_APPS = "SELECT id FROM apps WHERE sandbox_id = ?1";
 
+/** Its own app with ID ?2. The test apps stay. */
+const MY_OWN_APP = `${MY_APPS} AND id = ?2 AND test_mode IS NULL
+	AND removed_at IS NULL`;
+const OWN_APPS_COUNT = `SELECT count(*) AS own FROM apps
+	WHERE sandbox_id = ?1 AND test_mode IS NULL AND removed_at IS NULL`;
+
+type DeliveryStatus = "waiting" | "delivered" | "needs_you" | "removed";
+/** What a removed app never got needs nobody any more. */
+const STATUS = `iif(d.status = 'needs_you' AND EXISTS (SELECT 1 FROM apps
+	WHERE id = d.app_id AND removed_at IS NOT NULL), 'removed', d.status)`;
+
 /**
  * The outages to show, and what they held up. We save an outage's events when
  * the app is back, so while it is down they are the ones that wait. ?2 is one
@@ -54,6 +65,8 @@ type OutageRow = {
 	delivered: number;
 	waiting: number;
 	needs_you: number;
+	/** Its app was removed before they got there. */
+	removed: number;
 	/** Different people who paid in one of these events. */
 	customers: number;
 };
@@ -85,7 +98,7 @@ export class Sandbox {
 				),
 				// Only what waits or stopped: those have an index, delivered has none.
 				this.query(
-					`SELECT id, name, test_mode, failing_since, last_failure, paused_at, next_probe_at,
+					`SELECT id, name, test_mode, failing_since, last_failure, paused_at, next_probe_at, removed_at,
 					(SELECT count(*) FROM deliveries
 						WHERE app_id = apps.id AND status = 'waiting') AS waiting,
 					(SELECT count(*) FROM deliveries
@@ -133,6 +146,18 @@ export class Sandbox {
 			alerted_at: number | null;
 		}[];
 		const today = (used?.results[0] ?? {}) as { events?: number };
+		const everyApp = (apps?.results ?? []) as {
+			id: string;
+			name: string;
+			test_mode: TestMode | null;
+			failing_since: number | null;
+			last_failure: string | null;
+			paused_at: number | null;
+			next_probe_at: number | null;
+			removed_at: number | null;
+			waiting: number;
+			needs_you: number;
+		}[];
 		return {
 			demo: kind === "demo",
 			spedUp: sped_up === 1,
@@ -146,31 +171,25 @@ export class Sandbox {
 			},
 			/** Takes events without a signature, and only for the test apps. */
 			testAddress: address("test"),
-			apps: (
-				(apps?.results ?? []) as {
-					id: string;
-					name: string;
-					test_mode: TestMode | null;
-					failing_since: number | null;
-					last_failure: string | null;
-					paused_at: number | null;
-					next_probe_at: number | null;
-					waiting: number;
-					needs_you: number;
-				}[]
-			).map((app) => {
-				const outage = (kind: string) =>
-					open.find((o) => o.app_id === app.id && o.kind === kind) ?? null;
-				const down = outage("app_down");
-				const since = down?.started_at ?? app.failing_since;
-				return {
-					...app,
-					/** Null until it has failed for a moment, or was paused. */
-					outage: down && down.recovered_at === null ? down : null,
-					stuck: outage("stuck_events"),
-					alert_at: since === null ? null : since + alertAfter,
-				};
-			}),
+			/** Only to name them where past events do. */
+			removedApps: everyApp
+				.filter((app) => app.removed_at !== null)
+				.map(({ id, name }) => ({ id, name })),
+			apps: everyApp
+				.filter((app) => app.removed_at === null)
+				.map((app) => {
+					const outage = (kind: string) =>
+						open.find((o) => o.app_id === app.id && o.kind === kind) ?? null;
+					const down = outage("app_down");
+					const since = down?.started_at ?? app.failing_since;
+					return {
+						...app,
+						/** Null until it has failed for a moment, or was paused. */
+						outage: down && down.recovered_at === null ? down : null,
+						stuck: outage("stuck_events"),
+						alert_at: since === null ? null : since + alertAfter,
+					};
+				}),
 			hasAlertChannel: has_channel === 1,
 			today: { events: today.events ?? 0, most: DEMO_LIMITS.events },
 		};
@@ -267,7 +286,8 @@ export class Sandbox {
 			),
 			this.query(
 				`SELECT id, name, url, secret FROM apps
-				WHERE sandbox_id = ?1 AND test_mode IS NULL ORDER BY added_at`,
+				WHERE sandbox_id = ?1 AND test_mode IS NULL AND removed_at IS NULL
+				ORDER BY added_at`,
 			),
 			this.query(
 				`SELECT name, url, secret FROM new_apps
@@ -298,14 +318,11 @@ export class Sandbox {
 	 */
 	async askForCode(name: string, url: string, now: number) {
 		const [apps, saved] = await this.context.db.batch([
-			this.query(
-				"SELECT count(*) AS own FROM apps WHERE sandbox_id = ?1 AND test_mode IS NULL",
-			),
+			this.query(OWN_APPS_COUNT),
 			this.query(
 				`INSERT INTO new_apps
 					(sandbox_id, app_id, name, url, secret, code, sent_at, day)
-				SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8 WHERE ${OWN_APPS} >
-					(SELECT count(*) FROM apps WHERE sandbox_id = ?1 AND test_mode IS NULL)
+				SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8 WHERE ${OWN_APPS} > (${OWN_APPS_COUNT})
 				ON CONFLICT DO UPDATE SET app_id = excluded.app_id,
 					name = excluded.name, url = excluded.url, code = excluded.code,
 					secret = iif(url = excluded.url, secret, excluded.secret),
@@ -385,12 +402,62 @@ export class Sandbox {
 	}
 
 	/**
+	 * Stops everything for one of its own apps, and keeps what already happened.
+	 * In one transaction, so nothing is left waiting for an app that is gone.
+	 */
+	async removeApp(appId: string, now: number) {
+		const removing = (sql: string) => this.query(sql, appId, now);
+		const results = await this.context.db.batch([
+			// As when it recovers: the report must show what the outage held up.
+			this.query(
+				`INSERT INTO outage_events (outage_id, event_id)
+				SELECT o.id, d.event_id FROM outages o
+				JOIN deliveries d ON d.app_id = o.app_id AND d.status = 'waiting'
+				WHERE o.app_id IN (${MY_OWN_APP}) AND o.kind = 'app_down'
+					AND o.recovered_at IS NULL AND o.settled_at IS NULL
+				ON CONFLICT DO NOTHING`,
+				appId,
+			),
+			removing(
+				`UPDATE outages SET settled_at = ?3
+				WHERE app_id IN (${MY_OWN_APP}) AND settled_at IS NULL`,
+			),
+			removing(
+				`UPDATE alerts SET skipped_at = ?3, last_error = 'The app was removed'
+				WHERE app_id IN (${MY_OWN_APP})
+					AND sent_at IS NULL AND skipped_at IS NULL`,
+			),
+			this.query(
+				`UPDATE replay_events SET status = 'cancelled'
+				WHERE app_id IN (${MY_OWN_APP}) AND status = 'queued'`,
+				appId,
+			),
+			removing(
+				`UPDATE deliveries SET status = 'needs_you', stopped_at = ?3
+				WHERE app_id IN (${MY_OWN_APP}) AND status = 'waiting'`,
+			),
+			this.query(
+				`DELETE FROM app_sources WHERE app_id IN (${MY_OWN_APP})`,
+				appId,
+			),
+			// Last, because the others look for an app that isn't removed yet.
+			removing(
+				`UPDATE apps SET removed_at = ?3, failing_since = NULL,
+					last_failure = NULL, paused_at = NULL, next_probe_at = NULL
+				WHERE id IN (${MY_OWN_APP}) RETURNING id`,
+			),
+		]);
+		return Boolean(results.at(-1)?.results.length);
+	}
+
+	/**
 	 * Whether an app gets a sender's events, from now on. Those already waiting
 	 * for it still go out. Only test apps can get unsigned test events.
 	 */
 	async chooseSender(appId: string, sender: SenderKind, on: boolean) {
 		const pair = `FROM senders s JOIN apps a ON a.sandbox_id = s.sandbox_id
 			WHERE s.sandbox_id = ?1 AND a.id = ?2 AND s.kind = ?3
+				AND a.removed_at IS NULL
 				AND (s.kind <> 'test' OR a.test_mode IS NOT NULL)`;
 		const [found] = await this.context.db.batch([
 			this.query(`SELECT 1 ${pair}`, appId, sender),
@@ -450,9 +517,9 @@ export class Sandbox {
 			`SELECT e.id, e.event_id, e.received_at, e.held_reason, e.duplicates,
 				e.verified_at IS NULL AS held, e.duplicate_of IS NOT NULL AS duplicate,
 				e.source = (${TEST_SENDER}) AS test, length(e.body) AS size, ${DETAILS},
-				(SELECT json_group_array(json_object('app', app_id, 'status', status,
+				(SELECT json_group_array(json_object('app', app_id, 'status', ${STATUS},
 						'attempts', attempts, 'due_at', due_at))
-					FROM deliveries WHERE event_id = e.id) AS deliveries
+					FROM deliveries d WHERE event_id = e.id) AS deliveries
 			FROM events e WHERE e.id IN (${sql}) ORDER BY ${NEWEST_FIRST}`,
 			...values,
 		).all<
@@ -473,7 +540,7 @@ export class Sandbox {
 			...event,
 			deliveries: JSON.parse(event.deliveries) as {
 				app: string;
-				status: "waiting" | "delivered" | "needs_you";
+				status: DeliveryStatus;
 				attempts: number;
 				due_at: number;
 			}[],
@@ -504,8 +571,9 @@ export class Sandbox {
 				eventId,
 			),
 			this.query(
-				`SELECT app_id, status, created_at, due_at, delivered_at, stopped_at
-				FROM deliveries WHERE ${mine}`,
+				`SELECT app_id, ${STATUS} AS status, created_at, due_at, delivered_at,
+					stopped_at
+				FROM deliveries d WHERE ${mine}`,
 				eventId,
 			),
 			this.query(
@@ -539,7 +607,7 @@ export class Sandbox {
 					: new TextDecoder().decode(new Uint8Array(event.body)),
 			deliveries: (deliveries?.results ?? []) as {
 				app_id: string;
-				status: "waiting" | "delivered" | "needs_you";
+				status: DeliveryStatus;
 				created_at: number;
 				due_at: number;
 				delivered_at: number | null;
@@ -566,7 +634,8 @@ export class Sandbox {
 				o.recovered_at, o.settled_at, o.sped_up, count(e.id) AS events,
 				coalesce(sum(d.status = 'delivered'), 0) AS delivered,
 				coalesce(sum(d.status = 'waiting'), 0) AS waiting,
-				coalesce(sum(d.status = 'needs_you'), 0) AS needs_you,
+				coalesce(sum(${STATUS} = 'needs_you'), 0) AS needs_you,
+				coalesce(sum(${STATUS} = 'removed'), 0) AS removed,
 				count(DISTINCT ${PAYING_CUSTOMER}) AS customers
 			FROM shown o JOIN apps ON apps.id = o.app_id
 			LEFT JOIN held_up h ON h.outage_id = o.id
@@ -587,7 +656,7 @@ export class Sandbox {
 			SELECT e.id, e.event_id, e.received_at, ${DETAILS},
 				${PAYING_CUSTOMER} IS NOT NULL AS paid,
 				e.source = (${TEST_SENDER}) AS test,
-				d.status, d.attempts, d.delivered_at
+				${STATUS} AS status, d.attempts, d.delivered_at
 			FROM held_up h JOIN events e ON e.id = h.event_id
 			JOIN deliveries d ON d.event_id = h.event_id AND d.app_id = ?3
 			ORDER BY d.status = 'needs_you' DESC, d.status = 'waiting' DESC,
@@ -601,7 +670,7 @@ export class Sandbox {
 				received_at: number;
 				paid: number;
 				test: number;
-				status: "waiting" | "delivered" | "needs_you";
+				status: DeliveryStatus;
 				attempts: number;
 				delivered_at: number | null;
 			}

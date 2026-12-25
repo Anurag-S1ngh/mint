@@ -72,6 +72,8 @@ function List({ outages, now }: { outages: Outage[]; now: number }) {
 							`${outage.delivered} delivered`,
 							outage.waiting > 0 && `${outage.waiting} waiting`,
 							outage.needs_you > 0 && `${outage.needs_you} need you`,
+							outage.removed > 0 &&
+								`${outage.removed} not delivered, app removed`,
 						]
 							.filter(Boolean)
 							.join(" · ")}

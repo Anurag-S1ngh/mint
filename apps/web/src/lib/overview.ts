@@ -27,6 +27,8 @@ export function useOverview() {
 		/** How often the other parts of a page should look. */
 		interval: isBusy(query.data) ? BUSY : QUIET,
 		nameOf: (id: string) =>
-			query.data?.apps.find((app) => app.id === id)?.name ?? "Deleted app",
+			[...(query.data?.apps ?? []), ...(query.data?.removedApps ?? [])].find(
+				(app) => app.id === id,
+			)?.name ?? "Removed app",
 	};
 }

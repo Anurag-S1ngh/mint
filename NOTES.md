@@ -814,7 +814,8 @@ Rows written per event for two apps, measured locally with the real queries:
 - A code works for 30 minutes and 5 guesses. A demo can ask for 10 codes a day and add 2 apps.
 - We show the status an app answers with, never its reply.
 - **Only testable once deployed:** a public name that points to a private address. Cloudflare refuses that when it connects; the local version does not.
-- **Known limits:** an app can't be edited or removed. Unticking Stripe stops new events.
+- **Removing one** stops everything that waits for it, in one transaction, and closes its outage. The app is only marked as removed, so its past events, tries and reports stay and keep its name.
+- **Known limit:** an app can't be edited. Remove it and add it again.
 
 **Before publishing `/ai/sessions`:** the test intake key appears in the raw session logs, so
 replace `INTAKE_KEY` and `STRIPE_WEBHOOK_SECRET` first.

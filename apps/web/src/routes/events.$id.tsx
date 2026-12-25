@@ -99,7 +99,7 @@ function sentence(
 			.map((one) => nameOf(one.app_id));
 	const got = names("delivered");
 	const parts = got.length > 0 ? [`${and(got)} got it.`] : [];
-	for (const status of ["waiting", "needs_you"] as const) {
+	for (const status of ["waiting", "needs_you", "removed"] as const) {
 		for (const delivery of deliveries.filter((d) => d.status === status)) {
 			const tries = event.attempts.filter(
 				(one) => one.app_id === delivery.app_id && one.finished_at,
@@ -111,13 +111,15 @@ function sentence(
 				? `: ${count(tries.length, "try", "tries")}, ${failure(last)}`
 				: "";
 			parts.push(
-				status === "needs_you"
-					? `${name} didn't get it, and we stopped trying${tried}.`
-					: app && isDown(app)
-						? `${name} is down${tried}. This event sends by itself once ${name} works again.`
-						: last
-							? `${name} doesn't have it yet${tried}. We try again by ourselves.`
-							: `It is on its way to ${name}.`,
+				status === "removed"
+					? `${name} didn't get it before you removed it.`
+					: status === "needs_you"
+						? `${name} didn't get it, and we stopped trying${tried}.`
+						: app && isDown(app)
+							? `${name} is down${tried}. This event sends by itself once ${name} works again.`
+							: last
+								? `${name} doesn't have it yet${tried}. We try again by ourselves.`
+								: `It is on its way to ${name}.`,
 			);
 		}
 	}
@@ -221,6 +223,11 @@ function Tries(props: { delivery: Delivery; tries: Try[]; now: number }) {
 						: wait > 0
 							? `Next try in ${duration(wait)}.`
 							: "About to be sent."}
+				</p>
+			)}
+			{delivery.status === "removed" && (
+				<p className="text-sm">
+					You removed this app, so we stopped sending to it.
 				</p>
 			)}
 			{delivery.status === "needs_you" && (

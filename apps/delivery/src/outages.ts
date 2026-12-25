@@ -88,7 +88,9 @@ export class Outages {
 	 */
 	async check(now: number) {
 		const app = await this.db
-			.prepare(`SELECT *, ${IS_SPED_UP} FROM apps WHERE id = ?`)
+			.prepare(
+				`SELECT *, ${IS_SPED_UP} FROM apps WHERE id = ? AND removed_at IS NULL`,
+			)
 			.bind(this.appId)
 			.first<NamedApp>();
 		if (!app) return null;
@@ -144,7 +146,8 @@ export class Outages {
 			this.db
 				.prepare(
 					`INSERT INTO outages (id, app_id, kind, started_at, sped_up)
-					SELECT ?3, ?1, 'app_down', ?2, ?4 WHERE ${isDown}
+					SELECT ?3, ?1, 'app_down', ?2, ?4 WHERE ${isDown} AND EXISTS
+						(SELECT 1 FROM apps WHERE id = ?1 AND removed_at IS NULL)
 					ON CONFLICT DO NOTHING`,
 				)
 				.bind(this.appId, since, crypto.randomUUID(), app.sped_up),

@@ -30,7 +30,7 @@ function Setup() {
 			<Secret stripe={overview.stripe} />
 			<Held />
 			{setup && <Alerts channel={setup.channel} />}
-			{setup && <OwnApps setup={setup} />}
+			{setup && <OwnApps setup={setup} apps={overview.apps} />}
 			{setup && <Senders apps={overview.apps} chosen={setup.chosen} />}
 			<PrivateLink />
 		</Page>

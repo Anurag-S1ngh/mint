@@ -3,7 +3,7 @@ import { checkAddress } from "@mint/senders/address";
 
 import { overviewOf, World } from "./world";
 
-const URL = "https://shop.example.com/webhooks";
+const ADDRESS = "https://shop.example.com/webhooks";
 const HOUR = 3_600_000;
 
 type Demo = Awaited<ReturnType<World["demo"]>>;
@@ -20,7 +20,7 @@ const problem = (call: Promise<unknown>) =>
 		() => null,
 		(error) => error.message as string,
 	);
-const add = (url = URL, name = "Shop") => demo.api.addApp({ name, url });
+const add = (url = ADDRESS, name = "Shop") => demo.api.addApp({ name, url });
 const lastCode = () => world.codes.at(-1)?.code ?? "";
 const wrongCode = () => (lastCode() === "000000" ? "000001" : "000000");
 const names = async () =>
@@ -86,7 +86,7 @@ describe("the address of an app", () => {
 describe("adding an app of your own", () => {
 	test("it gets no event before its code is entered, and every new one after", async () => {
 		expect(await add()).toEqual({ status: 200 });
-		expect(world.codes).toMatchObject([{ url: URL }]);
+		expect(world.codes).toMatchObject([{ url: ADDRESS }]);
 		await demo.api.sendSamples({ count: 2 });
 		const toShop = () =>
 			world.rows(
@@ -110,7 +110,7 @@ describe("adding an app of your own", () => {
 		expect(newApp).toBeNull();
 		// Events are signed with the secret she saw while adding it.
 		expect(ownApps).toMatchObject([
-			{ name: "Shop", url: URL, secret: world.codes[0]?.secret },
+			{ name: "Shop", url: ADDRESS, secret: world.codes[0]?.secret },
 		]);
 	});
 
@@ -200,5 +200,109 @@ describe("adding an app of your own", () => {
 		const app = ownApps[0]?.id ?? "";
 		const choose = demo.api.chooseSender({ app, sender: "test", on: true });
 		expect(await problem(choose)).toBe("Not found.");
+	});
+});
+
+describe("removing an app of your own", () => {
+	const own = async () => {
+		await add();
+		await demo.api.confirmApp({ code: lastCode() });
+		await Bun.sleep(5);
+		return (await demo.api.setup({})).ownApps[0]?.id ?? "";
+	};
+
+	test("stops what waits, and keeps every past event, try and outage", async () => {
+		const app = await own();
+		const { saved } = await demo.api.sendSamples({ count: 3 });
+		const [first = "", second = "", third = ""] = saved;
+		world.sqlite.run(
+			`UPDATE deliveries SET status = 'delivered', delivered_at = 5
+			WHERE app_id = ? AND event_id = ?`,
+			[app, first],
+		);
+		world.sqlite.run(
+			"INSERT INTO attempts (event_id, app_id, number, started_at) VALUES (?, ?, 1, 1)",
+			[first, app],
+		);
+		world.sqlite.run("UPDATE apps SET failing_since = 1 WHERE id = ?", [app]);
+		world.sqlite.run(
+			"INSERT INTO outages (id, app_id, kind, started_at) VALUES ('o', ?, 'app_down', 1)",
+			[app],
+		);
+		world.sqlite.run(
+			`INSERT INTO alerts (id, outage_id, app_id, kind, text, created_at, next_try_at)
+			VALUES ('a', 'o', ?, 'failing', '', 1, 1)`,
+			[app],
+		);
+		// One it got before is asked for again, and still queued.
+		const choice = { events: [first], apps: [app] };
+		await demo.api.startReplay({
+			id: crypto.randomUUID(),
+			choice,
+			expected: 1,
+		});
+		const others = () =>
+			world.rows("SELECT * FROM deliveries WHERE app_id <> ?", app);
+		const before = others();
+		const tries = world.rows("SELECT * FROM attempts");
+
+		expect(await demo.api.removeApp({ app })).toEqual({ removed: true });
+
+		// The one-minute check has nothing left to do for it.
+		const { sweep } = await import("../../delivery/src/sweep");
+		expect(await sweep(world.db, Date.now())).not.toContain(app);
+		expect(others()).toEqual(before);
+		expect(world.rows("SELECT * FROM attempts")).toEqual(tries);
+
+		const overview = await overviewOf(demo.api);
+		expect(overview.apps.map((one) => one.name)).toEqual(["Orders", "Stock"]);
+		expect(overview.removedApps).toEqual([{ id: app, name: "Shop" }]);
+		expect((await demo.api.setup({})).ownApps).toEqual([]);
+		const status = async (id: string) =>
+			(await demo.api.event({ id })).deliveries.find(
+				(one) => one.app_id === app,
+			)?.status;
+		expect(await status(first)).toBe("delivered");
+		expect(await status(second)).toBe("removed");
+		expect(await demo.api.events({ app })).toHaveLength(3);
+		expect(await demo.api.events({ status: "needs_you" })).toEqual([]);
+		const report = await demo.api.outage({ id: "o" });
+		expect(report).toMatchObject({ app: "Shop", removed: 2, needs_you: 0 });
+		expect(report.settled_at).not.toBeNull();
+		expect(report.rows.map((row) => row.id).sort()).toEqual(
+			[second, third].sort(),
+		);
+	});
+
+	test("it gets nothing new, not even when asked for", async () => {
+		const app = await own();
+		const { saved } = await demo.api.sendSamples({ count: 1 });
+		await demo.api.removeApp({ app });
+		const rows = () =>
+			world.rows("SELECT * FROM deliveries WHERE app_id = ?", app);
+		const before = rows();
+		await demo.api.sendSamples({ count: 1 });
+		expect(rows()).toEqual(before);
+		const choose = demo.api.chooseSender({ app, sender: "stripe", on: true });
+		expect(await problem(choose)).toBe("Not found.");
+		const choice = { events: saved, apps: [app] };
+		expect((await demo.api.previewReplay({ choice })).total).toBe(0);
+		expect(await problem(demo.api.removeApp({ app }))).toBe("Not found.");
+	});
+
+	test("it makes room for another, and the same address can come back", async () => {
+		const first = await own();
+		await own();
+		expect(await problem(add())).toContain("can have 2 apps");
+		await demo.api.removeApp({ app: first });
+		const again = await own();
+		expect(again).not.toBe(first);
+		expect(await names()).toEqual(["Orders", "Stock", "Shop", "Shop"]);
+	});
+
+	test("a test app stays", async () => {
+		const remove = demo.api.removeApp({ app: demo.app.id });
+		expect(await problem(remove)).toBe("Not found.");
+		expect(await names()).toHaveLength(2);
 	});
 });

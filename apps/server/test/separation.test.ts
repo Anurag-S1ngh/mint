@@ -38,8 +38,12 @@ async function busySandbox(world: World) {
 	const choice = { events: [event], apps: [app.id] };
 	await api.startReplay({ id: replay, choice, expected: 1 });
 	const link = await api.makeLink({});
+	// One of their own that is in use, and one that waits for its code.
+	await api.addApp({ name: "In use", url: "https://used.example.com/" });
+	await api.confirmApp({ code: world.codes.at(-1)?.code ?? "" });
+	const own = (await api.setup({})).ownApps[0]?.id ?? "";
 	await api.addApp({ name: "Theirs", url: "https://theirs.example.com/" });
-	return { ...demo, event, held: held.id, outage, replay, link, overview };
+	return { ...demo, event, held: held.id, outage, replay, link, own, overview };
 }
 
 test("nobody can see or change another sandbox, whatever they try", async () => {
@@ -97,12 +101,16 @@ test("nobody can see or change another sandbox, whatever they try", async () => 
 		},
 		// Before I add one myself, so that all I could use is their code.
 		confirmApp: async () => {
-			const code = world.codes[0]?.code ?? "";
+			const code = world.codes.at(-1)?.code ?? "";
 			await refused(api.confirmApp({ code }));
 		},
 		addApp: async () => {
 			await api.addApp({ name: "Mine", url: "https://theirs.example.com/" });
-			expect(world.codes).toHaveLength(2);
+			expect(world.codes).toHaveLength(3);
+		},
+		removeApp: async () => {
+			await refused(api.removeApp({ app: theirs.own }));
+			await refused(api.removeApp({ app: theirs.app.id }));
 		},
 		events: async () => {
 			expect(await api.events({})).toHaveLength(3);

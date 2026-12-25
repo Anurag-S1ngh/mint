@@ -1,7 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-
+import { count } from "@/lib/format";
 import { type client, orpc, queryClient } from "@/lib/orpc";
+import type { App } from "@/lib/overview";
 import { Button, Copy, Problem, Section } from "./basics";
 import { Form, Input } from "./field";
 
@@ -11,7 +12,7 @@ type OwnApp = NonNullable<SetupData["newApp"]>;
 const refresh = () => queryClient.invalidateQueries();
 
 /** Adds an app of the visitor's own, once it has shown us its code. */
-export function OwnApps({ setup }: { setup: SetupData }) {
+export function OwnApps({ setup, apps }: { setup: SetupData; apps: App[] }) {
 	const { ownApps, newApp, mostOwnApps } = setup;
 	const [other, setOther] = useState(false);
 	const add = useMutation(
@@ -41,6 +42,10 @@ export function OwnApps({ setup }: { setup: SetupData }) {
 					<p className="font-medium">{app.name}</p>
 					<p className="font-mono text-sm break-all">{app.url}</p>
 					<Secret app={app} />
+					<Remove
+						app={app}
+						waiting={apps.find((one) => one.id === app.id)?.waiting ?? 0}
+					/>
 				</div>
 			))}
 			<p aria-live="polite">
@@ -63,6 +68,45 @@ export function OwnApps({ setup }: { setup: SetupData }) {
 			)}
 			<Problem error={add.error ?? confirm.error} />
 		</Section>
+	);
+}
+
+/** Asks once more, because what still waits for the app is never sent. */
+function Remove(props: { app: OwnApp & { id: string }; waiting: number }) {
+	const { app, waiting } = props;
+	const [asked, setAsked] = useState(false);
+	const remove = useMutation(
+		orpc.removeApp.mutationOptions({ onSettled: refresh }),
+	);
+	if (!asked) {
+		return <Button onClick={() => setAsked(true)}>Remove {app.name}</Button>;
+	}
+	return (
+		<div className="space-y-2 rounded border border-neutral-300 p-3">
+			<p role="status">
+				{app.name} gets no more events.{" "}
+				{waiting > 0 &&
+					`${count(waiting, "event")} still waiting for it won't be sent. `}
+				Its past events and outages stay here. To add it again, you need a new
+				code and it gets a new secret.
+			</p>
+			<div className="flex flex-wrap gap-2">
+				<Button
+					disabled={remove.isPending}
+					onClick={() => remove.mutate({ app: app.id })}
+				>
+					{remove.isPending ? "Removing…" : `Yes, remove ${app.name}`}
+				</Button>
+				<Button
+					autoFocus
+					disabled={remove.isPending}
+					onClick={() => setAsked(false)}
+				>
+					Keep it
+				</Button>
+			</div>
+			<Problem error={remove.error} />
+		</div>
 	);
 }
 
