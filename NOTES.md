@@ -757,6 +757,18 @@ comes last.
 - Not measured yet: CPU time and database reads of the new pages on Cloudflare. Locally, pages took about
   2 seconds to open on a busy Mac, because the development server sends about 40 separate files.
 
+### Fixes after trying steps 1 to 4, then Setup and Speed up time (25 Dec, local only)
+
+- **Now** says why an app is failing ("Orders answers with error 500. Something is broken inside it."). The last bad answer is saved with the app (`apps.last_failure`), so no page searches old tries.
+- An event for a failing app says "Orders is down", not "Orders is next". Pages say that waiting events send by themselves, and that too slow counts as a failure.
+- New visitors see 3 steps until they have been through one outage. Tries show ms; older times show the day, and the year if it is another one.
+- **Setup:** whether Stripe events arrive, the signing secret, held events (with a button that makes one to try it), Slack or Discord, latest alerts, which app gets which sender, the private link. A new alert address is saved only if a test message gets through. It and an entered secret are never shown again.
+- **Speed up time:** `packages/senders/src/timing.ts` has two lists of waits, and the same delivery code reads one of them per sandbox. Alert 10 s, reminder 30 s, retries stop 60 s, answers within 3 s. Demos only. The database refuses the switch while anything waits, fails or isn't settled. Every page has a banner; alerts start with "[Sped-up test]" and outages stay marked after switching back.
+- Posting to Slack or Discord keeps its normal waits: those are real services.
+- Measured locally with `scripts/check-speed.ts`: alert after 10.0 s, reminder after 30.0 s, retries stopped after about 61 s; after the app came back 10 waiting events arrived in 3.1 s, once each. On Cloudflare alarms can be 10 to 15 s late, so these times are not proven there yet.
+- Not tried: a real Slack or Discord address from the setup page.
+- New migrations, not deployed: `test_address`, `failure_reason`, `sped_up`.
+
 **Before publishing `/ai/sessions`:** the test intake key appears in the raw session logs, so
 replace `INTAKE_KEY` and `STRIPE_WEBHOOK_SECRET` first.
 

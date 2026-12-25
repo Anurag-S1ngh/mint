@@ -93,7 +93,7 @@ async function sendEvents(number: number) {
 		saved += reply.saved.length;
 		if (reply.error) throw new Error(`${saved} saved. ${reply.error}`);
 	}
-	return { saved, seconds: (Date.now() - started) / 1000 };
+	return { saved, took: Date.now() - started };
 }
 
 function Send({ today }: { today: Overview["today"] }) {
@@ -116,7 +116,7 @@ function Send({ today }: { today: Overview["today"] }) {
 				{send.data && (
 					<>
 						{count(send.data.saved, "event")} saved in{" "}
-						{send.data.seconds.toFixed(1)} seconds.{" "}
+						{send.data.took.toLocaleString()} ms.{" "}
 						<Link to="/events" className="underline">
 							See them
 						</Link>

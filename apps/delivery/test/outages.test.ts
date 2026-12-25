@@ -1,6 +1,6 @@
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 
-import { parseChannel } from "../src/channel";
+import { parseChannel, tryChannel } from "../src/channel";
 import { broken, HANG_LIMIT, MINUTE, ok, START, World } from "./world";
 
 setDefaultTimeout(HANG_LIMIT);
@@ -425,4 +425,19 @@ test("an app remembers why it fails, until it works again", async () => {
 	world.setAnswer("orders", ok);
 	await world.live(2);
 	expect(reason()).toBeNull();
+});
+
+test("a new alert channel has to take a first message", async () => {
+	const url = "https://hooks.slack.com/services/a/b/c";
+	const posts: string[] = [];
+	const answer = (status: number) => async (to: string) => {
+		posts.push(to);
+		return new Response(null, { status });
+	};
+	expect(await tryChannel(url, answer(200))).toEqual({ error: null });
+	expect(posts).toEqual([url]);
+	expect((await tryChannel(url, answer(404))).error).toContain("404");
+	const elsewhere = await tryChannel("https://example.com/x", answer(200));
+	expect(elsewhere.error).toBeString();
+	expect(posts).toHaveLength(2);
 });
