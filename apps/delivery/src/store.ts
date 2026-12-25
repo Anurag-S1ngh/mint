@@ -135,9 +135,9 @@ export class Store {
 			this.db
 				.prepare(
 					`UPDATE deliveries
-					SET status = ?, due_at = coalesce(?, due_at), last_failed_at = ?,
-						claimed_until = NULL
-					WHERE event_id = ? AND app_id = ? AND status = 'waiting'`,
+					SET status = ?1, due_at = coalesce(?2, due_at), last_failed_at = ?3,
+						claimed_until = NULL, stopped_at = iif(?2 IS NULL, ?3, NULL)
+					WHERE event_id = ?4 AND app_id = ?5 AND status = 'waiting'`,
 				)
 				.bind(
 					retryAt === null ? "needs_you" : "waiting",
@@ -201,7 +201,7 @@ export class Store {
 	giveUpOnOld(now: number) {
 		return this.db
 			.prepare(
-				`UPDATE deliveries SET status = 'needs_you'
+				`UPDATE deliveries SET status = 'needs_you', stopped_at = ?3
 				WHERE app_id = ?1 AND status = 'waiting' AND created_at <= ?2
 					AND coalesce(claimed_until, 0) <= ?3`,
 			)

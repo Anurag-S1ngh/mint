@@ -16,6 +16,14 @@ export const TIMING = {
 	/** Longer than a reply can take, so a live request is never sent twice. */
 	claimFor: 60 * SECOND,
 	probeEvery: 1 * MINUTE,
+	/** Shorter problems are not worth an outage report. */
+	outageAfter: 1 * MINUTE,
+	alertAfter: 10 * MINUTE,
+	remindAfter: 60 * MINUTE,
+	/** The longest the recovery message waits for the backlog. */
+	settleWithin: 5 * MINUTE,
+	/** An event that keeps failing while others get through. */
+	stuckAfter: 10 * MINUTE,
 };
 
 /** Different events that must fail in a row before the app is paused. */

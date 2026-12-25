@@ -1,3 +1,4 @@
+import type { Outages } from "./outages";
 import { type Fetcher, type Outcome, send } from "./send";
 import type { App, Claimed, Store } from "./store";
 import { FULL_SPEED, nextRetryAt, nextSendLimit, TIMING } from "./timing";
@@ -15,6 +16,7 @@ export class Sender {
 
 	constructor(
 		private store: Store,
+		private outages: Outages,
 		private fetcher: Fetcher = (url, init) => fetch(url, init),
 		private clock: () => number = Date.now,
 	) {}
@@ -91,6 +93,8 @@ export class Sender {
 		const now = this.clock();
 		const statements = this.store.delivered(delivery, outcome, now);
 		if (app.failing_since !== null || app.paused_at !== null) {
+			// First, while everything that was held up still counts as waiting.
+			statements.unshift(...this.outages.onRecovery(app, now));
 			statements.push(this.store.release(app.paused_at !== null, now));
 			app.failing_since = null;
 			app.paused_at = null;
@@ -113,10 +117,11 @@ export class Sender {
 		const statements = this.store.failed(delivery, outcome, retryAt, now);
 
 		if (app.paused_at !== null) {
-			statements.push(this.store.giveUpOnOld(now));
+			statements.push(this.store.giveUpOnOld(now), this.outages.onStopped(now));
 			await this.store.save(statements);
 			return;
 		}
+		if (givingUp) statements.push(this.outages.onStopped(now));
 		app.failing_since ??= now;
 		// It was still recovering, so slow down again.
 		if (app.send_limit < FULL_SPEED) app.send_limit = 1;
