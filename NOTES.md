@@ -48,7 +48,9 @@ were read from the linked pages on 24–25 December 2026 and may change.
 - Alert after 10 minutes of failure, one reminder at 1 hour, then a recovery message
   with the delivered count once the backlog is cleared.
 - The 10-minute rule also covers one event that keeps failing while its app is fine.
-- An app that fails again within 10 minutes reopens the same outage.
+- An app that fails again before the recovery message goes out continues the same outage. After
+  it, a new outage starts, or Riya would believe it was still fine. (This replaces "within 10
+  minutes".)
 - When retries stop at 24 hours: one alert per app, not per event.
 - Bad signatures: one alert per sender when the first event is held. It can fire again
   only after the secret is fixed or the held events are reviewed.
@@ -451,6 +453,31 @@ arrived. The slowest took 4.2 seconds and the average was 2.3, because at most 6
 
 In that burst, 1 of the 183 wake calls seen from intake was cut short. Nothing was lost. For a single
 event it could mean waiting for the one-minute check.
+
+## Outages and alerts
+
+Built and tested locally on 25 December 2026. Not deployed yet.
+
+- **Opens** when an app is paused, or fails for 1 minute with no success. It is dated from the
+  first failure. **Closes** at the first success.
+- **Its events** are saved in `outage_events`. Everything still waiting is saved in the same
+  transaction as the first success. Events whose retries stop are saved as they stop, so an outage
+  that never ends still has them.
+- **Messages:** 10 minutes, 1 hour, retries stopped, recovered. One of each per outage, enforced by
+  the database. An outage under 10 minutes is saved without a message.
+- **The recovery message** waits for the backlog, at most 5 minutes. Then it says how many are
+  still waiting, and how many stopped and need Riya.
+- **Stuck events:** when some events keep failing while others get through, one message covers all
+  of them. They never reopen an outage by themselves.
+- **Sending:** an alert is saved first, then sent and retried for 24 hours. If the app recovers
+  first, the outdated alert is skipped. After a crash one can arrive twice.
+- A problem with alerts never stops events, and a slow Slack doesn't hold up deliveries.
+- **Channel:** one address in `ALERT_WEBHOOK_URL`, Slack or Discord. `alertChannel` in
+  `apps/delivery/src/index.ts` is the only place that reads it. For one per sandbox, look it up by
+  app there.
+- **Limits:** no alert goes out if Cloudflare itself is down. Alerts can be about a minute late.
+  Once every waiting event has stopped, we only notice a recovery when a new event arrives.
+- **Local runs** must set `ALERT_WEBHOOK_URL=http://localhost:<port>/`, or they post for real.
 
 **Before publishing `/ai/sessions`:** the test intake key appears in the raw session logs, so
 replace `INTAKE_KEY` and `STRIPE_WEBHOOK_SECRET` first.
