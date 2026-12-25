@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 
-import type { Choice } from "../apps/delivery/src/replay";
+import type { Choice } from "../packages/senders/src/replay";
 import {
 	listOutages,
 	previewReplay,
@@ -85,7 +85,9 @@ async function replay(choice: Choice) {
 	}
 	if (preview.total === 0) return console.log("Nothing to send.");
 	if (preview.tooMany) {
-		console.log("That is more than 1,000 sends. Choose fewer events or apps.");
+		console.log(
+			`You can send ${preview.most} now. Choose fewer events or apps.`,
+		);
 		process.exit(1);
 	}
 	if (delivered > 0) {
