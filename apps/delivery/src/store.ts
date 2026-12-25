@@ -303,9 +303,8 @@ export class Store {
 			)
 			.bind(this.appId)
 			.first<{ due_at: number | null }>();
-		if (row?.due_at == null && !app.replaying) return null;
-		if (app.paused_at !== null) return app.next_probe_at ?? 0;
-		return row?.due_at ?? null;
+		if (row?.due_at == null) return null;
+		return app.paused_at === null ? row.due_at : (app.next_probe_at ?? 0);
 	}
 
 	save(statements: D1PreparedStatement[]) {

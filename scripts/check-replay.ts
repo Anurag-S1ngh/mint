@@ -20,13 +20,17 @@ await setApp("steady", "ok");
 await setApp("switchable", "ok");
 const from = Date.now() - 60_000;
 await sendEvents(run, EVENTS, 1000);
-await waitFor(30, async () => {
+const ready = await waitFor(30, async () => {
 	const app = await readApps(run);
 	return (
 		app("steady", "delivered")?.deliveries === EVENTS &&
 		app("switchable", "delivered")?.deliveries === EVENTS
 	);
 });
+if (!ready) {
+	console.error("The first deliveries didn't finish. Is the secret right?");
+	process.exit(1);
+}
 
 const events = Array.from({ length: EVENTS }, (_, i) => `evt_${run}_${i}`);
 const range = { from, to: Date.now() + 60_000, apps: ["steady"] };

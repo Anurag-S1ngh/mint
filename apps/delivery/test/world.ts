@@ -347,6 +347,7 @@ export class World {
 		return this.sqlite.query("SELECT * FROM apps WHERE id = ?").get(id) as {
 			failing_since: number | null;
 			paused_at: number | null;
+			next_probe_at: number | null;
 			send_limit: number;
 		};
 	}

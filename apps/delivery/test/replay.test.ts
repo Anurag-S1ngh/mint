@@ -250,6 +250,32 @@ describe("gradually", () => {
 		expect((last - from) / 1000).toBe(79);
 	});
 
+	test("two senders at once still share one pace", async () => {
+		const world = await delivered(50);
+		world.now += MINUTE;
+		await world.replay({
+			from: START,
+			to: START + 1,
+			apps: ["orders"],
+			includeDelivered: true,
+		});
+		await Promise.all([
+			world.sender("orders").run(),
+			world.sender("orders").run(),
+		]);
+		const groups = world.sqlite
+			.query(
+				`SELECT started_at AS at, count(*) AS events FROM replay_events
+				WHERE status = 'started' GROUP BY 1 ORDER BY 1`,
+			)
+			.all() as { at: number; events: number }[];
+		expect(groups.length).toBeGreaterThan(3);
+		for (const [i, { at, events }] of groups.entries()) {
+			expect(events).toBeLessThanOrEqual(5);
+			expect(at - (groups[i - 1]?.at ?? 0)).toBeGreaterThanOrEqual(1000);
+		}
+	});
+
 	test("new events go first", async () => {
 		const world = await delivered(50);
 		world.now += MINUTE;
@@ -308,6 +334,18 @@ describe("when the app is down", () => {
 		await world.live(3);
 		expect(world.app("orders").paused_at).toBeNull();
 		expect(world.count("orders", "delivered")).toBe(6);
+	});
+
+	test("a paused app with only replayed events gets its next test on time", async () => {
+		const world = new ReplayWorld();
+		world.addApp("orders", broken);
+		world.addEvents(6);
+		await world.live(DAY + 30);
+		await world.sender("orders").run();
+		await world.replay({ from: START, to: START + 1, apps: ["orders"] });
+		const next = await world.sender("orders").run();
+		expect(next).toBe(world.app("orders").next_probe_at);
+		expect(next).toBeGreaterThan(world.now);
 	});
 
 	test("one failing event from an old outage counts as a new problem", async () => {
