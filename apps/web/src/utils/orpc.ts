@@ -1,35 +1,21 @@
 import type { AppRouterClient } from "@mint/api/routers/index";
-import { createORPCClient } from "@orpc/client";
+import { createORPCClient, ORPCError } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
-import { QueryCache, QueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { QueryClient } from "@tanstack/react-query";
 
-import { ENV } from "../env.public";
+/** No sandbox in this browser yet. Trying again doesn't change that. */
+export const isSignedOut = (error: unknown) =>
+	error instanceof ORPCError && error.status === 401;
 
-export function createQueryClient() {
-	return new QueryClient({
-		queryCache: new QueryCache({
-			onError: (error, query) => {
-				toast.error(`Error: ${error.message}`, {
-					action: {
-						label: "retry",
-						onClick: () => {
-							query.invalidate();
-						},
-					},
-				});
-			},
-		}),
-	});
-}
-
-export const queryClient = createQueryClient();
-
-export const link = new RPCLink({
-	url: `${ENV.VITE_SERVER_URL.replace(/\/$/, "")}/rpc`,
+export const queryClient = new QueryClient({
+	defaultOptions: {
+		queries: { retry: (count, error) => !isSignedOut(error) && count < 3 },
+	},
 });
 
-export const client: AppRouterClient = createORPCClient(link);
+export const client: AppRouterClient = createORPCClient(
+	new RPCLink({ url: `${window.location.origin}/rpc` }),
+);
 
 export const orpc = createTanstackQueryUtils(client);

@@ -2,6 +2,7 @@
 	"references": [{ "path": "../../packages/api" }],
 	"compilerOptions": {
 		"strict": true,
+		"noEmit": true,
 		"esModuleInterop": true,
 		"jsx": "react-jsx",
 		"target": "ESNext",
@@ -11,8 +12,8 @@
 		"types": ["vite/client"],
 		"rootDirs": ["."],
 		"paths": {
-			"@/*": ["./src/*"],
-			"@mint/ui/*": ["../../packages/ui/src/*"]
+			"@/*": ["./src/*"]
 		}
-	}
+	},
+	"include": ["src", "vite.config.ts"]
 }

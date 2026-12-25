@@ -1,70 +1,18 @@
-import type { AppRouterClient } from "@mint/api/routers/index";
-import { Toaster } from "@mint/ui/components/sonner";
-import { createORPCClient } from "@orpc/client";
-import { createTanstackQueryUtils } from "@orpc/tanstack-query";
-import type { QueryClient } from "@tanstack/react-query";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
-import {
-	createRootRouteWithContext,
-	HeadContent,
-	Outlet,
-} from "@tanstack/react-router";
-import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
-import { useState } from "react";
+import { createRootRoute, Outlet } from "@tanstack/react-router";
 
-import Header from "@/components/header";
-import { ThemeProvider } from "@/components/theme-provider";
-import { link, type orpc } from "@/utils/orpc";
-
-import "../index.css";
-
-export interface RouterAppContext {
-	orpc: typeof orpc;
-	queryClient: QueryClient;
-}
-
-export const Route = createRootRouteWithContext<RouterAppContext>()({
-	component: RootComponent,
-	head: () => ({
-		meta: [
-			{
-				title: "mint",
-			},
-			{
-				name: "description",
-				content: "mint is a web application",
-			},
-		],
-		links: [
-			{
-				rel: "icon",
-				href: "/favicon.ico",
-			},
-		],
-	}),
+export const Route = createRootRoute({
+	component: () => (
+		<main className="mx-auto max-w-2xl space-y-8 px-4 py-8">
+			<h1 className="text-xl font-semibold">Mint</h1>
+			<Outlet />
+		</main>
+	),
+	notFoundComponent: () => (
+		<p>
+			There is nothing here.{" "}
+			<a className="underline" href="/">
+				Go to the start
+			</a>
+		</p>
+	),
 });
-
-function RootComponent() {
-	const [client] = useState<AppRouterClient>(() => createORPCClient(link));
-	const [orpcUtils] = useState(() => createTanstackQueryUtils(client));
-
-	return (
-		<>
-			<HeadContent />
-			<ThemeProvider
-				attribute="class"
-				defaultTheme="dark"
-				disableTransitionOnChange
-				storageKey="vite-ui-theme"
-			>
-				<div className="grid h-svh grid-rows-[auto_1fr]">
-					<Header />
-					<Outlet />
-				</div>
-				<Toaster richColors />
-			</ThemeProvider>
-			<TanStackRouterDevtools position="bottom-left" />
-			<ReactQueryDevtools position="bottom" buttonPosition="bottom-right" />
-		</>
-	);
-}
