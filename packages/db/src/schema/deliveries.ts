@@ -24,12 +24,18 @@ export const deliveries = sqliteTable(
 			.notNull()
 			.default("waiting"),
 		attempts: integer().notNull().default(0),
+		/** The 24 hours of retries count from here. A replay starts them again. */
 		createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+		/** The last replay that sent it. */
+		replayId: text("replay_id"),
+		/** Tries from before that replay, so its waits start short again. */
+		attemptsBefore: integer("attempts_before").notNull().default(0),
 		dueAt: integer("due_at", { mode: "timestamp_ms" }).notNull(),
 		/** While this is in the future, someone is sending it. */
 		claimedUntil: integer("claimed_until", { mode: "timestamp_ms" }),
 		lastAttemptAt: integer("last_attempt_at", { mode: "timestamp_ms" }),
 		lastFailedAt: integer("last_failed_at", { mode: "timestamp_ms" }),
+		/** The first time. Later ones are in `attempts`. */
 		deliveredAt: integer("delivered_at", { mode: "timestamp_ms" }),
 		/** When we stopped retrying it. */
 		stoppedAt: integer("stopped_at", { mode: "timestamp_ms" }),
@@ -63,6 +69,8 @@ export const attempts = sqliteTable(
 		error: text(),
 		/** The start of the app's reply. */
 		reply: text(),
+		/** Empty if it was not part of a replay. */
+		replayId: text("replay_id"),
 	},
 	(table) => [
 		primaryKey({ columns: [table.eventId, table.appId, table.number] }),

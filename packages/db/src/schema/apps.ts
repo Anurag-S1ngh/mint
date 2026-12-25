@@ -12,6 +12,10 @@ export const apps = sqliteTable("apps", {
 	failingSince: integer("failing_since", { mode: "timestamp_ms" }),
 	pausedAt: integer("paused_at", { mode: "timestamp_ms" }),
 	nextProbeAt: integer("next_probe_at", { mode: "timestamp_ms" }),
+	/** When the next replayed events may go out. */
+	replayNextAt: integer("replay_next_at", { mode: "timestamp_ms" })
+		.notNull()
+		.default(new Date(0)),
 	/** Requests allowed at once. Drops to 1 after a recovery, then grows. */
 	sendLimit: integer("send_limit").notNull().default(6),
 });
