@@ -14,6 +14,8 @@ export function migrations() {
 export function migratedDatabase() {
 	const sqlite = new Database(":memory:");
 	for (const migration of migrations()) sqlite.run(migration);
+	// As in D1.
+	sqlite.run("PRAGMA foreign_keys = ON");
 	return sqlite;
 }
 

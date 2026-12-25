@@ -11,7 +11,7 @@ import { apps } from "./apps";
 export const appSources = sqliteTable(
 	"app_sources",
 	{
-		/** Matches `events.source`, such as "stripe". */
+		/** Matches `events.source`. */
 		source: text().notNull(),
 		appId: text("app_id")
 			.notNull()

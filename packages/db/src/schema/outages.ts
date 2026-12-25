@@ -47,7 +47,11 @@ export const outageEvents = sqliteTable(
 			.notNull()
 			.references(() => events.id),
 	},
-	(table) => [primaryKey({ columns: [table.outageId, table.eventId] })],
+	(table) => [
+		primaryKey({ columns: [table.outageId, table.eventId] }),
+		// Without it, deleting one event reads this whole table.
+		index("outage_events_by_event").on(table.eventId),
+	],
 );
 
 /** Messages to the alert channel. Written first, then sent. */

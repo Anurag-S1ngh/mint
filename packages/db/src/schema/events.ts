@@ -43,6 +43,8 @@ export const events = sqliteTable(
 		uniqueIndex("events_verified_once")
 			.on(table.source, table.eventId)
 			.where(sql`${table.verifiedAt} is not null`),
+		// One sandbox's events by time, without reading everyone else's.
+		index("events_by_time").on(table.source, table.receivedAt),
 		// Everything the recheck and the limit need, without reading the bodies.
 		index("events_held")
 			.on(table.source, table.checkedVersion, table.receivedAt, table.heldSize)

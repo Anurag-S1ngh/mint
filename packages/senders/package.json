@@ -6,7 +6,7 @@
 		"./*": "./src/*.ts"
 	},
 	"scripts": {
-		"check-types": "tsc --noEmit"
+		"check-types": "tsc -b"
 	},
 	"devDependencies": {
 		"@cloudflare/workers-types": "catalog:",
