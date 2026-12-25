@@ -11,7 +11,9 @@ app.post("/app/:id", async (c) => {
 		.bind(c.req.param("id"))
 		.first<{ test_mode: "ok" | "fail" | "slow" | null }>();
 	if (!row?.test_mode) return c.json({ error: "No such test app" }, 404);
-	if (row.test_mode === "fail") return c.json(receipt(c), 500);
+	if (row.test_mode === "fail") {
+		return c.json({ error: "This test app is set to fail" }, 500);
+	}
 	if (row.test_mode === "slow") {
 		await new Promise((resolve) => setTimeout(resolve, SLOW_MS));
 	}

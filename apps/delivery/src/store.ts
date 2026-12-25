@@ -6,6 +6,7 @@ export type App = {
 	url: string;
 	secret: string;
 	failing_since: number | null;
+	last_failure: string | null;
 	paused_at: number | null;
 	next_probe_at: number | null;
 	send_limit: number;
@@ -258,16 +259,27 @@ export class Store {
 	saveHealth(app: App) {
 		return this.db
 			.prepare(
-				`UPDATE apps SET failing_since = ?, paused_at = ?, next_probe_at = ?, send_limit = ?
+				`UPDATE apps SET failing_since = ?, last_failure = ?, paused_at = ?,
+					next_probe_at = ?, send_limit = ?
 				WHERE id = ?`,
 			)
 			.bind(
 				app.failing_since,
+				app.last_failure,
 				app.paused_at,
 				app.next_probe_at,
 				app.send_limit,
 				this.appId,
 			);
+	}
+
+	/** Only the reason: a paused app's next try may just have been moved. */
+	saveFailure(reason: string | null) {
+		return this.db
+			.prepare(
+				"UPDATE apps SET last_failure = ?2 WHERE id = ?1 AND last_failure IS NOT ?2",
+			)
+			.bind(this.appId, reason);
 	}
 
 	/** While an app is paused its events aren't tried, so their time runs out here. */

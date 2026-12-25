@@ -129,6 +129,7 @@ export class Sender {
 			statements.unshift(...this.outages.onRecovery(app, now));
 			statements.push(this.store.release(app.paused_at !== null, now));
 			app.failing_since = null;
+			app.last_failure = null;
 			app.paused_at = null;
 			app.next_probe_at = null;
 			app.send_limit = 1;
@@ -149,12 +150,17 @@ export class Sender {
 		const statements = this.store.failed(delivery, outcome, retryAt, now);
 
 		if (app.paused_at !== null) {
-			statements.push(this.store.giveUpOnOld(now), this.outages.onStopped(now));
+			statements.push(
+				this.store.giveUpOnOld(now),
+				this.outages.onStopped(now),
+				this.store.saveFailure(reasonOf(outcome)),
+			);
 			await this.store.save(statements);
 			return;
 		}
 		if (givingUp) statements.push(this.outages.onStopped(now));
 		app.failing_since ??= now;
+		app.last_failure = reasonOf(outcome);
 		// It was still recovering, so slow down again.
 		if (app.send_limit < FULL_SPEED) app.send_limit = 1;
 		await this.store.save([...statements, this.store.saveHealth(app)]);
@@ -165,4 +171,9 @@ export class Sender {
 			await this.store.save([this.store.saveHealth(app)]);
 		}
 	}
+}
+
+/** What the app answered, or why it didn't. */
+function reasonOf({ httpStatus, error }: Outcome) {
+	return httpStatus?.toString() ?? error;
 }

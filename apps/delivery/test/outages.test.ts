@@ -404,3 +404,25 @@ test("a crash at any step loses no alert, event or outage", async () => {
 	}
 	expect(crashes).toBeGreaterThan(100);
 });
+
+test("an app remembers why it fails, until it works again", async () => {
+	const world = new World();
+	const reason = () =>
+		(
+			world.sqlite.query("SELECT last_failure AS why FROM apps").get() as {
+				why: string | null;
+			}
+		).why;
+	world.addApp("orders", broken);
+	world.addEvents(6);
+	await world.live(1);
+	expect(reason()).toBe("500");
+	// Also while it is paused, when only one event a minute is tried.
+	world.setAnswer("orders", () => new Response(null, { status: 404 }));
+	await world.live(2);
+	expect(world.app("orders").paused_at).not.toBeNull();
+	expect(reason()).toBe("404");
+	world.setAnswer("orders", ok);
+	await world.live(2);
+	expect(reason()).toBeNull();
+});

@@ -17,6 +17,8 @@ export const apps = sqliteTable(
 		addedAt: integer("added_at", { mode: "timestamp_ms" }).notNull(),
 		/** The first failure since the last success. Empty means healthy. */
 		failingSince: integer("failing_since", { mode: "timestamp_ms" }),
+		/** Its last bad answer since then: "500", or why there was none. */
+		lastFailure: text("last_failure"),
 		pausedAt: integer("paused_at", { mode: "timestamp_ms" }),
 		nextProbeAt: integer("next_probe_at", { mode: "timestamp_ms" }),
 		/** When the next replayed events may go out. */

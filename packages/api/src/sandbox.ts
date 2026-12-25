@@ -71,7 +71,7 @@ export class Sandbox {
 				),
 				// Only what waits or stopped: those have an index, delivered has none.
 				this.query(
-					`SELECT id, name, test_mode, failing_since, paused_at, next_probe_at,
+					`SELECT id, name, test_mode, failing_since, last_failure, paused_at, next_probe_at,
 					(SELECT count(*) FROM deliveries
 						WHERE app_id = apps.id AND status = 'waiting') AS waiting,
 					(SELECT count(*) FROM deliveries
@@ -131,6 +131,7 @@ export class Sandbox {
 					name: string;
 					test_mode: TestMode | null;
 					failing_since: number | null;
+					last_failure: string | null;
 					paused_at: number | null;
 					next_probe_at: number | null;
 					waiting: number;

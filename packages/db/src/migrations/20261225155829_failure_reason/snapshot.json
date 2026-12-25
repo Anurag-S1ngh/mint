@@ -1,0 +1,1973 @@
+{
+	"version": "7",
+	"dialect": "sqlite",
+	"id": "7e0f4376-5281-45f2-9b87-cfaa46759038",
+	"prevIds": ["2e2a3718-0ad9-41c5-b0b2-ce64a77f07c4"],
+	"ddl": [
+		{
+			"name": "app_sources",
+			"entityType": "tables"
+		},
+		{
+			"name": "apps",
+			"entityType": "tables"
+		},
+		{
+			"name": "attempts",
+			"entityType": "tables"
+		},
+		{
+			"name": "deliveries",
+			"entityType": "tables"
+		},
+		{
+			"name": "events",
+			"entityType": "tables"
+		},
+		{
+			"name": "alerts",
+			"entityType": "tables"
+		},
+		{
+			"name": "outage_events",
+			"entityType": "tables"
+		},
+		{
+			"name": "outages",
+			"entityType": "tables"
+		},
+		{
+			"name": "replay_events",
+			"entityType": "tables"
+		},
+		{
+			"name": "replays",
+			"entityType": "tables"
+		},
+		{
+			"name": "sandbox_keys",
+			"entityType": "tables"
+		},
+		{
+			"name": "sandboxes",
+			"entityType": "tables"
+		},
+		{
+			"name": "usage",
+			"entityType": "tables"
+		},
+		{
+			"name": "sender_alerts",
+			"entityType": "tables"
+		},
+		{
+			"name": "senders",
+			"entityType": "tables"
+		},
+		{
+			"table": "app_sources",
+			"name": "source",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "app_sources",
+			"name": "app_id",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "app_sources",
+			"name": "chosen_at",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "apps",
+			"name": "id",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "apps",
+			"name": "sandbox_id",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "apps",
+			"name": "name",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "apps",
+			"name": "url",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "apps",
+			"name": "secret",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "apps",
+			"name": "added_at",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "apps",
+			"name": "failing_since",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "apps",
+			"name": "last_failure",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "apps",
+			"name": "paused_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "apps",
+			"name": "next_probe_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "apps",
+			"name": "replay_next_at",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "0",
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "apps",
+			"name": "send_limit",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "6",
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "apps",
+			"name": "test_mode",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "apps",
+			"name": "test_mode_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "attempts",
+			"name": "event_id",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "attempts",
+			"name": "app_id",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "attempts",
+			"name": "number",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "attempts",
+			"name": "started_at",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "attempts",
+			"name": "finished_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "attempts",
+			"name": "http_status",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "attempts",
+			"name": "error",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "attempts",
+			"name": "reply",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "attempts",
+			"name": "replay_id",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "deliveries",
+			"name": "event_id",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "deliveries",
+			"name": "app_id",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "deliveries",
+			"name": "status",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "'waiting'",
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "deliveries",
+			"name": "attempts",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "0",
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "deliveries",
+			"name": "created_at",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "deliveries",
+			"name": "replay_id",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "deliveries",
+			"name": "attempts_before",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "0",
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "deliveries",
+			"name": "due_at",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "deliveries",
+			"name": "claimed_until",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "deliveries",
+			"name": "last_attempt_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "deliveries",
+			"name": "last_failed_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "deliveries",
+			"name": "delivered_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "deliveries",
+			"name": "stopped_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "deliveries",
+			"name": "retried_early",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "false",
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "id",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "source",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "event_id",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "received_at",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "verified_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "held_reason",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "checked_version",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "held_size",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "duplicate_of",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "deliveries_created_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "duplicates",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "0",
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "headers",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "events",
+			"name": "body",
+			"type": "blob",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "alerts",
+			"name": "id",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "alerts",
+			"name": "outage_id",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "alerts",
+			"name": "app_id",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "alerts",
+			"name": "kind",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "alerts",
+			"name": "text",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "alerts",
+			"name": "created_at",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "alerts",
+			"name": "next_try_at",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "alerts",
+			"name": "attempts",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "0",
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "alerts",
+			"name": "sent_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "alerts",
+			"name": "skipped_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "alerts",
+			"name": "last_error",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "outage_events",
+			"name": "outage_id",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "outage_events",
+			"name": "event_id",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "outages",
+			"name": "id",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "outages",
+			"name": "app_id",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "outages",
+			"name": "kind",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "outages",
+			"name": "started_at",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "outages",
+			"name": "recovered_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "outages",
+			"name": "settled_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "replay_events",
+			"name": "replay_id",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "replay_events",
+			"name": "app_id",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "replay_events",
+			"name": "event_id",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "replay_events",
+			"name": "status",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "'queued'",
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "replay_events",
+			"name": "started_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "replays",
+			"name": "id",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "replays",
+			"name": "sandbox_id",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "replays",
+			"name": "choice",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "replays",
+			"name": "created_at",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "replays",
+			"name": "stopped_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "sandbox_keys",
+			"name": "hash",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "sandbox_keys",
+			"name": "sandbox_id",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "sandbox_keys",
+			"name": "kind",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "sandbox_keys",
+			"name": "created_at",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "sandboxes",
+			"name": "id",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "sandboxes",
+			"name": "kind",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "sandboxes",
+			"name": "created_at",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "sandboxes",
+			"name": "last_used_at",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "sandboxes",
+			"name": "closed_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "sandboxes",
+			"name": "alert_url",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "sandboxes",
+			"name": "network",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "usage",
+			"name": "sandbox_id",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "usage",
+			"name": "day",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "usage",
+			"name": "events",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "0",
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "usage",
+			"name": "bytes",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "0",
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "sender_alerts",
+			"name": "id",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "sender_alerts",
+			"name": "source",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "sender_alerts",
+			"name": "kind",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "sender_alerts",
+			"name": "since",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "sender_alerts",
+			"name": "text",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "sender_alerts",
+			"name": "created_at",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "sender_alerts",
+			"name": "next_try_at",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "sender_alerts",
+			"name": "attempts",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "0",
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "sender_alerts",
+			"name": "sent_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "sender_alerts",
+			"name": "skipped_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "sender_alerts",
+			"name": "last_error",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "senders",
+			"name": "source",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "senders",
+			"name": "sandbox_id",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "senders",
+			"name": "kind",
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "'stripe'",
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "senders",
+			"name": "address_key",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "senders",
+			"name": "secret",
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "senders",
+			"name": "secret_version",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "0",
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "senders",
+			"name": "held_count",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "0",
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "senders",
+			"name": "held_bytes",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "0",
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "senders",
+			"name": "refused_at",
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "senders",
+			"name": "alert_from",
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "0",
+			"generated": null,
+			"entityType": "columns"
+		},
+		{
+			"table": "apps",
+			"name": "apps_by_sandbox",
+			"columns": [
+				{
+					"value": "sandbox_id",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "apps",
+			"name": "apps_failing",
+			"columns": [
+				{
+					"value": "failing_since",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": "\"apps\".\"failing_since\" is not null",
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "apps",
+			"name": "apps_test_mode_changed",
+			"columns": [
+				{
+					"value": "test_mode_at",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": "\"apps\".\"test_mode\" <> 'ok'",
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "deliveries",
+			"name": "deliveries_waiting",
+			"columns": [
+				{
+					"value": "app_id",
+					"isExpression": false
+				},
+				{
+					"value": "due_at",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": "\"deliveries\".\"status\" = 'waiting'",
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "deliveries",
+			"name": "deliveries_stopped",
+			"columns": [
+				{
+					"value": "app_id",
+					"isExpression": false
+				},
+				{
+					"value": "stopped_at",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": "\"deliveries\".\"status\" = 'needs_you'",
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "events",
+			"name": "events_verified_once",
+			"columns": [
+				{
+					"value": "source",
+					"isExpression": false
+				},
+				{
+					"value": "event_id",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": "\"events\".\"verified_at\" is not null",
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "events",
+			"name": "events_by_time",
+			"columns": [
+				{
+					"value": "source",
+					"isExpression": false
+				},
+				{
+					"value": "received_at",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "events",
+			"name": "events_held",
+			"columns": [
+				{
+					"value": "source",
+					"isExpression": false
+				},
+				{
+					"value": "checked_version",
+					"isExpression": false
+				},
+				{
+					"value": "received_at",
+					"isExpression": false
+				},
+				{
+					"value": "held_size",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": "\"events\".\"verified_at\" is null and \"events\".\"duplicate_of\" is null",
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "events",
+			"name": "events_without_deliveries",
+			"columns": [
+				{
+					"value": "received_at",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": "\"events\".\"verified_at\" is not null and \"events\".\"deliveries_created_at\" is null",
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "alerts",
+			"name": "alerts_once",
+			"columns": [
+				{
+					"value": "outage_id",
+					"isExpression": false
+				},
+				{
+					"value": "kind",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": null,
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "alerts",
+			"name": "alerts_unsent",
+			"columns": [
+				{
+					"value": "app_id",
+					"isExpression": false
+				},
+				{
+					"value": "next_try_at",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": "\"alerts\".\"sent_at\" is null and \"alerts\".\"skipped_at\" is null",
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "outage_events",
+			"name": "outage_events_by_event",
+			"columns": [
+				{
+					"value": "event_id",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "outages",
+			"name": "outages_one_unsettled",
+			"columns": [
+				{
+					"value": "app_id",
+					"isExpression": false
+				},
+				{
+					"value": "kind",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": "\"outages\".\"settled_at\" is null",
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "outages",
+			"name": "outages_by_app",
+			"columns": [
+				{
+					"value": "app_id",
+					"isExpression": false
+				},
+				{
+					"value": "started_at",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "replay_events",
+			"name": "replay_events_by_event",
+			"columns": [
+				{
+					"value": "event_id",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "replay_events",
+			"name": "replay_events_queued",
+			"columns": [
+				{
+					"value": "app_id",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": "\"replay_events\".\"status\" = 'queued'",
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "replay_events",
+			"name": "replay_events_by_status",
+			"columns": [
+				{
+					"value": "app_id",
+					"isExpression": false
+				},
+				{
+					"value": "status",
+					"isExpression": false
+				},
+				{
+					"value": "started_at",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "replays",
+			"name": "replays_by_sandbox",
+			"columns": [
+				{
+					"value": "sandbox_id",
+					"isExpression": false
+				},
+				{
+					"value": "created_at",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "sandbox_keys",
+			"name": "sandbox_keys_by_sandbox",
+			"columns": [
+				{
+					"value": "sandbox_id",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "sandboxes",
+			"name": "sandboxes_by_age",
+			"columns": [
+				{
+					"value": "created_at",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "sender_alerts",
+			"name": "sender_alerts_once",
+			"columns": [
+				{
+					"value": "source",
+					"isExpression": false
+				},
+				{
+					"value": "kind",
+					"isExpression": false
+				},
+				{
+					"value": "since",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": null,
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "sender_alerts",
+			"name": "sender_alerts_by_source",
+			"columns": [
+				{
+					"value": "source",
+					"isExpression": false
+				},
+				{
+					"value": "next_try_at",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "sender_alerts",
+			"name": "sender_alerts_unsent",
+			"columns": [
+				{
+					"value": "source",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": "\"sender_alerts\".\"sent_at\" is null and \"sender_alerts\".\"skipped_at\" is null",
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "senders",
+			"name": "senders_by_sandbox",
+			"columns": [
+				{
+					"value": "sandbox_id",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "senders",
+			"name": "senders_by_address",
+			"columns": [
+				{
+					"value": "address_key",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": null,
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "senders",
+			"name": "senders_holding",
+			"columns": [
+				{
+					"value": "source",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": "\"senders\".\"held_count\" > 0",
+			"origin": "manual",
+			"entityType": "indexes"
+		},
+		{
+			"table": "app_sources",
+			"name": "fk_app_sources_app_id_apps_id_fk",
+			"columns": ["app_id"],
+			"tableTo": "apps",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"entityType": "fks"
+		},
+		{
+			"table": "apps",
+			"name": "fk_apps_sandbox_id_sandboxes_id_fk",
+			"columns": ["sandbox_id"],
+			"tableTo": "sandboxes",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"entityType": "fks"
+		},
+		{
+			"table": "deliveries",
+			"name": "fk_deliveries_event_id_events_id_fk",
+			"columns": ["event_id"],
+			"tableTo": "events",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"entityType": "fks"
+		},
+		{
+			"table": "deliveries",
+			"name": "fk_deliveries_app_id_apps_id_fk",
+			"columns": ["app_id"],
+			"tableTo": "apps",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"entityType": "fks"
+		},
+		{
+			"table": "alerts",
+			"name": "fk_alerts_outage_id_outages_id_fk",
+			"columns": ["outage_id"],
+			"tableTo": "outages",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"entityType": "fks"
+		},
+		{
+			"table": "alerts",
+			"name": "fk_alerts_app_id_apps_id_fk",
+			"columns": ["app_id"],
+			"tableTo": "apps",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"entityType": "fks"
+		},
+		{
+			"table": "outage_events",
+			"name": "fk_outage_events_outage_id_outages_id_fk",
+			"columns": ["outage_id"],
+			"tableTo": "outages",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"entityType": "fks"
+		},
+		{
+			"table": "outage_events",
+			"name": "fk_outage_events_event_id_events_id_fk",
+			"columns": ["event_id"],
+			"tableTo": "events",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"entityType": "fks"
+		},
+		{
+			"table": "outages",
+			"name": "fk_outages_app_id_apps_id_fk",
+			"columns": ["app_id"],
+			"tableTo": "apps",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"entityType": "fks"
+		},
+		{
+			"table": "replay_events",
+			"name": "fk_replay_events_replay_id_replays_id_fk",
+			"columns": ["replay_id"],
+			"tableTo": "replays",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"entityType": "fks"
+		},
+		{
+			"table": "replay_events",
+			"name": "fk_replay_events_app_id_apps_id_fk",
+			"columns": ["app_id"],
+			"tableTo": "apps",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"entityType": "fks"
+		},
+		{
+			"table": "replay_events",
+			"name": "fk_replay_events_event_id_events_id_fk",
+			"columns": ["event_id"],
+			"tableTo": "events",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"entityType": "fks"
+		},
+		{
+			"table": "replays",
+			"name": "fk_replays_sandbox_id_sandboxes_id_fk",
+			"columns": ["sandbox_id"],
+			"tableTo": "sandboxes",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"entityType": "fks"
+		},
+		{
+			"table": "sandbox_keys",
+			"name": "fk_sandbox_keys_sandbox_id_sandboxes_id_fk",
+			"columns": ["sandbox_id"],
+			"tableTo": "sandboxes",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"entityType": "fks"
+		},
+		{
+			"table": "usage",
+			"name": "fk_usage_sandbox_id_sandboxes_id_fk",
+			"columns": ["sandbox_id"],
+			"tableTo": "sandboxes",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"entityType": "fks"
+		},
+		{
+			"table": "sender_alerts",
+			"name": "fk_sender_alerts_source_senders_source_fk",
+			"columns": ["source"],
+			"tableTo": "senders",
+			"columnsTo": ["source"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"entityType": "fks"
+		},
+		{
+			"table": "senders",
+			"name": "fk_senders_sandbox_id_sandboxes_id_fk",
+			"columns": ["sandbox_id"],
+			"tableTo": "sandboxes",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"entityType": "fks"
+		},
+		{
+			"table": "app_sources",
+			"name": "app_sources_pk",
+			"columns": ["source", "app_id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"table": "attempts",
+			"name": "attempts_pk",
+			"columns": ["event_id", "app_id", "number"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"table": "deliveries",
+			"name": "deliveries_pk",
+			"columns": ["event_id", "app_id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"table": "outage_events",
+			"name": "outage_events_pk",
+			"columns": ["outage_id", "event_id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"table": "replay_events",
+			"name": "replay_events_pk",
+			"columns": ["replay_id", "app_id", "event_id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"table": "usage",
+			"name": "usage_pk",
+			"columns": ["sandbox_id", "day"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"table": "apps",
+			"name": "apps_pk",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"table": "events",
+			"name": "events_pk",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"table": "alerts",
+			"name": "alerts_pk",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"table": "outages",
+			"name": "outages_pk",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"table": "replays",
+			"name": "replays_pk",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"table": "sandbox_keys",
+			"name": "sandbox_keys_pk",
+			"columns": ["hash"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"table": "sandboxes",
+			"name": "sandboxes_pk",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"table": "sender_alerts",
+			"name": "sender_alerts_pk",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"table": "senders",
+			"name": "senders_pk",
+			"columns": ["source"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		}
+	],
+	"renames": []
+}
