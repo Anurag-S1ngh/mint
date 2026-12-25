@@ -81,7 +81,9 @@ export class Requests {
 
 	private async held(sandboxId: string) {
 		const row = await this.db
-			.prepare("SELECT source FROM senders WHERE sandbox_id = ?")
+			.prepare(
+				"SELECT source FROM senders WHERE sandbox_id = ? AND kind = 'stripe'",
+			)
 			.bind(sandboxId)
 			.first<{ source: string }>();
 		if (!row) return null;

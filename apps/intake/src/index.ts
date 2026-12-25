@@ -1,5 +1,6 @@
 import { MAX_HELD_BYTES, MAX_HELD_EVENTS } from "@mint/senders/held";
 import { DEMO_LIMITS, day } from "@mint/senders/limits";
+import { sampleEvent } from "@mint/senders/samples";
 import { checkStripeEvent } from "@mint/senders/stripe";
 import { exactText } from "./body";
 import { readDeliveries, readSaved, setTestApp } from "./checks";
@@ -75,8 +76,10 @@ export default {
 	async fetch(request, env, ctx) {
 		const [, area, key, name, run] = new URL(request.url).pathname.split("/");
 		if (area === "setup") return setUp(request, env, key, name);
-		if (request.method === "POST" && area === "in" && name === "stripe") {
-			return saveStripeEvent(request, env, ctx, key ?? "");
+		if (request.method === "POST" && area === "in") {
+			if (name === "stripe" || name === "test") {
+				return saveEvent(request, env, ctx, key ?? "", name);
+			}
 		}
 		if (key !== env.INTAKE_KEY) return notFound();
 		if (request.method === "GET" && area === "check") {
@@ -90,13 +93,14 @@ export default {
 	},
 } satisfies ExportedHandler<IntakeEnv>;
 
-async function saveStripeEvent(
+async function saveEvent(
 	request: Request,
 	env: IntakeEnv,
 	ctx: ExecutionContext,
 	key: string,
+	kind: Sender["kind"],
 ) {
-	const body = await request.arrayBuffer();
+	let body = await request.arrayBuffer();
 	if (body.byteLength > MAX_BODY_BYTES) {
 		return Response.json(
 			{ error: "Event is larger than 1 MB. Not saved." },
@@ -109,18 +113,25 @@ async function saveStripeEvent(
 	const headers = JSON.stringify(Object.fromEntries(request.headers));
 	try {
 		const known = await cachedSender(env, key);
-		if (!known) return notFound();
+		if (known?.kind !== kind) return notFound();
 		if (known.full) return refuse(known.full, 503);
 
+		if (kind === "test" && body.byteLength === 0) {
+			const sample = JSON.stringify(sampleEvent(receivedAt));
+			body = new TextEncoder().encode(sample).buffer;
+		}
 		const text = exactText(body);
+		const test = kind === "test" ? checkTestEvent(text) : null;
+		if (test?.error) return refuse(test.error, 400);
 		const check = async (sender: Sender) => ({
-			...(await checkStripeEvent({
-				header: request.headers.get("stripe-signature"),
-				body,
-				text,
-				secret: sender.secret,
-				receivedAt,
-			})),
+			...(test ??
+				(await checkStripeEvent({
+					header: request.headers.get("stripe-signature"),
+					body,
+					text,
+					secret: sender.secret,
+					receivedAt,
+				}))),
 			sender,
 		});
 		let checked = await check(known);
@@ -202,6 +213,22 @@ async function saveStripeEvent(
 	}
 }
 
+/** Any JSON object will do. Without an ID of its own, each one is a new event. */
+function checkTestEvent(text: string | null) {
+	try {
+		const event = JSON.parse(text ?? "");
+		if (event && typeof event === "object" && !Array.isArray(event)) {
+			const eventId = typeof event.id === "string" ? event.id : null;
+			return { eventId, heldReason: null, error: null };
+		}
+	} catch {}
+	return {
+		eventId: null,
+		heldReason: null,
+		error: "Send a JSON object, or no body to get a made-up order. Not saved.",
+	};
+}
+
 /** Asked only after a refusal, so a normal event costs no extra read. */
 async function whyNoRoom(
 	env: IntakeEnv,
@@ -235,7 +262,7 @@ async function whyNoRoom(
 }
 
 /** Any answer but 200 makes a real sender try again later. */
-function refuse(error: string, status: 429 | 503) {
+function refuse(error: string, status: 400 | 429 | 503) {
 	return Response.json({ error }, { status });
 }
 

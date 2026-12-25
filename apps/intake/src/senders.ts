@@ -11,6 +11,8 @@ const MOST_KEPT = 200;
 export type Sender = SigningSecret & {
 	/** Matches `events.source`. */
 	source: string;
+	/** What it sends. A `test` sender needs no signature. */
+	kind: "stripe" | "test";
 	/** Has daily limits. */
 	demo: boolean;
 	/** Why Mint can't take demo events right now. */
@@ -40,7 +42,13 @@ export async function latestSender(env: IntakeEnv, key: string) {
 		loadSecret(env.DB, row.source, env.STRIPE_WEBHOOK_SECRET),
 		demo ? cachedWhyFull(env.DB) : null,
 	]);
-	const sender: Sender = { ...secret, source: row.source, demo, full };
+	const sender: Sender = {
+		...secret,
+		source: row.source,
+		kind: row.kind,
+		demo,
+		full,
+	};
 	if (cache.size >= MOST_KEPT) {
 		const oldest = cache.keys().next().value;
 		if (oldest !== undefined) cache.delete(oldest);
@@ -50,14 +58,18 @@ export async function latestSender(env: IntakeEnv, key: string) {
 }
 
 function findSender(env: IntakeEnv, key: string) {
-	const found = "SELECT source, sandbox_id FROM senders WHERE";
+	const found = "SELECT source, sandbox_id, kind FROM senders WHERE";
 	const statement =
 		key === env.INTAKE_KEY
 			? env.DB.prepare(`${found} source = 'stripe' AND sandbox_id = ?`).bind(
 					OWNER,
 				)
 			: env.DB.prepare(`${found} address_key = ?`).bind(key);
-	return statement.first<{ source: string; sandbox_id: string }>();
+	return statement.first<{
+		source: string;
+		sandbox_id: string;
+		kind: Sender["kind"];
+	}>();
 }
 
 /** For tests: every Worker starts without any. */

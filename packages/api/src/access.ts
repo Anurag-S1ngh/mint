@@ -46,7 +46,7 @@ export async function createDemo(
 	if (full) throw new ORPCError("SERVICE_UNAVAILABLE", { message: full });
 
 	const id = crypto.randomUUID();
-	const source = `stripe_${id}`;
+	const sources = { stripe: `stripe_${id}`, test: `test_${id}` };
 	const key = newKey();
 	// The day is in it, so the same network can't be followed from day to day.
 	const networkHash = network ? await hash(`${day(now)} ${network}`) : null;
@@ -71,10 +71,17 @@ export async function createDemo(
 			.bind(id, await hash(key), now),
 		db
 			.prepare(
-				`INSERT INTO senders (source, sandbox_id, address_key, secret)
-				SELECT ?2, id, ?3, ?4 FROM sandboxes WHERE id = ?1`,
+				`INSERT INTO senders (source, sandbox_id, kind, address_key, secret)
+				SELECT value ->> 0, sandboxes.id, value ->> 1, value ->> 2, value ->> 3
+				FROM sandboxes, json_each(?2) WHERE sandboxes.id = ?1`,
 			)
-			.bind(id, source, newKey(), newSecret()),
+			.bind(
+				id,
+				JSON.stringify([
+					[sources.stripe, "stripe", newKey(), newSecret()],
+					[sources.test, "test", newKey(), null],
+				]),
+			),
 		...["Orders", "Stock"].flatMap((name) => {
 			const appId = crypto.randomUUID();
 			return [
@@ -96,9 +103,10 @@ export async function createDemo(
 				db
 					.prepare(
 						`INSERT INTO app_sources (source, app_id, chosen_at)
-						SELECT ?2, ?3, 0 FROM sandboxes WHERE id = ?1`,
+						SELECT value, ?3, 0 FROM sandboxes, json_each(?2)
+						WHERE sandboxes.id = ?1`,
 					)
-					.bind(id, source, appId),
+					.bind(id, JSON.stringify(Object.values(sources)), appId),
 			];
 		}),
 	]);

@@ -20,6 +20,13 @@ export const senders = sqliteTable(
 		source: text().primaryKey(),
 		/** Empty belongs to nobody, so forgetting it can't show it to someone. */
 		sandboxId: text("sandbox_id").references(() => sandboxes.id),
+		/**
+		 * `test` takes events without a signature, for trying Mint with curl. They
+		 * are kept apart, so they can't pass for real ones, and only go to test apps.
+		 */
+		kind: text({ enum: ["stripe", "test"] })
+			.notNull()
+			.default("stripe"),
 		/** The private part of its address. The owner's is in the environment. */
 		addressKey: text("address_key"),
 		/** Empty until it is changed: then we use the one we were deployed with. */

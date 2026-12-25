@@ -40,7 +40,7 @@ const SENT_TODAY = `
 
 /** Every chosen event with every chosen app, and how that delivery is doing. */
 const CHOSEN = `
-	mine AS (SELECT source FROM senders WHERE sandbox_id = ?7),
+	mine AS (SELECT source, kind FROM senders WHERE sandbox_id = ?7),
 	chosen AS (
 		SELECT e.id AS event_id, a.id AS app_id, e.received_at,
 			e.verified_at IS NULL AS held,
@@ -51,6 +51,9 @@ const CHOSEN = `
 		FROM events e
 		JOIN apps a ON a.sandbox_id = ?7
 			AND a.id IN (SELECT value FROM json_each(?1))
+			-- Anyone can make up a test event, so only test apps get them.
+			AND (a.test_mode IS NOT NULL
+				OR e.source NOT IN (SELECT source FROM mine WHERE kind = 'test'))
 		LEFT JOIN deliveries d ON d.event_id = e.id AND d.app_id = a.id
 		WHERE e.duplicate_of IS NULL
 			AND e.source IN (SELECT source FROM mine) AND e.id IN (

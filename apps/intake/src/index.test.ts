@@ -18,7 +18,11 @@ describe("saving", () => {
 		const brokenDb = {
 			prepare: () => ({
 				bind: () => ({
-					first: async () => ({ source: "stripe", sandbox_id: "owner" }),
+					first: async () => ({
+						source: "stripe",
+						sandbox_id: "owner",
+						kind: "stripe",
+					}),
 				}),
 			}),
 			batch() {
