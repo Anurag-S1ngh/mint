@@ -580,6 +580,40 @@ Normal delivery didn't get slower: middle 45 ms (39 to 43 before), slowest 114 m
 A normal event should write as many rows as before, because its new columns and index stay empty.
 Holding one writes about 4: 1 measured for the count, and 3 worked out for the event and its indexes.
 
+## Replay
+
+Built and tested locally on 25 December 2026. Not deployed yet.
+
+Riya can send events again: ones she picks, everything an outage held up, or everything that arrived in a
+time range. She picks the apps, including one that never got the event. `scripts/replay.ts` does it until
+there is a dashboard.
+
+- **Preview first.** It says how many were never delivered, how many were, and what is left out. Nothing
+  starts if the number changed since then. Asking twice with the same ID starts one replay.
+- **Delivered events** are left out of an outage or time range unless she includes them. Events she picks
+  are always sent. Held events and events already on their way are never sent.
+- **History stays.** The event ID, body, old tries and first delivery time don't change. New tries are
+  added and marked with the replay. The signature is fresh.
+- **Gradual.** At most 5 a second per app, through the app's one sender. New events go first. A delivery
+  isn't touched until its turn, so stopping a replay leaves the rest as it was.
+- **App down.** It pauses as usual, and the replay waits. A replayed event gets a new 24 hours of retries.
+- **Limit:** 1,000 sends per replay. One event to two apps counts as two.
+
+| Local check on real Workers              | Result                              |
+| ---------------------------------------- | ----------------------------------- |
+| 100 delivered events sent again          | 100, each exactly once, in 20 s     |
+| 20 new events during the replay          | Slowest 19 ms                       |
+| A second replay, stopped after 3 seconds | 15 sent, 85 left as they were       |
+| Database writes per replayed event       | About 12, so 1,000 use 12% of a day |
+
+Known limits:
+
+- An app that doesn't check event IDs handles a replayed event twice. One that does will ignore it. We
+  can't change either, so the preview warns.
+- Stopping can't take back an event that was already sent, or stop the retries of one that failed.
+- A preview reads every saved event, about 4 rows each. An index on arrival time would fix that but cost
+  one more write per new event, so it can wait.
+
 **Before publishing `/ai/sessions`:** the test intake key appears in the raw session logs, so
 replace `INTAKE_KEY` and `STRIPE_WEBHOOK_SECRET` first.
 
