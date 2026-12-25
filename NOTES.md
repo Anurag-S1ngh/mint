@@ -642,6 +642,56 @@ at most 45 ms (their limit is 30 s), and a preview or start at most 3 ms.
 The sender reads an app's address once per run of up to 40 sends. A changed address therefore only counts
 from the next run. The failing-app check sends 40 new events to get there partway through a replay.
 
+## Private sandboxes
+
+Built and tested locally on 25 December 2026, not deployed. Login is not built.
+
+- "Try the demo" makes a sandbox without an account: its own Stripe address and signing secret, two test
+  apps, events, outages, replays and alerts. Only opening the page creates nothing.
+- **Separation:** each sandbox has its own sender ID in `events.source`, so duplicates, secrets and held
+  events never mix. Every read and change names the sandbox in its SQL. A row without a sandbox is
+  visible to nobody, not to everybody.
+- **The key** is a random cookie that scripts can't read. We store only its hash.
+- **Private link:** `/open#<key>`. Browsers don't send what is after `#`, so it can't end up in a log. It
+  is a different key from the cookie. A new link turns off the old one; devices that opened it stay in. A
+  browser that already has another sandbox is asked first.
+- **The switch:** the test app reads its setting from the database on every request. Changing a paused
+  app to succeed or slow also tests it at once. An event already on its way may still get the old answer.
+- The site and its API are one Worker. On two addresses Safari would block the cookie.
+- A demo's alerts stay in its sandbox, or go to the visitor's own Slack or Discord. Never to the owner's.
+- What existed before is the `owner` sandbox. It keeps its address, secret and channel, and has no limits.
+
+| Limit                         | Value                                                          |
+| ----------------------------- | -------------------------------------------------------------- |
+| Events per demo, per day      | 500 or 10 MB, held ones and duplicates included                |
+| Replayed sends per demo, day  | 500 (one event to two apps is two)                             |
+| All demos, per day            | an estimated 80,000 of the free 100,000 database rows          |
+| All demos, storage            | an estimated 300 MB of the free 500 MB                         |
+| New demos, per day            | 200, and 20 from one network                                   |
+| Unused demo                   | closed after 30 days, then deleted at up to 50 events an hour  |
+| Test app left failing or slow | back to succeed after 2 hours: each forgotten one costs writes |
+
+Past a limit we save nothing, answer 429 or 503 with the reason, and never say an event was accepted.
+
+**Tests:** 164 pass. In the main one, a second sandbox tries every API action with the first one's IDs,
+and the first one's rows must not change. A new API action without such an attempt fails the test. Of 32
+deliberate bugs, 31 are now caught. The last one, a replay ID of someone else, is stopped by a second check.
+At first the test missed sending my own event to someone else's app; the code blocked it already.
+
+**Measured locally** with 3,000 sandboxes and 6,000 apps: 11 rows written to save an event and 10 to
+deliver it to two apps; 20 to start a demo; 14 per replayed send. The one-minute check used to read every
+app, which would have used up the free daily reads. It now reads about 20 rows when nothing is wrong.
+
+**An outdated check:** `check-replay-outage.ts` failed with "it failed partway through the replay". The
+tries in the database showed why: the first 5 replayed events already got a 500. The sender used to keep
+an app's address for up to 40 sends, so "fail" came late and those 5 got through. Now it counts at once.
+The check waits until some have arrived, then breaks the app, and also needs replayed events to have
+failed: 10 arrived, 5 failed, 5 queued, then all 20 exactly once more.
+
+**Known limits:** clearing cookies without a private link loses the sandbox. Whoever has the link can
+change everything in it. The shared limits are remembered for up to a minute, so they can be passed
+slightly.
+
 **Before publishing `/ai/sessions`:** the test intake key appears in the raw session logs, so
 replace `INTAKE_KEY` and `STRIPE_WEBHOOK_SECRET` first.
 
