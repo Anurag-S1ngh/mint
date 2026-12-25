@@ -63,6 +63,7 @@ function List({ outages, now }: { outages: Outage[]; now: number }) {
 					</Link>
 					<p className="text-sm text-neutral-600">
 						From {time(outage.started_at)}
+						{outage.sped_up === 1 && " · Test with time sped up"}
 					</p>
 					<p className="text-sm">
 						{[

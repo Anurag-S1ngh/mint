@@ -9,6 +9,7 @@
 	},
 	"dependencies": {
 		"@mint/api": "workspace:*",
+		"@mint/senders": "workspace:*",
 		"@orpc/client": "catalog:",
 		"@orpc/tanstack-query": "^1.17.3",
 		"@tailwindcss/vite": "^4.3.5",

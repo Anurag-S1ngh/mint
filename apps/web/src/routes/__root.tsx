@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-router";
 
 import { Problem } from "@/components/basics";
+import { SpeedBanner } from "@/components/speed";
 import { TryIt } from "@/components/try-it";
 import { isSignedOut } from "@/lib/orpc";
 import { useOverview } from "@/lib/overview";
@@ -74,6 +75,7 @@ function Sandbox() {
 				</nav>
 			</header>
 			<main>
+				<SpeedBanner />
 				{overview.error && (
 					<div className="mb-6">
 						<Problem error={overview.error} />

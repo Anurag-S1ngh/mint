@@ -13,6 +13,7 @@ export function count(number: number, one: string, many = `${one}s`) {
 export function duration(ms: number) {
 	if (ms < MINUTE) return count(Math.max(1, Math.round(ms / SECOND)), "second");
 	if (ms < HOUR) return count(Math.floor(ms / MINUTE), "minute");
+	if (ms === DAY) return "24 hours";
 	if (ms >= 2 * DAY) return count(Math.floor(ms / DAY), "day");
 	const hours = count(Math.floor(ms / HOUR), "hour");
 	const minutes = Math.floor((ms % HOUR) / MINUTE);

@@ -39,6 +39,12 @@ function Report() {
 	const others = outage.rows.length - paid;
 	return (
 		<Page name={`Outage of ${outage.app}`} title={headline(outage)}>
+			{outage.sped_up === 1 && (
+				<p className="rounded border border-neutral-900 p-3">
+					This was a test with time sped up. The waits were much shorter than
+					normal.
+				</p>
+			)}
 			<div className="space-y-1">
 				<p>
 					{progress(outage)}

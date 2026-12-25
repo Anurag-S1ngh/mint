@@ -3,7 +3,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { Button, Copy, Page, Problem, Section } from "@/components/basics";
 import { FirstSteps } from "@/components/first-steps";
-import { count } from "@/lib/format";
+import { SpeedSwitch } from "@/components/speed";
+import { count, duration } from "@/lib/format";
 import { client, orpc, queryClient } from "@/lib/orpc";
 import { type App, type Overview, useOverview } from "@/lib/overview";
 
@@ -28,8 +29,8 @@ function TestBench() {
 					))}
 				<p className="text-sm">
 					Too slow counts as a failure: the app takes 12 seconds to answer, and
-					we only wait 10. We can't know whether it got the event, so we send it
-					again.
+					we only wait {duration(data.waits.replyWithin)}. We can't know whether
+					it got the event, so we send it again.
 				</p>
 				<p className="text-sm">
 					A change counts from the very next event. After 2 hours an app goes
@@ -37,6 +38,7 @@ function TestBench() {
 				</p>
 			</Section>
 			<Send today={data.today} />
+			<SpeedSwitch overview={data} />
 			{data.testAddress && <Curl address={data.testAddress} />}
 		</Page>
 	);

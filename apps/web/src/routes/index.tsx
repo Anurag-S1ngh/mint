@@ -41,7 +41,9 @@ function Now() {
 					{data.apps.map((app) => (
 						<li key={app.id} className="py-2">
 							<p className="font-medium">{app.name}</p>
-							<p className="text-sm">{appState(app, now)}</p>
+							<p className="text-sm">
+								{appState(app, data.waits.probeEvery, now)}
+							</p>
 						</li>
 					))}
 				</ul>
@@ -82,13 +84,13 @@ function headline({ apps, stripe }: Overview, now: number) {
 const failingSince = (app: App, now: number) =>
 	app.outage?.started_at ?? app.failing_since ?? now;
 
-function appState(app: App, now: number) {
+function appState(app: App, probeEvery: number, now: number) {
 	if (app.paused_at && app.waiting === 0) {
 		return "Down. We try it again with the next event.";
 	}
 	if (app.paused_at) {
 		const next = (app.next_probe_at ?? now) - now;
-		return `Down. We try it once a minute, ${next > 0 ? `next in ${duration(next)}` : "right now"}.`;
+		return `Down. We try it every ${duration(probeEvery)}, ${next > 0 ? `next in ${duration(next)}` : "right now"}.`;
 	}
 	if (app.failing_since) return "The last tries failed. We keep trying.";
 	if (app.waiting > 0)
@@ -119,7 +121,7 @@ function Trouble(props: { app: App; overview: Overview; now: number }) {
 			)}
 			{app.needs_you > 0 && (
 				<p>
-					We tried {count(app.needs_you, "event")} for 24 hours and stopped.{" "}
+					We stopped retrying {count(app.needs_you, "event")}.{" "}
 					{app.needs_you === 1 ? "It is" : "They are"} saved. Fix the app, then
 					send {app.needs_you === 1 ? "it" : "them"} again.
 				</p>
@@ -183,7 +185,7 @@ function LastOutage() {
 		<Section title="Last outage">
 			<p>
 				{last.kind === "app_down"
-					? `${last.app} was down for ${duration(last.recovered_at - last.started_at)} and came back at ${time(last.recovered_at)}. `
+					? `${last.app} was down for ${duration(last.recovered_at - last.started_at)}${last.sped_up ? " with time sped up" : ""} and came back at ${time(last.recovered_at)}. `
 					: `Some events kept failing at ${last.app}. `}
 				{last.delivered} of {count(last.events, "event")} delivered.
 			</p>
