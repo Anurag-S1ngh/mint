@@ -47,11 +47,11 @@ describe("one outage", () => {
 		expect(world.posts).toEqual([
 			{
 				at: 10,
-				text: "orders has been failing for 10 minutes. 20 events are saved and waiting. Last reply: 500. We keep trying, so you don't need to resend anything.",
+				text: "orders has been failing for 10 minutes. 20 events are saved and waiting. Its last answer was error 500. We keep trying, so you don't need to resend anything.",
 			},
 			{
 				at: 60,
-				text: "orders is still down after 1 h. 20 events are saved and waiting. Last reply: 500. We keep trying, but retries start to stop in 23 h.",
+				text: "orders is still down after 1 h. 20 events are saved and waiting. Its last answer was error 500. We keep trying, but retries start to stop in 23 h.",
 			},
 			{
 				at: 73,
@@ -232,7 +232,7 @@ describe("events that keep failing while others get through", () => {
 		const world = await withBadEvents();
 		await world.live(60);
 		expect(texts(world)).toEqual([
-			"3 events for orders keep failing, but others have got through. Last reply: 500. They are saved, and we keep trying for 24 hours after an event arrives.",
+			"3 events for orders keep failing, but others have got through. Its last answer was error 500. They are saved, and we keep trying for 24 hours after an event arrives.",
 		]);
 		expect(world.posts[0]?.at).toBeLessThanOrEqual(12);
 		expect(outages(world)).toMatchObject([{ kind: "stuck_events", events: 3 }]);

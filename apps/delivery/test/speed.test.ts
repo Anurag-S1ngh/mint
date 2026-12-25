@@ -24,11 +24,11 @@ test("a day of retries and alerts takes a minute, and says so", async () => {
 	expect(posts(world)).toEqual([
 		{
 			second: 10,
-			text: "[Sped-up test] orders has been failing for 10 seconds. 20 events are saved and waiting. Last reply: 500. We keep trying, so you don't need to resend anything.",
+			text: "[Sped-up test] orders has been failing for 10 seconds. 20 events are saved and waiting. Its last answer was error 500. We keep trying, so you don't need to resend anything.",
 		},
 		{
 			second: 30,
-			text: "[Sped-up test] orders is still down after 30 seconds. 20 events are saved and waiting. Last reply: 500. We keep trying, but retries start to stop in 30 seconds.",
+			text: "[Sped-up test] orders is still down after 30 seconds. 20 events are saved and waiting. Its last answer was error 500. We keep trying, but retries start to stop in 30 seconds.",
 		},
 		{
 			second: expect.any(Number),
