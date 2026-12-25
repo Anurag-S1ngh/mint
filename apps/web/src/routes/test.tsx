@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { Button, Copy, Page, Problem, Section } from "@/components/basics";
+import { FirstSteps } from "@/components/first-steps";
 import { count } from "@/lib/format";
 import { client, orpc, queryClient } from "@/lib/orpc";
 import { type App, type Overview, useOverview } from "@/lib/overview";
@@ -18,12 +19,18 @@ function TestBench() {
 			name="Test bench"
 			title="Break an app, send events, watch them arrive"
 		>
+			<FirstSteps />
 			<Section title="Your test apps">
 				{data.apps
 					.filter((app) => app.test_mode)
 					.map((app) => (
 						<TestApp key={app.id} app={app} />
 					))}
+				<p className="text-sm">
+					Too slow counts as a failure: the app takes 12 seconds to answer, and
+					we only wait 10. We can't know whether it got the event, so we send it
+					again.
+				</p>
 				<p className="text-sm">
 					A change counts from the very next event. After 2 hours an app goes
 					back to succeed.
@@ -38,7 +45,7 @@ function TestBench() {
 const MODES = [
 	["ok", "Succeed"],
 	["fail", "Fail"],
-	["slow", "Slow"],
+	["slow", "Too slow"],
 ] as const;
 
 function TestApp({ app }: { app: App }) {
@@ -50,12 +57,9 @@ function TestApp({ app }: { app: App }) {
 		<fieldset className="rounded border border-neutral-300 p-3">
 			<legend className="px-1 font-medium">{app.name}</legend>
 			<p className="text-sm" aria-live="polite">
-				{app.paused_at
-					? "Paused: we try it once a minute"
-					: app.failing_since
-						? "Failing"
-						: "Working"}
-				. {app.waiting} waiting
+				{app.paused_at ? "Down" : app.failing_since ? "Failing" : "Working"}.{" "}
+				{app.waiting} waiting
+				{app.failing_since && app.waiting > 0 && ", sent as soon as it works"}
 				{app.needs_you > 0 && `, ${app.needs_you} need you`}.
 			</p>
 			<div className="mt-1 flex flex-wrap gap-x-5">
@@ -71,12 +75,6 @@ function TestApp({ app }: { app: App }) {
 					</label>
 				))}
 			</div>
-			{mode === "slow" && (
-				<p className="text-sm">
-					It takes 12 seconds to answer. We wait 10, so this counts as a
-					failure.
-				</p>
-			)}
 			<Problem error={setMode.error} />
 		</fieldset>
 	);

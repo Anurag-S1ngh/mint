@@ -3,10 +3,11 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { Button, Page, Problem, Section } from "@/components/basics";
 import { EventLine } from "@/components/event-line";
+import { FirstSteps } from "@/components/first-steps";
 import { count, duration, time, useNow } from "@/lib/format";
 import { orpc, queryClient } from "@/lib/orpc";
 import { type App, type Overview, useOverview } from "@/lib/overview";
-import { statusOf } from "@/lib/status";
+import { statusOf, whyFailing } from "@/lib/status";
 
 export const Route = createFileRoute("/")({ component: Now });
 
@@ -19,6 +20,7 @@ function Now() {
 	);
 	return (
 		<Page name="Now" title={headline(data, now)}>
+			<FirstSteps />
 			{troubled.map((app) => (
 				<Trouble key={app.id} app={app} overview={data} now={now} />
 			))}
@@ -44,7 +46,7 @@ function Now() {
 					))}
 				</ul>
 			</Section>
-			<LastOutage now={now} />
+			<LastOutage />
 			<Latest />
 		</Page>
 	);
@@ -57,7 +59,10 @@ function headline({ apps, stripe }: Overview, now: number) {
 	const sum = (of: App[], what: "waiting" | "needs_you") =>
 		of.reduce((total, app) => total + app[what], 0);
 	const waiting = sum(failing, "waiting");
-	const saved = `${count(waiting, "event")} ${waiting === 1 ? "is" : "are"} saved and waiting.`;
+	const saved =
+		waiting > 0
+			? `${count(waiting, "event")} ${waiting === 1 ? "is" : "are"} saved and waiting.`
+			: "Nothing is waiting for it.";
 	if (first && failing.length === 1) {
 		return `${first.name} has been failing for ${duration(now - failingSince(first, now))}. ${saved}`;
 	}
@@ -78,9 +83,12 @@ const failingSince = (app: App, now: number) =>
 	app.outage?.started_at ?? app.failing_since ?? now;
 
 function appState(app: App, now: number) {
+	if (app.paused_at && app.waiting === 0) {
+		return "Down. We try it again with the next event.";
+	}
 	if (app.paused_at) {
 		const next = (app.next_probe_at ?? now) - now;
-		return `Not working. We try it once a minute, ${next > 0 ? `next in ${duration(next)}` : "right now"}.`;
+		return `Down. We try it once a minute, ${next > 0 ? `next in ${duration(next)}` : "right now"}.`;
 	}
 	if (app.failing_since) return "The last tries failed. We keep trying.";
 	if (app.waiting > 0)
@@ -100,9 +108,11 @@ function Trouble(props: { app: App; overview: Overview; now: number }) {
 		<Section title={app.name}>
 			{app.failing_since && (
 				<>
+					<p>{whyFailing(app.name, app.last_failure)}</p>
 					<p>
-						Nothing is lost. We keep trying, and send everything as soon as it
-						works again.
+						{app.waiting > 0
+							? "Nothing is lost. The waiting events send by themselves as soon as it works again, so you don't need to do anything here."
+							: "We find out whether it works again when the next event goes to it."}
 					</p>
 					<p className="text-sm">{alertState(app, overview, now)}</p>
 				</>
@@ -118,7 +128,7 @@ function Trouble(props: { app: App; overview: Overview; now: number }) {
 				<p>Some events keep failing here while others get through.</p>
 			)}
 			<div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-				{app.failing_since && (
+				{app.failing_since && app.waiting > 0 && (
 					<Button
 						disabled={tryNow.isPending}
 						onClick={() => tryNow.mutate({ app: app.id })}
@@ -162,7 +172,7 @@ function alertState(app: App, { hasAlertChannel }: Overview, now: number) {
 	return `If it still fails at ${time(app.alert_at)}, you get an alert.${place}`;
 }
 
-function LastOutage({ now }: { now: number }) {
+function LastOutage() {
 	const { interval } = useOverview();
 	const { data } = useQuery(
 		orpc.outages.queryOptions({ refetchInterval: interval }),
@@ -173,7 +183,7 @@ function LastOutage({ now }: { now: number }) {
 		<Section title="Last outage">
 			<p>
 				{last.kind === "app_down"
-					? `${last.app} was down for ${duration(last.recovered_at - last.started_at)} and came back ${duration(now - last.recovered_at)} ago. `
+					? `${last.app} was down for ${duration(last.recovered_at - last.started_at)} and came back at ${time(last.recovered_at)}. `
 					: `Some events kept failing at ${last.app}. `}
 				{last.delivered} of {count(last.events, "event")} delivered.
 			</p>

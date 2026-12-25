@@ -40,7 +40,10 @@ function Report() {
 	return (
 		<Page name={`Outage of ${outage.app}`} title={headline(outage)}>
 			<div className="space-y-1">
-				<p>{progress(outage)}</p>
+				<p>
+					{progress(outage)}
+					{outage.waiting > 0 && " The waiting ones send by themselves."}
+				</p>
 				<p className="text-sm text-neutral-600">
 					{whatHappened(outage, now)}, from {time(outage.started_at)}
 					{outage.recovered_at && ` to ${time(outage.recovered_at)}`}.

@@ -121,7 +121,7 @@ function Plan({ plan }: { plan: Preview }) {
 						app.leftOutDelivered > 0 &&
 							`leaves out ${app.leftOutDelivered.toLocaleString()} already delivered`,
 						app.leftOutWaiting > 0 &&
-							`leaves out ${app.leftOutWaiting.toLocaleString()} still on their way`,
+							`${app.leftOutWaiting.toLocaleString()} still waiting, sent without your help`,
 						app.leftOutHeld > 0 &&
 							`leaves out ${app.leftOutHeld.toLocaleString()} held`,
 					].filter(Boolean);

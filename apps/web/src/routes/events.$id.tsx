@@ -7,7 +7,7 @@ import { who } from "@/components/event-line";
 import { SendAgain } from "@/components/send-again";
 import { count, duration, kind, money, size, time, useNow } from "@/lib/format";
 import { type client, orpc } from "@/lib/orpc";
-import { useOverview } from "@/lib/overview";
+import { type App, isDown, useOverview } from "@/lib/overview";
 import { HELD_REASONS } from "@/lib/status";
 
 export const Route = createFileRoute("/events/$id")({
@@ -51,7 +51,10 @@ function EventPage() {
 		nameOf(a.app_id).localeCompare(nameOf(b.app_id)),
 	);
 	return (
-		<Page name={who(event)} title={sentence(event, deliveries, nameOf)}>
+		<Page
+			name={who(event)}
+			title={sentence(event, deliveries, overview?.apps ?? [], nameOf)}
+		>
 			<Facts event={event} />
 			{deliveries.map((delivery) => (
 				<Section key={delivery.app_id} title={nameOf(delivery.app_id)}>
@@ -80,6 +83,7 @@ function EventPage() {
 function sentence(
 	event: Event,
 	deliveries: Delivery[],
+	apps: App[],
 	nameOf: (id: string) => string,
 ) {
 	if (event.duplicate_of) return "This arrived again, so we didn't send it.";
@@ -100,10 +104,18 @@ function sentence(
 			);
 			const last = tries.at(-1);
 			const name = nameOf(delivery.app_id);
+			const app = apps.find((one) => one.id === delivery.app_id);
+			const tried = last
+				? `: ${count(tries.length, "try", "tries")}, last answer ${answer(last)}`
+				: "";
 			parts.push(
-				last
-					? `${name} ${status === "waiting" ? "doesn't have it yet" : "didn't get it, and we stopped trying"}: ${count(tries.length, "try", "tries")}, last answer ${answer(last)}.`
-					: `${name} is next.`,
+				status === "needs_you"
+					? `${name} didn't get it, and we stopped trying${tried}.`
+					: app && isDown(app)
+						? `${name} is down${tried}. This event sends by itself once ${name} works again.`
+						: last
+							? `${name} doesn't have it yet${tried}. We try again by ourselves.`
+							: `It is on its way to ${name}.`,
 			);
 		}
 	}
@@ -166,13 +178,13 @@ function Tries(props: { delivery: Delivery; tries: Try[]; now: number }) {
 					<li key={one.number} className="py-2">
 						<p>
 							{one.finished_at
-								? `${one.http_status && one.http_status < 300 ? "Got it" : "Failed"}: ${answer(one)} after ${((one.finished_at - one.started_at) / 1000).toFixed(1)} s`
+								? `${one.http_status && one.http_status < 300 ? "Got it" : "Failed"}: ${answer(one)} after ${(one.finished_at - one.started_at).toLocaleString()} ms`
 								: now - one.started_at < 60_000
 									? "Waiting for its answer…"
 									: "We stopped before it answered, so we try again"}
 						</p>
 						<p className="text-sm text-neutral-600">
-							{time(one.started_at)}
+							{time(one.started_at, true)}
 							{one.replay_id && " · you sent it again"}
 						</p>
 						{one.reply && (
@@ -184,7 +196,7 @@ function Tries(props: { delivery: Delivery; tries: Try[]; now: number }) {
 			{delivery.status === "waiting" && (
 				<p className="text-sm">
 					{paused
-						? "This app is paused after several failures. It gets this event as soon as it works again."
+						? "Nothing to do: it is sent as soon as this app works again."
 						: wait > 0
 							? `Next try in ${duration(wait)}.`
 							: "About to be sent."}
@@ -192,7 +204,9 @@ function Tries(props: { delivery: Delivery; tries: Try[]; now: number }) {
 			)}
 			{delivery.status === "needs_you" && (
 				<p className="text-sm">
-					We tried for 24 hours and stopped. Fix the app, then send it again.
+					We kept trying for{" "}
+					{duration((delivery.stopped_at ?? now) - delivery.created_at)} and
+					stopped. Fix the app, then send it again.
 				</p>
 			)}
 		</>

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 
 /** Such as "1 event" and "1,200 events". */
 export function count(number: number, one: string, many = `${one}s`) {
@@ -12,17 +13,22 @@ export function count(number: number, one: string, many = `${one}s`) {
 export function duration(ms: number) {
 	if (ms < MINUTE) return count(Math.max(1, Math.round(ms / SECOND)), "second");
 	if (ms < HOUR) return count(Math.floor(ms / MINUTE), "minute");
+	if (ms >= 2 * DAY) return count(Math.floor(ms / DAY), "day");
 	const hours = count(Math.floor(ms / HOUR), "hour");
 	const minutes = Math.floor((ms % HOUR) / MINUTE);
 	return minutes ? `${hours} ${count(minutes, "minute")}` : hours;
 }
 
-/** The time, with the day unless it is today. */
-export function time(at: number) {
+/** The time, with the day unless it is today, and the year if it isn't this one. */
+export function time(at: number, exact = false) {
 	const date = new Date(at);
-	const today = date.toDateString() === new Date().toDateString();
+	const now = new Date();
+	const today = date.toDateString() === now.toDateString();
+	const thisYear = date.getFullYear() === now.getFullYear();
 	return date.toLocaleString(undefined, {
 		...(today ? {} : { day: "numeric", month: "short" }),
+		...(thisYear ? {} : { year: "numeric" }),
+		...(exact ? { fractionalSecondDigits: 3 } : {}),
 		hour: "2-digit",
 		minute: "2-digit",
 		second: "2-digit",

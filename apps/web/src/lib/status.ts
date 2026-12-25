@@ -57,3 +57,27 @@ export function whatHappened(
 		? `${app} was down for ${duration(recovered_at - started_at)}`
 		: `${app} has been down for ${duration(now - started_at)}`;
 }
+
+/** Why an app is failing, for someone who doesn't know the codes. */
+export function whyFailing(app: string, lastFailure: string | null) {
+	if (!lastFailure) return null;
+	const code = Number(lastFailure);
+	if (!code) {
+		return lastFailure.startsWith("No reply")
+			? `${app} is too slow. ${lastFailure}, and that counts as a failure.`
+			: `We can't reach ${app}. ${lastFailure}.`;
+	}
+	const meaning =
+		code >= 500
+			? "Something is broken inside it"
+			: code === 404 || code === 410
+				? "Nothing is at the address we send to"
+				: code === 401 || code === 403
+					? "It doesn't let us in"
+					: code === 429
+						? "It gets more requests than it accepts"
+						: code >= 300 && code < 400
+							? "It sends us to another address, and we don't follow"
+							: "It doesn't accept what we send";
+	return `${app} answers with error ${code}. ${meaning}.`;
+}

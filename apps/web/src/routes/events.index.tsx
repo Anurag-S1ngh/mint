@@ -217,6 +217,14 @@ function List({ filters }: { filters: Filters }) {
 					to={app ? [app] : overview.apps.map((one) => one.id)}
 				/>
 			)}
+			{shown.some((event) =>
+				event.deliveries.some((one) => one.status === "waiting"),
+			) && (
+				<p className="text-sm">
+					Waiting events send by themselves as soon as the app works. You don't
+					need to send them again.
+				</p>
+			)}
 			<ul className="divide-y divide-neutral-200">
 				{shown.map((event) => (
 					<li key={event.id} className="flex items-start gap-1">
