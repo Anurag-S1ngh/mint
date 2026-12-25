@@ -641,10 +641,11 @@ at most 45 ms (their limit is 30 s), and a preview or start at most 3 ms.
 
 The sender reads an app's address once per run of up to 40 sends. A changed address therefore only counts
 from the next run. The failing-app check sends 40 new events to get there partway through a replay.
+(Since the sandboxes, a test app's switch no longer goes through its address, so it counts at once.)
 
 ## Private sandboxes
 
-Built and tested locally on 25 December 2026, not deployed. Login is not built.
+Live since 25 December 2026 at https://mint-web.anuragsingh2313.workers.dev. Login is not built.
 
 - "Try the demo" makes a sandbox without an account: its own Stripe address and signing secret, two test
   apps, events, outages, replays and alerts. Only opening the page creates nothing.
@@ -691,6 +692,44 @@ failed: 10 arrived, 5 failed, 5 queued, then all 20 exactly once more.
 **Known limits:** clearing cookies without a private link loses the sandbox. Whoever has the link can
 change everything in it. The shared limits are remembered for up to a minute, so they can be passed
 slightly.
+
+### Live sandbox tests
+
+Deployed at 03:20 UTC on 25 December 2026: database, intake, delivery, test app and the new `mint-web`.
+
+| Live check                            | Result                                                           |
+| ------------------------------------- | ---------------------------------------------------------------- |
+| Visitor check                         | All 26 parts pass                                                |
+| The switch, for the very next event   | Right 7 of 7 times                                               |
+| 100 events in a demo, one app failing | Saved in 0.7 s, healthy app done in 1.4 s, other caught up 1.3 s |
+| Other sandbox, using the first's IDs  | Refused every time                                               |
+| Intake, 100 events in 10 seconds      | 100 saved unchanged, duplicates counted once                     |
+| 100 events while an app is down       | 100 arrived, 50 s after it came back                             |
+| Replay of 100, and one stopped early  | 100 once more in 21 s; 20 sent and 80 left alone                 |
+| App broken partway through a replay   | 5 arrived, 5 failed, 10 queued; all 20 exactly once more in 60 s |
+| Held events                           | 60 delivered once after the fix, 3 fakes stayed held             |
+
+**Earlier events:** 2,512 events and 2,511 accepted before, the same after, all in the owner's sandbox.
+Nothing is undelivered. Apart from replays, no app accepted the same event twice.
+
+**A demo and the owner's Discord:** a demo app failed for 10 minutes and the demo got a fake event. Its
+three alerts (held, failing, recovered) were written for its own sandbox and not sent: "No alert channel is
+set". The owner's Discord did get one message, at 03:22:29 UTC, from our own intake check: "5 Stripe events
+are held ...". Those 5 fakes are still held in the owner's sandbox.
+
+| Intake CPU, normal events | Before (replay test) | After (this test) |
+| ------------------------- | -------------------- | ----------------- |
+| Events                    | 313                  | 594               |
+| Middle                    | 1 ms                 | 1 ms              |
+| Highest                   | 14 ms                | 16 ms             |
+| Over the free 10 ms       | 4 (1.3%)             | 4 (0.7%)          |
+
+The two tests sent different mixes of events. The 4 slow ones came within the first 85 seconds after the
+deploy, and all 594 were answered. New Workers starting up is the likely cause, not proven.
+
+**Known limit:** `mint-web` went over 10 ms in 6 of 112 requests, up to 17 ms: 4 of 18 "send samples" and 2
+of 4 "start a demo". All were answered. Cloudflare allows an occasional overrun, so watch this when the
+dashboard is added.
 
 **Before publishing `/ai/sessions`:** the test intake key appears in the raw session logs, so
 replace `INTAKE_KEY` and `STRIPE_WEBHOOK_SECRET` first.
