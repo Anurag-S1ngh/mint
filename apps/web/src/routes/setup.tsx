@@ -1,8 +1,10 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 
 import { Button, Copy, Page, Problem, Section } from "@/components/basics";
+import { Form, Input } from "@/components/field";
+import { OwnApps } from "@/components/own-apps";
 import { count, duration, size, time, useNow } from "@/lib/format";
 import { type client, orpc, queryClient } from "@/lib/orpc";
 import { type App, type Overview, useOverview } from "@/lib/overview";
@@ -28,6 +30,7 @@ function Setup() {
 			<Secret stripe={overview.stripe} />
 			<Held />
 			{setup && <Alerts channel={setup.channel} />}
+			{setup && <OwnApps setup={setup} />}
 			{setup && <Senders apps={overview.apps} chosen={setup.chosen} />}
 			<PrivateLink />
 		</Page>
@@ -77,16 +80,19 @@ function Secret({ stripe }: { stripe: Overview["stripe"] }) {
 			) : (
 				<p className="text-sm">Yours is saved. We don't show it again.</p>
 			)}
-			<Field
-				label="New signing secret"
-				value={secret}
-				onChange={setSecret}
-				pattern="\s*whsec_\S+\s*"
-				hint="It starts with whsec_"
+			<Form
 				button={save.isPending ? "Saving…" : "Save the secret"}
 				disabled={save.isPending}
 				onSubmit={() => save.mutate({ secret: secret.trim() })}
-			/>
+			>
+				<Input
+					label="New signing secret"
+					value={secret}
+					onChange={setSecret}
+					pattern="\s*whsec_\S+\s*"
+					hint="It starts with whsec_"
+				/>
+			</Form>
 			<p aria-live="polite">
 				{save.data &&
 					"Saved. We check held events again now and deliver the good ones."}
@@ -240,17 +246,20 @@ function Alerts({ channel }: { channel: string | null }) {
 				You get one when an app has been failing for {duration(alertAfter)}, a
 				reminder after {duration(remindAfter)}, and one when it works again.
 			</p>
-			<Field
-				label={channel ? "Another webhook address" : "Webhook address"}
-				value={url}
-				onChange={setUrl}
-				type="url"
-				pattern="\s*https://(hooks\.slack\.com/services|discord(app)?\.com/api/webhooks)/\S+\s*"
-				hint="From Slack or Discord. We post a test message there before saving it."
+			<Form
 				button={save.isPending ? "Trying it…" : "Send a test and save"}
 				disabled={save.isPending}
 				onSubmit={() => save.mutate({ url: url.trim() })}
-			/>
+			>
+				<Input
+					label={channel ? "Another webhook address" : "Webhook address"}
+					value={url}
+					onChange={setUrl}
+					type="url"
+					pattern="\s*https://(hooks\.slack\.com/services|discord(app)?\.com/api/webhooks)/\S+\s*"
+					hint="From Slack or Discord. We post a test message there before saving it."
+				/>
+			</Form>
 			{channel && (
 				<Button
 					disabled={save.isPending}
@@ -367,47 +376,6 @@ function PrivateLink() {
 			</div>
 			<Problem error={make.error} />
 		</Section>
-	);
-}
-
-/** One line to fill in, with its button. The browser checks the pattern. */
-function Field(props: {
-	label: string;
-	hint: string;
-	value: string;
-	onChange: (value: string) => void;
-	type?: "url";
-	pattern: string;
-	button: string;
-	disabled: boolean;
-	onSubmit: () => void;
-}) {
-	const submit = (event: FormEvent) => {
-		event.preventDefault();
-		props.onSubmit();
-	};
-	return (
-		<form onSubmit={submit} className="space-y-2">
-			<label className="block">
-				<span className="font-medium">{props.label}</span>
-				<span className="block text-sm">{props.hint}</span>
-				<input
-					required
-					type={props.type ?? "text"}
-					value={props.value}
-					onChange={(event) => props.onChange(event.target.value)}
-					pattern={props.pattern}
-					title={props.hint}
-					autoComplete="off"
-					autoCapitalize="off"
-					spellCheck={false}
-					className="mt-1 min-h-11 w-full rounded border border-neutral-400 px-3 font-mono text-base"
-				/>
-			</label>
-			<Button type="submit" disabled={props.disabled}>
-				{props.button}
-			</Button>
-		</form>
 	);
 }
 

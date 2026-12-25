@@ -6,6 +6,12 @@ type Failed = { error: string };
 export type Delivery = {
 	wake(appIds: string[]): Promise<void>;
 	tryChannel(url: string): Promise<{ error: string | null }>;
+	sendCode(app: {
+		id: string;
+		url: string;
+		secret: string;
+		code: string;
+	}): Promise<{ status: number | null; error: string | null }>;
 	setSecret(sandboxId: string, secret: string): Promise<void>;
 	listHeld(sandboxId: string): Promise<HeldEvent[]>;
 	clearHeld(sandboxId: string, ids: string[]): Promise<number>;
@@ -37,6 +43,7 @@ export type Context = {
 	/** Public addresses, without a slash at the end. */
 	intakeUrl: string;
 	testAppUrl: string;
+	webUrl: string;
 	/** The cookie of this browser, and how to change it. */
 	key: string | null;
 	setKey: (key: string) => void;

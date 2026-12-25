@@ -9,6 +9,10 @@ export const DEMO_LIMITS = {
 	bytes: 10_000_000,
 };
 
+/** Apps of their own that one demo can add, and codes it can send a day. */
+export const OWN_APPS = 2;
+export const CODES_PER_DAY = 10;
+
 /** One replay. One event to two apps counts as two. */
 export const MAX_SENDS_PER_REPLAY = 1000;
 
@@ -17,9 +21,10 @@ const BYTES_PER_EVENT = 2000;
 
 /** Kept free for the owner, failures and cleaning up: 20,000 of 100,000 a day. */
 const DEMO_ROWS_PER_DAY = 80_000;
-/** Database rows, with two healthy apps. */
-const ROWS_PER_EVENT = 21;
-const ROWS_PER_SEND = 15;
+/** Database rows, measured with healthy apps. */
+const ROWS_PER_EVENT = 5;
+const ROWS_PER_EVENT_AND_APP = 7;
+const ROWS_PER_SEND = 14;
 /** The free database stops at 500 MB. */
 const DEMO_BYTES = 300_000_000;
 
@@ -38,7 +43,9 @@ export async function whyFull(db: D1Database, now: number) {
 	const row = await db
 		.prepare(
 			`SELECT
-				(SELECT coalesce(sum(events), 0) FROM usage WHERE day = ?1) AS events,
+				(SELECT coalesce(sum(events * (${ROWS_PER_EVENT} + ${ROWS_PER_EVENT_AND_APP} *
+						(SELECT count(*) FROM apps WHERE sandbox_id = usage.sandbox_id))), 0)
+					FROM usage WHERE day = ?1) AS eventRows,
 				(SELECT coalesce(sum(events), 0) FROM usage) AS everEvents,
 				(SELECT coalesce(sum(bytes), 0) FROM usage) AS bytes,
 				(SELECT count(*) FROM replays r
@@ -47,13 +54,13 @@ export async function whyFull(db: D1Database, now: number) {
 		)
 		.bind(day(now), startOfDay(now))
 		.first<{
-			events: number;
+			eventRows: number;
 			everEvents: number;
 			bytes: number;
 			sends: number;
 		}>();
-	const { events = 0, everEvents = 0, bytes = 0, sends = 0 } = row ?? {};
-	const rows = events * ROWS_PER_EVENT + sends * ROWS_PER_SEND;
+	const { eventRows = 0, everEvents = 0, bytes = 0, sends = 0 } = row ?? {};
+	const rows = eventRows + sends * ROWS_PER_SEND;
 	if (rows >= DEMO_ROWS_PER_DAY) return FULL_TODAY;
 	return bytes + everEvents * BYTES_PER_EVENT >= DEMO_BYTES
 		? FULL_STORAGE

@@ -38,6 +38,7 @@ async function busySandbox(world: World) {
 	const choice = { events: [event], apps: [app.id] };
 	await api.startReplay({ id: replay, choice, expected: 1 });
 	const link = await api.makeLink({});
+	await api.addApp({ name: "Theirs", url: "https://theirs.example.com/" });
 	return { ...demo, event, held: held.id, outage, replay, link, overview };
 }
 
@@ -82,7 +83,8 @@ test("nobody can see or change another sandbox, whatever they try", async () => 
 			expect(status).toBe(409);
 		},
 		setup: async () => {
-			const { last, chosen } = await api.setup({});
+			const { last, chosen, ownApps, newApp } = await api.setup({});
+			expect([ownApps, newApp]).toEqual([[], null]);
 			expect(last).not.toBeNull();
 			expect(chosen.map((one) => one.app)).not.toContain(theirs.app.id);
 		},
@@ -92,6 +94,15 @@ test("nobody can see or change another sandbox, whatever they try", async () => 
 					api.chooseSender({ app: theirs.app.id, sender: "stripe", on }),
 				);
 			}
+		},
+		// Before I add one myself, so that all I could use is their code.
+		confirmApp: async () => {
+			const code = world.codes[0]?.code ?? "";
+			await refused(api.confirmApp({ code }));
+		},
+		addApp: async () => {
+			await api.addApp({ name: "Mine", url: "https://theirs.example.com/" });
+			expect(world.codes).toHaveLength(2);
 		},
 		events: async () => {
 			expect(await api.events({})).toHaveLength(3);

@@ -15,9 +15,14 @@ export function FirstSteps() {
 	if (outages.data.some((outage) => outage.recovered_at)) return null;
 	const app = data.apps.find((one) => one.test_mode);
 	if (!app) return null;
+	// Trouble at an app of their own says nothing about these steps.
+	const testApps = data.apps.filter((one) => one.test_mode);
+	const wasDown = outages.data.some((outage) =>
+		testApps.some((one) => one.id === outage.app_id),
+	);
 
-	const broken = app.test_mode !== "ok" || outages.data.length > 0;
-	const sent = broken && data.apps.some((one) => one.failing_since);
+	const broken = app.test_mode !== "ok" || wasDown;
+	const sent = broken && testApps.some((one) => one.failing_since);
 	const steps = [
 		{ text: `Set ${app.name} to Fail.`, done: broken },
 		{ text: "Send 10 events. None of them gets lost.", done: sent },

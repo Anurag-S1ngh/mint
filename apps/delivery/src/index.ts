@@ -5,6 +5,7 @@ import type { Choice } from "@mint/senders/replay";
 import { Alerts, appAlerts, senderAlerts } from "./alerts";
 import { runBatch, runHeldBatch } from "./batch";
 import { findChannel, tryChannel } from "./channel";
+import { type NewApp, sendCode } from "./code";
 import { HeldEvents, sendersToCheck } from "./held";
 import { Outages } from "./outages";
 import { Requests } from "./requests";
@@ -139,6 +140,11 @@ export class Senders extends WorkerEntrypoint<DeliveryEnv> {
 	/** Posts one message there. Returns what went wrong, or null. */
 	async tryChannel(url: string) {
 		return tryChannel(url);
+	}
+
+	/** Sends a new app its code. Returns what it answered, or what went wrong. */
+	async sendCode(app: NewApp) {
+		return sendCode(app);
 	}
 
 	async setSecret(sandboxId: string, secret: string) {

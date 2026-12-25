@@ -97,6 +97,7 @@ async function deleteSome(db: D1Database, id: string, most: number) {
 			"DELETE FROM replays WHERE sandbox_id = ?1",
 			`DELETE FROM app_sources WHERE app_id IN (${apps})`,
 			`DELETE FROM sender_alerts WHERE source IN (${senders})`,
+			"DELETE FROM new_apps WHERE sandbox_id = ?1",
 			"DELETE FROM senders WHERE sandbox_id = ?1",
 			"DELETE FROM apps WHERE sandbox_id = ?1",
 			"DELETE FROM usage WHERE sandbox_id = ?1",

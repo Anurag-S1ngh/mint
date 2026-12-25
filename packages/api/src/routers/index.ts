@@ -1,3 +1,4 @@
+import { checkAddress } from "@mint/senders/address";
 import type { Choice } from "@mint/senders/replay";
 import { ORPCError, os, type RouterClient } from "@orpc/server";
 import { z } from "zod";
@@ -142,6 +143,36 @@ export const appRouter = {
 			found(await context.sandbox.chooseSender(app, sender, on));
 			return { on };
 		}),
+
+	/** Sends a one-time code to an app of their own. No event goes there yet. */
+	addApp: visitor
+		.input(
+			z.object({
+				name: z.string().trim().min(1).max(40),
+				url: z.string().trim().max(500),
+			}),
+		)
+		.handler(async ({ context, input }) => {
+			const { intakeUrl, testAppUrl, webUrl } = context;
+			const checked = checkAddress(input.url, [intakeUrl, testAppUrl, webUrl]);
+			const { url } = worked(checked);
+			const { sandbox } = context;
+			return worked(await sandbox.askForCode(input.name, url, Date.now()));
+		}),
+
+	/** The code proves that whoever adds the app can see what arrives there. */
+	confirmApp: visitor
+		.input(
+			z.object({
+				code: z
+					.string()
+					.trim()
+					.regex(/^\d{6}$/, "The code has 6 digits."),
+			}),
+		)
+		.handler(async ({ context, input }) =>
+			worked(await context.sandbox.enterCode(input.code, Date.now())),
+		),
 
 	events: visitor
 		.input(

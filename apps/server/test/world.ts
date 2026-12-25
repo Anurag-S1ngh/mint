@@ -23,6 +23,14 @@ export class World {
 	readonly greeted: string[] = [];
 	channelError: string | null = null;
 
+	/** Codes sent to new apps, and what those apps answer. */
+	readonly codes: { id: string; url: string; secret: string; code: string }[] =
+		[];
+	codeReply: { status: number | null; error: string | null } = {
+		status: 200,
+		error: null,
+	};
+
 	private delivery = () => {
 		const wake = async (ids: string[]) => void this.woken.push(...ids);
 		const requests = new Requests(this.db, OWNERS_SECRET, wake, async () => {});
@@ -30,7 +38,12 @@ export class World {
 			this.greeted.push(url);
 			return { error: this.channelError };
 		};
-		return Object.assign(requests, { wake, tryChannel }) as unknown as Delivery;
+		const sendCode = async (app: World["codes"][number]) => {
+			this.codes.push(app);
+			return this.codeReply;
+		};
+		const others = { wake, tryChannel, sendCode };
+		return Object.assign(requests, others) as unknown as Delivery;
 	};
 
 	constructor() {
@@ -62,6 +75,7 @@ export class World {
 			},
 			intakeUrl: INTAKE_URL,
 			testAppUrl: "https://test-app.test",
+			webUrl: "https://mint.test",
 			key: null,
 			setKey: (key) => {
 				context.key = key;

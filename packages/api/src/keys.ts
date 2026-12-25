@@ -10,6 +10,12 @@ export async function hash(text: string) {
 	return Buffer.from(digest).toString("hex");
 }
 
+/** Six digits, each as likely as any other. */
+export function newCode() {
+	const [number = 0] = crypto.getRandomValues(new Uint32Array(1));
+	return String(number % 1_000_000).padStart(6, "0");
+}
+
 /** Looks like one from Stripe. */
 export function newSecret() {
 	return `whsec_${newKey()}`;

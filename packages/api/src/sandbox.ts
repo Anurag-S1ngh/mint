@@ -1,13 +1,24 @@
-import { DEMO_LIMITS, day, MAX_SENDS_PER_REPLAY } from "@mint/senders/limits";
+import {
+	CODES_PER_DAY,
+	DEMO_LIMITS,
+	day,
+	MAX_SENDS_PER_REPLAY,
+	OWN_APPS,
+} from "@mint/senders/limits";
 import { sampleEvent, stripeSignature } from "@mint/senders/samples";
 import { timingFor } from "@mint/senders/timing";
 
 import type { Context } from "./context";
 import { DETAILS, type Details, PAYING_CUSTOMER } from "./details";
+import { newCode, newSecret } from "./keys";
 import { matching, NEWEST_FIRST, type Search } from "./search";
 
 export type TestMode = "ok" | "fail" | "slow";
 export type SenderKind = "stripe" | "test";
+
+const CODE_WORKS_FOR = 30 * 60_000;
+/** With a million codes, this many guesses get nobody in. */
+const GUESSES = 5;
 
 /** The senders and apps of this sandbox. ?1 is always the sandbox. */
 const MY_SENDERS = "SELECT source FROM senders WHERE sandbox_id = ?1";
@@ -238,7 +249,7 @@ export class Sandbox {
 
 	/** What the setup page needs and the other pages don't. */
 	async setup() {
-		const [last, channel, chosen] = await this.context.db.batch([
+		const [last, channel, chosen, own, pending] = await this.context.db.batch([
 			this.query(
 				`SELECT received_at, verified_at IS NULL AS held FROM events
 				WHERE source = (${MY_SENDERS} AND kind = 'stripe')
@@ -254,7 +265,16 @@ export class Sandbox {
 				FROM app_sources c JOIN senders s ON s.source = c.source
 				WHERE s.sandbox_id = ?1`,
 			),
+			this.query(
+				`SELECT id, name, url, secret FROM apps
+				WHERE sandbox_id = ?1 AND test_mode IS NULL ORDER BY added_at`,
+			),
+			this.query(
+				`SELECT name, url, secret FROM new_apps
+				WHERE sandbox_id = ?1 AND code IS NOT NULL`,
+			),
 		]);
+		type OwnApp = { name: string; url: string; secret: string };
 		return {
 			/** The latest event at the Stripe address. */
 			last: (last?.results[0] ?? null) as {
@@ -264,6 +284,103 @@ export class Sandbox {
 			channel:
 				(channel?.results[0] as { name: string } | undefined)?.name ?? null,
 			chosen: (chosen?.results ?? []) as { app: string; sender: SenderKind }[],
+			/** Apps that aren't our test apps. Their secrets are ours, not Stripe's. */
+			ownApps: (own?.results ?? []) as (OwnApp & { id: string })[],
+			mostOwnApps: OWN_APPS,
+			/** Waits for its code. */
+			newApp: (pending?.results[0] ?? null) as OwnApp | null,
+		};
+	}
+
+	/**
+	 * Sends a code to an app that isn't here yet. `url` has been checked. Asking
+	 * again for the same address keeps its signing secret.
+	 */
+	async askForCode(name: string, url: string, now: number) {
+		const [apps, saved] = await this.context.db.batch([
+			this.query(
+				"SELECT count(*) AS own FROM apps WHERE sandbox_id = ?1 AND test_mode IS NULL",
+			),
+			this.query(
+				`INSERT INTO new_apps
+					(sandbox_id, app_id, name, url, secret, code, sent_at, day)
+				SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8 WHERE ${OWN_APPS} >
+					(SELECT count(*) FROM apps WHERE sandbox_id = ?1 AND test_mode IS NULL)
+				ON CONFLICT DO UPDATE SET app_id = excluded.app_id,
+					name = excluded.name, url = excluded.url, code = excluded.code,
+					secret = iif(url = excluded.url, secret, excluded.secret),
+					sent_at = excluded.sent_at, guesses = 0,
+					day = excluded.day, codes = iif(day = excluded.day, codes + 1, 1)
+				WHERE day <> excluded.day OR codes < ${CODES_PER_DAY}
+				RETURNING app_id AS id, url, secret, code`,
+				crypto.randomUUID(),
+				name,
+				url,
+				newSecret(),
+				newCode(),
+				now,
+				day(now),
+			),
+		]);
+		const app = saved?.results[0] as
+			| { id: string; url: string; secret: string; code: string }
+			| undefined;
+		if (!app) {
+			return one<{ own: number }>(apps).own >= OWN_APPS
+				? { error: `A demo can have ${OWN_APPS} apps of its own.` }
+				: {
+						error: `You can ask for ${CODES_PER_DAY} codes a day. Try again tomorrow.`,
+					};
+		}
+		const { status, error } = await this.context.delivery.sendCode(app);
+		if (status === null) {
+			await this.query(
+				"UPDATE new_apps SET code = NULL WHERE sandbox_id = ?1 AND app_id = ?2",
+				app.id,
+			).run();
+			return { error: `We couldn't send the code. ${error}.` };
+		}
+		return { status };
+	}
+
+	/** Adds the new app if this is its code. It gets Stripe's events from now on. */
+	async enterCode(code: string, now: number) {
+		const [guessed, added] = await this.context.db.batch([
+			this.query(
+				`UPDATE new_apps SET guesses = guesses + 1 WHERE sandbox_id = ?1
+				RETURNING guesses <= ${GUESSES} AND code IS NOT NULL
+					AND sent_at > ?2 AS works`,
+				now - CODE_WORKS_FOR,
+			),
+			this.query(
+				`INSERT INTO apps (id, sandbox_id, name, url, secret, added_at)
+				SELECT app_id, sandbox_id, name, url, secret, ?3 FROM new_apps
+				WHERE sandbox_id = ?1 AND code = ?2 AND guesses <= ${GUESSES}
+					AND sent_at > ?4
+				RETURNING id`,
+				code,
+				now,
+				now - CODE_WORKS_FOR,
+			),
+			// The database clock decides, as for every choice of a sender.
+			this.query(
+				`INSERT INTO app_sources (source, app_id, chosen_at)
+				SELECT s.source, a.id, CAST(unixepoch('subsec') * 1000 AS INTEGER)
+				FROM new_apps n JOIN apps a ON a.id = n.app_id
+				JOIN senders s ON s.sandbox_id = n.sandbox_id AND s.kind = 'stripe'
+				WHERE n.sandbox_id = ?1`,
+			),
+			this.query(
+				`DELETE FROM new_apps WHERE sandbox_id = ?1
+					AND app_id IN (${MY_APPS})`,
+			),
+		]);
+		if (added?.results.length) return { added: true };
+		const guess = guessed?.results[0] as { works: number } | undefined;
+		return {
+			error: guess?.works
+				? "This isn't the code we sent."
+				: "This code doesn't work any more. Send a new one.",
 		};
 	}
 

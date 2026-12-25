@@ -48,7 +48,8 @@ app.all("/rpc/*", async (c) => {
 function contextOf(c: Context<{ Bindings: ServerEnv }>): ApiContext {
 	const { DB, DELIVERY, INTAKE, INTAKE_URL, TEST_APP_URL } = c.env;
 	// Browsers accept a "__Host-" cookie only from this exact site over HTTPS.
-	const secure = new URL(c.req.url).protocol === "https:";
+	const { protocol, origin } = new URL(c.req.url);
+	const secure = protocol === "https:";
 	const cookie = secure ? "__Host-mint" : "mint";
 	return {
 		db: DB,
@@ -56,6 +57,7 @@ function contextOf(c: Context<{ Bindings: ServerEnv }>): ApiContext {
 		intake: INTAKE,
 		intakeUrl: withoutSlash(INTAKE_URL),
 		testAppUrl: withoutSlash(TEST_APP_URL),
+		webUrl: origin,
 		key: getCookie(c, cookie) ?? null,
 		setKey: (key) =>
 			setCookie(c, cookie, key, {
