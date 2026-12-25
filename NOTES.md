@@ -259,8 +259,7 @@ Built and deployed on 25 December 2026. Only `mint-db` and `mint-intake` changed
 - A duplicate gets a 200, so Stripe stops retrying. Its body is not stored again.
 - Signatures in the tests come from Stripe's own library, not from our code.
 - Events saved before this change count as not verified.
-- Not built yet: rechecking held events after the secret is fixed, the alert, and the cap on
-  held events. Until the cap exists, anyone with the intake address could fill the database.
+- Rechecking, the alert and the limit came later: see "Held events".
 
 **Measured before and after the checks.** 100 signed events in 10 seconds, three times each.
 
@@ -517,6 +516,36 @@ normal delivery still costs the same, and the alert checks write nothing when al
 up by an outage costs 2 more, to save it with the outage. That 2 is worked out (the row and its index),
 because Cloudflare's counts had not shown it yet. Failed tries cost extra, as before. The checks also
 read more, which was not measured.
+
+## Held events
+
+Built and tested locally on 25 December 2026. Not deployed yet.
+
+- **Secret:** kept in `senders`, changed without a deploy, never shown again. Until the first change we
+  use the one from the deploy. Changing it needs `SETUP_KEY`, because senders know the intake address.
+- **Intake** remembers the secret for a minute. If a signature fails, it reads the latest one before
+  holding the event. So a replaced secret can still be accepted for up to a minute.
+- **Recheck:** each held event notes which version of the secret it was checked with. Older or empty
+  means it is due. Empty is an event an older version of intake saved without checking, as happened
+  during our own deploy. A change starts the recheck, and the one-minute check continues it.
+- **Once:** the unique index decides. A copy of an accepted event gets `duplicate_of` and is not
+  delivered. Retries last 24 hours from the recheck, not from arrival.
+- **Limit:** 1,000 events or 50 MB per sender. Past it we save nothing and answer 503, so Stripe tries
+  again for up to 3 days. Good events are never affected.
+- **Alerts:** one when events are held, one if we start refusing. Again only after the secret changes
+  or held events are cleared.
+- **Clearing** deletes exactly the events listed, and never one that still has to be checked.
+- **Until there is a Setup page:** `scripts/sender.ts` (`secret`, `held` or `clear`).
+- **Known limits:** secrets are not encrypted by us in the database. Fakes can fill the limit while the
+  real secret is wrong. A flood can still use up the 100,000 free requests a day.
+
+| Local check, real Workers                   | Result                                              |
+| ------------------------------------------- | --------------------------------------------------- |
+| 61 events held (one twice), then fixed      | 60 delivered once to each of two apps, 1 duplicate  |
+| 1,200 bad events with 20 already held       | 980 saved, 220 refused, a good event still accepted |
+| Those 980 after the fix                     | All delivered in 3.9 seconds, none sent twice       |
+| A never-checked event with a good signature | Accepted and delivered by the one-minute check      |
+| Crash at every step                         | Nothing lost, each event delivered                  |
 
 **Before publishing `/ai/sessions`:** the test intake key appears in the raw session logs, so
 replace `INTAKE_KEY` and `STRIPE_WEBHOOK_SECRET` first.

@@ -2,15 +2,16 @@ import { readApps, sendEvents, setApp, waitFor } from "./mint";
 import { clearHeld, listHeld, setSecret } from "./setup";
 
 /**
- * Changes the secret to a wrong one, sends events that get held, and fixes it.
- * It ends with the secret it was given and removes its own fakes.
+ * Sends events signed with a secret Mint doesn't have yet, as if it was changed in
+ * Stripe first. Then changes it in Mint. It removes its own fakes and puts the
+ * original secret back.
  * Usage: INTAKE_KEY=... SETUP_KEY=... STRIPE_WEBHOOK_SECRET=... \
  *   bun scripts/check-held.ts <intake url>
  */
-const EVENTS = 60;
+const EVENTS = Number(process.env.EVENTS ?? 60);
 const FAKES = 3;
-const right = process.env.STRIPE_WEBHOOK_SECRET ?? "";
-const wrong = `whsec_${crypto.randomUUID()}`;
+const original = process.env.STRIPE_WEBHOOK_SECRET ?? "";
+const changed = `whsec_${crypto.randomUUID()}`;
 const run = `held${Date.now()}`;
 const mine = async () =>
 	(await listHeld()).filter((event) => event.event_id?.includes(run));
@@ -18,23 +19,22 @@ const checks: Record<string, boolean> = {};
 
 await setApp("steady", "ok");
 await setApp("switchable", "ok");
-try {
-	await setSecret(wrong);
-	// One of them comes twice.
-	const accepted = (await sendEvents(run, EVENTS)) + (await sendEvents(run, 1));
-	const held = await mine();
-	console.log("With a wrong secret", { accepted, held: held.length });
-	checks["every event was saved and held"] =
-		accepted === EVENTS + 1 && held.length === EVENTS + 1;
-	const early = await readApps(run);
-	checks["nothing was delivered"] =
-		!early("steady", "delivered") && !early("steady", "waiting");
-	if (process.argv[3] === "wait-for-alert") await Bun.sleep(65_000);
-} finally {
-	await setSecret(right);
-}
+// One of them comes twice.
+const accepted =
+	(await sendEvents(run, EVENTS, 0, changed)) +
+	(await sendEvents(run, 1, 0, changed));
+const held = await mine();
+console.log("Before Mint has the new secret", { accepted, held: held.length });
+checks["every event was saved and held"] =
+	accepted === EVENTS + 1 && held.length === EVENTS + 1;
+const early = await readApps(run);
+checks["nothing was delivered"] =
+	!early("steady", "delivered") && !early("steady", "waiting");
+if (process.argv[3] === "wait-for-alert") await Bun.sleep(65_000);
+
 const fixed = Date.now();
-await sendEvents(`${run}fake`, FAKES, 0, wrong);
+await setSecret(changed);
+await sendEvents(`${run}fake`, FAKES, 0, "whsec_fake");
 
 const done = await waitFor(90, async () => {
 	const app = await readApps(run);
@@ -65,6 +65,8 @@ checks["only the fakes are still held"] = left !== undefined;
 const deleted = await clearHeld((left?.result ?? []).map((event) => event.id));
 checks["clearing deleted only the fakes"] =
 	deleted === FAKES && (await mine()).length === 0;
+
+await setSecret(original);
 
 console.log(checks);
 const passed = Object.values(checks).every(Boolean);
