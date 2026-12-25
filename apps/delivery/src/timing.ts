@@ -24,7 +24,12 @@ export const TIMING = {
 	settleWithin: 5 * MINUTE,
 	/** An event that keeps failing while others get through. */
 	stuckAfter: 10 * MINUTE,
+	/** Between two groups of `REPLAY_PER_SECOND` replayed events. */
+	replayEvery: 1 * SECOND,
 };
+
+/** Per app, so an old backlog doesn't flood it. */
+export const REPLAY_PER_SECOND = 5;
 
 /** Different events that must fail in a row before the app is paused. */
 export const PAUSE_AFTER = 5;

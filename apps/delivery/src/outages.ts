@@ -18,10 +18,14 @@ type Outage = {
 };
 type NamedApp = App & { name: string };
 
-/** `d` is an event some outage of the same app already held up. */
+/**
+ * `d` is an event some outage of the same app already held up, and not one that
+ * ended before the event was replayed.
+ */
 const HELD_UP_BEFORE = `EXISTS (
 	SELECT 1 FROM outages o JOIN outage_events e ON e.outage_id = o.id
-	WHERE o.app_id = d.app_id AND e.event_id = d.event_id)`;
+	WHERE o.app_id = d.app_id AND e.event_id = d.event_id
+		AND coalesce(o.settled_at, d.created_at) >= d.created_at)`;
 
 /**
  * A failure that says something about the app. An event that kept failing while

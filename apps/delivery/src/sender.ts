@@ -1,7 +1,13 @@
 import type { Outages } from "./outages";
 import { type Fetcher, type Outcome, send } from "./send";
 import type { App, Claimed, Store } from "./store";
-import { FULL_SPEED, nextRetryAt, nextSendLimit, TIMING } from "./timing";
+import {
+	FULL_SPEED,
+	nextRetryAt,
+	nextSendLimit,
+	REPLAY_PER_SECOND,
+	TIMING,
+} from "./timing";
 
 /** One run may make 50 outgoing requests on the free plan. */
 const MAX_SENDS_PER_RUN = 40;
@@ -19,6 +25,8 @@ export class Sender {
 		private outages: Outages,
 		private fetcher: Fetcher = (url, init) => fetch(url, init),
 		private clock: () => number = Date.now,
+		private sleep: (ms: number) => Promise<unknown> = (ms) =>
+			new Promise((resolve) => setTimeout(resolve, ms)),
 	) {}
 
 	/** Tells a run in progress that something new is waiting. */
@@ -37,6 +45,7 @@ export class Sender {
 			while (true) {
 				this.nudged = Promise.withResolvers();
 				const room = MAX_SENDS_PER_RUN - sent;
+				const nextReplay = await this.startReplays(app);
 				const claimed = await this.claim(app, inFlight.size, room);
 				sent += claimed.length;
 				for (const delivery of claimed) {
@@ -45,13 +54,36 @@ export class Sender {
 					);
 					inFlight.add(work);
 				}
-				if (inFlight.size === 0) break;
+				if (inFlight.size === 0) {
+					if (nextReplay === null || room === 0) break;
+					// Not an alarm: Cloudflare can fire those many seconds late.
+					const wait = Math.max(0, nextReplay - this.clock());
+					await Promise.race([this.sleep(wait), this.nudged.promise]);
+					continue;
+				}
 				await Promise.race([...inFlight, this.nudged.promise]);
 			}
 		} finally {
 			await Promise.allSettled(inFlight);
 		}
+		// This run is full, so the replay goes straight on in the next one.
+		if (app.replaying && app.paused_at === null) return this.clock();
 		return this.store.nextDueAt(app);
+	}
+
+	/** Returns when the next replayed events may start, or null. */
+	private async startReplays(app: App) {
+		if (!app.replaying) return null;
+		const now = this.clock();
+		const paused = app.paused_at !== null;
+		if (now >= app.replay_next_at) {
+			const count = paused ? 1 : REPLAY_PER_SECOND;
+			const { more } = await this.store.startReplays(count, paused, now);
+			// Also when newer events went first: then we look again after a while.
+			app.replay_next_at = now + TIMING.replayEvery;
+			app.replaying = more ? 1 : 0;
+		}
+		return app.replaying && !paused ? app.replay_next_at : null;
 	}
 
 	private async claim(app: App, inFlight: number, room: number) {
@@ -113,7 +145,7 @@ export class Sender {
 		const givingUp = now >= delivery.createdAt + TIMING.giveUpAfter;
 		const retryAt = givingUp
 			? null
-			: nextRetryAt(delivery.attempt, delivery.createdAt, now);
+			: nextRetryAt(delivery.attemptsThisTime, delivery.createdAt, now);
 		const statements = this.store.failed(delivery, outcome, retryAt, now);
 
 		if (app.paused_at !== null) {

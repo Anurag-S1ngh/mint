@@ -36,6 +36,8 @@ export async function sweep(db: D1Database, now: number) {
 					OR EXISTS (SELECT 1 FROM deliveries
 						WHERE app_id = apps.id AND status = 'waiting'
 							AND (due_at <= ?1 OR retried_early = 1))
+					OR EXISTS (SELECT 1 FROM replay_events
+						WHERE app_id = apps.id AND status = 'queued')
 					OR EXISTS (SELECT 1 FROM outages
 						WHERE app_id = apps.id AND settled_at IS NULL)
 					OR EXISTS (SELECT 1 FROM alerts

@@ -262,6 +262,9 @@ export class World {
 			new Outages(db, appId),
 			fetcher,
 			() => this.now,
+			async (ms) => {
+				this.now += ms;
+			},
 		);
 	}
 
@@ -357,6 +360,7 @@ export class World {
 			error: string | null;
 			reply: string | null;
 			finished_at: number | null;
+			replay_id: string | null;
 		}[];
 	}
 }

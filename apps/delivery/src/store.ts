@@ -9,17 +9,35 @@ export type App = {
 	paused_at: number | null;
 	next_probe_at: number | null;
 	send_limit: number;
+	replay_next_at: number;
+	/** 1 while replayed events are waiting for their turn. */
+	replaying: number;
 };
 
 export type Claimed = {
 	eventId: string;
 	attempt: number;
+	/** Without the tries from before a replay. */
+	attemptsThisTime: number;
 	createdAt: number;
 	headers: Record<string, string>;
 	body: Uint8Array<ArrayBuffer>;
 };
 
-type ClaimedRow = { event_id: string; attempts: number; created_at: number };
+type ClaimedRow = {
+	event_id: string;
+	attempts: number;
+	attempts_before: number;
+	replay_id: string | null;
+	created_at: number;
+};
+
+/** Leaves out an event that is still being sent. Its turn comes after that. */
+const NEXT_REPLAYS = `
+	SELECT q.rowid FROM replay_events q
+	WHERE q.app_id = ?1 AND q.status = 'queued' AND NOT EXISTS (
+		SELECT 1 FROM deliveries d WHERE d.event_id = q.event_id
+			AND d.app_id = q.app_id AND d.status = 'waiting')`;
 
 /** Every database read and write for one app's sender. */
 export class Store {
@@ -30,7 +48,9 @@ export class Store {
 
 	loadApp() {
 		return this.db
-			.prepare("SELECT * FROM apps WHERE id = ?")
+			.prepare(`SELECT *, EXISTS (SELECT 1 FROM replay_events
+					WHERE app_id = apps.id AND status = 'queued') AS replaying
+				FROM apps WHERE id = ?`)
 			.bind(this.appId)
 			.first<App>();
 	}
@@ -58,6 +78,57 @@ export class Store {
 		return this.startAttempts(claimed?.results ?? [], now);
 	}
 
+	/**
+	 * Starts the next replayed events: from here they are normal deliveries that
+	 * are due now, with a new 24 hours. New events go first. A paused app gets one
+	 * at a time, so there is always something to test it with.
+	 */
+	async startReplays(count: number, paused: boolean, now: number) {
+		const [started, , , queue] = await this.db.batch<{ next: number | null }>([
+			this.db
+				.prepare(
+					`UPDATE replay_events SET status = 'started', started_at = ?2
+					WHERE rowid IN (${NEXT_REPLAYS} ORDER BY q.rowid LIMIT ?3)
+						AND (SELECT replay_next_at FROM apps WHERE id = ?1) <= ?2
+						AND NOT EXISTS (SELECT 1 FROM deliveries
+							WHERE app_id = ?1 AND status = 'waiting' AND ${
+								paused
+									? "replay_id IS NOT NULL"
+									: "due_at <= ?2 AND coalesce(claimed_until, 0) <= ?2"
+							})
+					RETURNING event_id`,
+				)
+				.bind(this.appId, now, count),
+			this.db
+				.prepare(
+					`INSERT INTO deliveries (event_id, app_id, created_at, due_at, replay_id)
+					SELECT event_id, app_id, ?2, ?2, replay_id FROM replay_events
+					WHERE app_id = ?1 AND status = 'started' AND started_at = ?2
+					ON CONFLICT DO UPDATE SET status = 'waiting',
+						created_at = excluded.created_at, due_at = excluded.due_at,
+						replay_id = excluded.replay_id, attempts_before = attempts,
+						claimed_until = NULL, last_attempt_at = NULL,
+						last_failed_at = NULL, stopped_at = NULL, retried_early = 0
+					WHERE status <> 'waiting'`,
+				)
+				.bind(this.appId, now),
+			this.db
+				.prepare(
+					`UPDATE apps SET replay_next_at = ?3 WHERE id = ?1 AND EXISTS (
+						SELECT 1 FROM replay_events 
+							WHERE app_id = ?1 AND status = 'started' AND started_at = ?2)`,
+				)
+				.bind(this.appId, now, now + TIMING.replayEvery),
+			this.db
+				.prepare(`SELECT (${NEXT_REPLAYS} LIMIT 1) AS next`)
+				.bind(this.appId),
+		]);
+		return {
+			started: started?.results.length ?? 0,
+			more: queue?.results[0]?.next != null,
+		};
+	}
+
 	private claimStatement(which: string, limit: number, now: number) {
 		return this.db
 			.prepare(
@@ -67,7 +138,7 @@ export class Store {
 					SELECT event_id FROM deliveries
 					WHERE app_id = ?1 AND status = 'waiting'
 						AND coalesce(claimed_until, 0) <= ?3 AND ${which} LIMIT ?2)
-				RETURNING event_id, attempts, created_at`,
+				RETURNING event_id, attempts, attempts_before, replay_id, created_at`,
 			)
 			.bind(this.appId, limit, now, now + TIMING.claimFor);
 	}
@@ -90,9 +161,9 @@ export class Store {
 			...rows.map((row) =>
 				this.db
 					.prepare(
-						"INSERT INTO attempts (event_id, app_id, number, started_at) VALUES (?, ?, ?, ?)",
+						"INSERT INTO attempts (event_id, app_id, number, started_at, replay_id) VALUES (?, ?, ?, ?, ?)",
 					)
-					.bind(row.event_id, this.appId, row.attempts, now),
+					.bind(row.event_id, this.appId, row.attempts, now, row.replay_id),
 			),
 		]);
 		return rows.map((row, i) => {
@@ -101,6 +172,7 @@ export class Store {
 			return {
 				eventId: row.event_id,
 				attempt: row.attempts,
+				attemptsThisTime: row.attempts - row.attempts_before,
 				createdAt: row.created_at,
 				headers: JSON.parse(event.headers),
 				body:
@@ -116,7 +188,8 @@ export class Store {
 			this.db
 				.prepare(
 					`UPDATE deliveries
-					SET status = 'delivered', delivered_at = ?, claimed_until = NULL
+					SET status = 'delivered', delivered_at = coalesce(delivered_at, ?),
+						claimed_until = NULL
 					WHERE event_id = ? AND app_id = ? AND status = 'waiting'`,
 				)
 				.bind(now, delivery.eventId, this.appId),
@@ -230,8 +303,9 @@ export class Store {
 			)
 			.bind(this.appId)
 			.first<{ due_at: number | null }>();
-		if (row?.due_at == null) return null;
-		return app.paused_at === null ? row.due_at : (app.next_probe_at ?? 0);
+		if (row?.due_at == null && !app.replaying) return null;
+		if (app.paused_at !== null) return app.next_probe_at ?? 0;
+		return row?.due_at ?? null;
 	}
 
 	save(statements: D1PreparedStatement[]) {

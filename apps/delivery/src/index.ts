@@ -5,6 +5,7 @@ import { runBatch, runHeldBatch } from "./batch";
 import { type Channel, parseChannel } from "./channel";
 import { HeldEvents, sendersToCheck } from "./held";
 import { Outages } from "./outages";
+import { type Choice, problemWith, Replays } from "./replay";
 import { Runner } from "./runner";
 import { Sender } from "./sender";
 import { Store } from "./store";
@@ -146,6 +147,43 @@ export class Senders extends WorkerEntrypoint<DeliveryEnv> {
 
 	async clearHeld(source: string, ids: string[]) {
 		return heldEvents(this.env, source).clear(ids, Date.now());
+	}
+
+	async previewReplay(choice: Choice) {
+		const error = problemWith(choice);
+		if (error) return { error };
+		return new Replays(this.env.DB).preview(choice);
+	}
+
+	/** `expected` is the preview's total. Asking twice with one ID starts it once. */
+	async startReplay(id: string, choice: Choice, expected: number) {
+		const error = problemWith(choice);
+		if (error) return { error };
+		const replays = new Replays(this.env.DB);
+		if (!(await replays.start(id, choice, expected, Date.now()))) {
+			return { error: "This changed since the preview. Look at it again." };
+		}
+		try {
+			await wakeAll(this.env, choice.apps);
+		} catch (error) {
+			// It is saved, and the one-minute check starts it.
+			console.error("Could not start the replay", error);
+		}
+		return replays.progress(id);
+	}
+
+	async stopReplay(id: string) {
+		const replays = new Replays(this.env.DB);
+		await replays.stop(id, Date.now());
+		return replays.progress(id);
+	}
+
+	async replayProgress(id: string) {
+		return new Replays(this.env.DB).progress(id);
+	}
+
+	async listOutages() {
+		return new Replays(this.env.DB).outages();
 	}
 }
 
