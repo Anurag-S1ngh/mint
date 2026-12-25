@@ -582,7 +582,7 @@ Holding one writes about 4: 1 measured for the count, and 3 worked out for the e
 
 ## Replay
 
-Built and tested locally on 25 December 2026. Not deployed yet.
+Built, tested and deployed on 25 December 2026 (`mint-db`, `mint-delivery` and `mint-intake`).
 
 Riya can send events again: ones she picks, everything an outage held up, or everything that arrived in a
 time range. She picks the apps, including one that never got the event. `scripts/replay.ts` does it until
@@ -613,6 +613,34 @@ Known limits:
 - Stopping can't take back an event that was already sent, or stop the retries of one that failed.
 - A preview reads every saved event, about 4 rows each. An index on arrival time would fix that but cost
   one more write per new event, so it can wait.
+
+### Live replay test
+
+| Live, 25 December 2026                   | Result                                           |
+| ---------------------------------------- | ------------------------------------------------ |
+| 100 delivered events sent again          | 100, each exactly once more, in 22 s             |
+| 20 new events during the replay          | All delivered, slowest 301 ms                    |
+| A second replay, stopped after 3 seconds | 20 sent, 80 left as they were                    |
+| 20 replayed, app broken partway          | 5 arrived, 1 kept failing, 14 waited. App paused |
+| After bringing it back                   | All 20 arrived, each exactly once more, in 20 s  |
+| 40 new events sent during that failure   | Each arrived once                                |
+| Normal delivery check, 100 events        | All delivered, healthy app's slowest 102 ms      |
+
+All 2,198 earlier accepted events are still there, plus 313 from these tests. Nothing is undelivered,
+nothing arrived twice within one send or replay, and no Discord message was sent.
+
+**One run stopped early.** The first replay check lost its connection (`ECONNRESET`) while sending its
+first events, before any replay. Cloudflare's logs show 133 answers in that minute: the 32 events saved
+from that run and the 101 of the next check. So nothing that was accepted got lost. The Mac was starting
+local servers at that moment, which may be why, but that isn't proven. The same check passed when run
+again on its own.
+
+**CPU:** intake's middle was 1 ms and its highest **14 ms**, with 4 of 313 normal events over the free
+plan's 10 ms. Before, normal events stayed at 4 ms or less. All were answered and saved. All four came in the first seconds of a burst after a quiet spell, so new Workers starting up is the likely cause, not proven. Sender runs took
+at most 45 ms (their limit is 30 s), and a preview or start at most 3 ms.
+
+The sender reads an app's address once per run of up to 40 sends. A changed address therefore only counts
+from the next run. The failing-app check sends 40 new events to get there partway through a replay.
 
 **Before publishing `/ai/sessions`:** the test intake key appears in the raw session logs, so
 replace `INTAKE_KEY` and `STRIPE_WEBHOOK_SECRET` first.
