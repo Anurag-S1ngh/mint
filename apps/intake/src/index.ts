@@ -6,7 +6,7 @@ import { reachTestApp, readDeliveries, readSaved, setTestApp } from "./checks";
 import type { IntakeEnv } from "./env";
 import { MAX_BODY_BYTES } from "./limits";
 import { cachedSecret, latestSecret } from "./secret-cache";
-import { setUpSender } from "./setup";
+import { setUp } from "./setup";
 
 // Plain Worker code and SQL on purpose: a framework and an ORM add startup
 // work, and the free plan allows only 10 ms of CPU per request.
@@ -54,9 +54,7 @@ const CREATE_DELIVERIES = `
 export default {
 	async fetch(request, env, ctx) {
 		const [, area, key, name, run] = new URL(request.url).pathname.split("/");
-		if (area === "setup" && key === "stripe") {
-			return setUpSender(request, env, key, name);
-		}
+		if (area === "setup") return setUp(request, env, key, name);
 		if (key !== env.INTAKE_KEY) return notFound();
 
 		if (request.method === "POST" && area === "in" && name === "stripe") {

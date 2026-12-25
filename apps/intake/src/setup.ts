@@ -1,18 +1,70 @@
 import type { IntakeEnv } from "./env";
 
 /**
- * Changes a sender's secret and handles its held events. It has its own key:
- * the intake address is known to the sender, and that must not be enough.
+ * What a person can do until there is a dashboard. It has its own key: senders
+ * know the intake address, and that must not be enough.
  */
-export async function setUpSender(
+export async function setUp(
 	request: Request,
 	env: IntakeEnv,
-	source: string,
+	area: string | undefined,
 	what: string | undefined,
 ) {
 	if (!(await hasSetupKey(request, env.SETUP_KEY))) {
 		return Response.json({ error: "Wrong setup key." }, { status: 401 });
 	}
+	if (area === "stripe") return setUpSender(request, env, area, what);
+	if (area === "replays" && what) return replay(request, env, what);
+	if (area === "outages" && request.method === "GET") {
+		return Response.json({ outages: await env.DELIVERY.listOutages() });
+	}
+	return unknownAddress();
+}
+
+/** Looks at, starts, follows or stops sending events again. */
+async function replay(request: Request, env: IntakeEnv, id: string) {
+	if (id === "preview" && request.method === "POST") {
+		return answer(await env.DELIVERY.previewReplay(await readJson(request)));
+	}
+	if (!/^[0-9a-f-]{36}$/.test(id)) return unknownAddress();
+	if (request.method === "PUT") {
+		const { choice, expected } = await readJson<{
+			choice?: unknown;
+			expected?: unknown;
+		}>(request);
+		if (typeof expected !== "number") {
+			return Response.json(
+				{ error: "Look at the preview first." },
+				{ status: 400 },
+			);
+		}
+		return answer(await env.DELIVERY.startReplay(id, choice, expected));
+	}
+	if (request.method === "GET") {
+		return answer(await env.DELIVERY.replayProgress(id));
+	}
+	if (request.method === "DELETE") {
+		return answer(await env.DELIVERY.stopReplay(id));
+	}
+	return unknownAddress();
+}
+
+function answer(result: object | null) {
+	if (!result) return unknownAddress();
+	return Response.json(result, { status: "error" in result ? 400 : 200 });
+}
+
+function unknownAddress() {
+	return Response.json({ error: "Unknown address." }, { status: 404 });
+}
+
+/** Changes a sender's secret and handles its held events. */
+async function setUpSender(
+	request: Request,
+	env: IntakeEnv,
+	source: string,
+	what: string | undefined,
+) {
 	if (what === "secret" && request.method === "PUT") {
 		const { secret } = await readJson<{ secret?: unknown }>(request);
 		// Also catches a Stripe API key pasted by mistake.
@@ -40,7 +92,7 @@ export async function setUpSender(
 			deleted: await env.DELIVERY.clearHeld(source, ids),
 		});
 	}
-	return Response.json({ error: "Unknown address." }, { status: 404 });
+	return unknownAddress();
 }
 
 async function readJson<T>(request: Request) {

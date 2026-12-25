@@ -11,6 +11,12 @@ export type IntakeEnv = {
 		setSecret(source: string, secret: string): Promise<void>;
 		listHeld(source: string): Promise<unknown[]>;
 		clearHeld(source: string, ids: string[]): Promise<number>;
+		// The delivery Worker checks what a person chose.
+		previewReplay(choice: unknown): Promise<object>;
+		startReplay(id: string, choice: unknown, expected: number): Promise<object>;
+		stopReplay(id: string): Promise<object | null>;
+		replayProgress(id: string): Promise<object | null>;
+		listOutages(): Promise<unknown[]>;
 	};
 	TEST_APP: Fetcher;
 	TEST_APP_URL: string;
