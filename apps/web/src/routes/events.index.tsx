@@ -176,6 +176,10 @@ function List({ filters }: { filters: Filters }) {
 	});
 	const shown = events.data?.pages.flat() ?? [];
 	const filtered = Object.values(filters).some(Boolean);
+	const isWaiting = (event: string, app: string) =>
+		shown
+			.find((one) => one.id === event)
+			?.deliveries.some((one) => one.app === app && one.status === "waiting");
 	const toggle = (id: string) => {
 		const next = new Set(chosen);
 		if (!next.delete(id)) next.add(id);
@@ -215,6 +219,9 @@ function List({ filters }: { filters: Filters }) {
 					which={{ events: [...chosen] }}
 					apps={overview.apps}
 					to={app ? [app] : overview.apps.map((one) => one.id)}
+					waitingFor={overview.apps
+						.map((one) => one.id)
+						.filter((id) => [...chosen].every((event) => isWaiting(event, id)))}
 				/>
 			)}
 			{shown.some((event) =>

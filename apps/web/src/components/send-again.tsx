@@ -15,8 +15,14 @@ export function SendAgain(props: {
 	apps: App[];
 	/** Chosen at first. */
 	to: string[];
+	/** Still get all of it by themselves, so they can't be chosen. */
+	waitingFor?: string[];
 }) {
-	const [apps, setApps] = useState(props.to);
+	const [picked, setPicked] = useState(props.to);
+	const [waiting, open] = split(props.apps, (app) =>
+		props.waitingFor?.includes(app.id),
+	);
+	const apps = picked.filter((id) => open.some((app) => app.id === id));
 	const [includeDelivered, setIncludeDelivered] = useState(false);
 	// One ID until something was started, so a double click starts it once.
 	const [id, setId] = useState(() => crypto.randomUUID());
@@ -46,23 +52,33 @@ export function SendAgain(props: {
 
 	return (
 		<div className="space-y-3 rounded border border-neutral-300 p-3">
-			<fieldset>
-				<legend className="font-medium">Send to</legend>
-				<div className="flex flex-wrap gap-x-5">
-					{props.apps.map((app) => (
-						<Check
-							key={app.id}
-							label={app.name}
-							checked={apps.includes(app.id)}
-							onChange={(on) =>
-								setApps(
-									on ? [...apps, app.id] : apps.filter((one) => one !== app.id),
-								)
-							}
-						/>
-					))}
-				</div>
-			</fieldset>
+			{waiting.length > 0 && (
+				<p className="text-sm">
+					Still waiting for {waiting.map((app) => app.name).join(" and ")}. That
+					sends by itself.
+				</p>
+			)}
+			{open.length > 0 && (
+				<fieldset>
+					<legend className="font-medium">Send to</legend>
+					<div className="flex flex-wrap gap-x-5">
+						{open.map((app) => (
+							<Check
+								key={app.id}
+								label={app.name}
+								checked={apps.includes(app.id)}
+								onChange={(on) =>
+									setPicked(
+										on
+											? [...picked, app.id]
+											: picked.filter((one) => one !== app.id),
+									)
+								}
+							/>
+						))}
+					</div>
+				</fieldset>
+			)}
 			{"outage" in props.which && (
 				<Check
 					label="Also send those already delivered"
@@ -70,7 +86,9 @@ export function SendAgain(props: {
 					onChange={setIncludeDelivered}
 				/>
 			)}
-			{apps.length === 0 && <p className="text-sm">Choose at least one app.</p>}
+			{open.length > 0 && apps.length === 0 && (
+				<p className="text-sm">Choose at least one app.</p>
+			)}
 			{apps.length > 0 && preview.isPending && (
 				<p className="text-sm">Counting…</p>
 			)}
@@ -90,6 +108,10 @@ export function SendAgain(props: {
 			{started && <Progress id={started} apps={props.apps} />}
 		</div>
 	);
+}
+
+function split<T>(all: T[], test: (one: T) => boolean | undefined) {
+	return [all.filter(test), all.filter((one) => !test(one))] as const;
 }
 
 function Check(props: {

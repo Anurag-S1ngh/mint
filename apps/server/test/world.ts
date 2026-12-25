@@ -77,7 +77,7 @@ export class World {
 	async demo() {
 		const browser = this.browser();
 		await browser.api.start({});
-		const overview = await browser.api.overview({});
+		const overview = await overviewOf(browser.api);
 		const [app] = overview.apps;
 		if (!app || !overview.stripe.address) throw new Error("No demo");
 		const path = new URL(overview.stripe.address).pathname;
@@ -96,4 +96,13 @@ export class World {
 			).map(({ name }) => [name, this.rows(`SELECT * FROM "${name}"`)]),
 		);
 	}
+}
+
+type Api = ReturnType<World["browser"]>["api"];
+
+/** For a browser that must have a sandbox. */
+export async function overviewOf(api: Api) {
+	const overview = await api.overview({});
+	if (!overview) throw new Error("This browser has no sandbox");
+	return overview;
 }

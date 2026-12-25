@@ -44,9 +44,10 @@ function EventPage() {
 			<p>Loading…</p>
 		);
 	}
-	const missing = event.deliveries
-		.filter((one) => one.status !== "delivered")
-		.map((one) => one.app_id);
+	const appsWith = (status: Delivery["status"]) =>
+		event.deliveries
+			.filter((one) => one.status === status)
+			.map((one) => one.app_id);
 	const deliveries = [...event.deliveries].sort((a, b) =>
 		nameOf(a.app_id).localeCompare(nameOf(b.app_id)),
 	);
@@ -70,7 +71,8 @@ function EventPage() {
 					<SendAgain
 						which={{ events: [event.id] }}
 						apps={overview.apps}
-						to={missing}
+						to={appsWith("needs_you")}
+						waitingFor={appsWith("waiting")}
 					/>
 				</Section>
 			)}
@@ -106,7 +108,7 @@ function sentence(
 			const name = nameOf(delivery.app_id);
 			const app = apps.find((one) => one.id === delivery.app_id);
 			const tried = last
-				? `: ${count(tries.length, "try", "tries")}, last answer ${answer(last)}`
+				? `: ${count(tries.length, "try", "tries")}, ${failure(last)}`
 				: "";
 			parts.push(
 				status === "needs_you"
@@ -127,7 +129,26 @@ const and = (names: string[]) =>
 		? names.join()
 		: `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
-const answer = (one: Try) => one.http_status ?? one.error ?? "nothing";
+const TOO_SLOW = /^No reply within (.+)$/;
+
+/** What went wrong in a try, to go on after a comma. */
+function failure({ http_status, error }: Try) {
+	if (http_status) return `last answer ${http_status}`;
+	const limit = error?.match(TOO_SLOW)?.[1];
+	if (limit) return `it didn't reply within ${limit}`;
+	return error ? `last problem: ${error}` : "it didn't reply";
+}
+
+function outcome(one: Try, finishedAt: number) {
+	const took = `${(finishedAt - one.started_at).toLocaleString()} ms`;
+	if (one.http_status) {
+		const word = one.http_status < 300 ? "Got it" : "Failed";
+		return `${word}: ${one.http_status} after ${took}`;
+	}
+	const limit = one.error?.match(TOO_SLOW)?.[1];
+	if (limit) return `Failed: it didn't reply within ${limit}`;
+	return `Failed: ${one.error ?? "no reply"} after ${took}`;
+}
 
 function Facts({ event }: { event: Event }) {
 	const facts = [
@@ -178,7 +199,7 @@ function Tries(props: { delivery: Delivery; tries: Try[]; now: number }) {
 					<li key={one.number} className="py-2">
 						<p>
 							{one.finished_at
-								? `${one.http_status && one.http_status < 300 ? "Got it" : "Failed"}: ${answer(one)} after ${(one.finished_at - one.started_at).toLocaleString()} ms`
+								? outcome(one, one.finished_at)
 								: now - one.started_at < 60_000
 									? "Waiting for its answer…"
 									: "We stopped before it answered, so we try again"}

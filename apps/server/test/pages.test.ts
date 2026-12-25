@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { migrations } from "@mint/db/test/fake-d1";
 import { sampleEvent } from "@mint/senders/samples";
 
-import { World } from "./world";
+import { overviewOf, World } from "./world";
 
 /** What the different kinds have. */
 type Sample = {
@@ -94,7 +94,7 @@ describe("the test address", () => {
 
 	test("counts towards the day's limit", async () => {
 		await post();
-		expect((await demo.api.overview({})).today.events).toBe(1);
+		expect((await overviewOf(demo.api)).today.events).toBe(1);
 	});
 
 	test("its events are never sent to an app that isn't a test app", async () => {
@@ -315,7 +315,7 @@ describe("the outage report", () => {
 
 	test("the overview says when the alert comes", async () => {
 		await down();
-		const [app, healthy] = (await demo.api.overview({})).apps;
+		const [app, healthy] = (await overviewOf(demo.api)).apps;
 		expect(app?.outage?.id).toBe("o");
 		expect(app?.alert_at).toBe(5 + 600_000);
 		expect(healthy).toMatchObject({ outage: null, alert_at: null });

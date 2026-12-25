@@ -4,7 +4,7 @@ import { DEMO_LIMITS, day } from "@mint/senders/limits";
 
 import app from "../src/index";
 import { networkOf } from "../src/network";
-import { World } from "./world";
+import { overviewOf, World } from "./world";
 
 const status = (call: Promise<unknown>) =>
 	call.then(
@@ -26,7 +26,7 @@ describe("starting", () => {
 		const { saved, error } = await a.api.sendSamples({ count: 10 });
 		expect([saved.length, error]).toEqual([10, null]);
 		expect(world.rows("SELECT * FROM deliveries")).toHaveLength(20);
-		expect((await a.api.overview({})).today.events).toBe(10);
+		expect((await overviewOf(a.api)).today.events).toBe(10);
 	});
 
 	test("only stores hashes of what opens a sandbox", async () => {
@@ -76,7 +76,8 @@ test("a closed sandbox opens for nobody and takes no events", async () => {
 	const link = await api.makeLink({});
 	await api.sendSamples({ count: 1 });
 	world.sqlite.run("UPDATE sandboxes SET closed_at = 1 WHERE kind = 'demo'");
-	expect(await status(api.overview({}))).toBe(401);
+	expect(await api.overview({})).toBeNull();
+	expect(await status(api.events({}))).toBe(401);
 	const open = world.browser().api.open({ ...link, leaveCurrent: false });
 	expect(await status(open)).toBe(404);
 	const reply = await world.post(path, { method: "POST", body: "{}" });
@@ -93,7 +94,7 @@ describe("the private link", () => {
 		const open = { key, leaveCurrent: false };
 		expect(await phone.api.open(open)).toEqual({ opened: true });
 		expect(phone.context.key).not.toBe(laptop.context.key);
-		expect((await phone.api.overview({})).apps).toEqual(laptop.overview.apps);
+		expect((await overviewOf(phone.api)).apps).toEqual(laptop.overview.apps);
 		// Twice adds nothing.
 		const keys = world.rows("SELECT * FROM sandbox_keys").length;
 		await phone.api.open(open);
@@ -109,7 +110,7 @@ describe("the private link", () => {
 		await api.makeLink({});
 		const late = world.browser().api.open({ ...old, leaveCurrent: false });
 		expect(await status(late)).toBe(404);
-		expect(await status(phone.api.overview({}))).toBe(200);
+		expect(await phone.api.overview({})).not.toBeNull();
 	});
 
 	test("is not a cookie, and a cookie is not a link", async () => {
@@ -118,7 +119,8 @@ describe("the private link", () => {
 		const { key } = await api.makeLink({});
 		const other = world.browser();
 		other.context.key = key;
-		expect(await status(other.api.overview({}))).toBe(401);
+		expect(await other.api.overview({})).toBeNull();
+		expect(await status(other.api.events({}))).toBe(401);
 		const cookie = { key: context.key ?? "", leaveCurrent: false };
 		expect(await status(world.browser().api.open(cookie))).toBe(404);
 	});
@@ -133,7 +135,7 @@ describe("the private link", () => {
 		});
 		expect(mine.context.key).toBe(key);
 		await mine.api.open({ ...link, leaveCurrent: true });
-		expect((await mine.api.overview({})).apps).toEqual(theirs.overview.apps);
+		expect((await overviewOf(mine.api)).apps).toEqual(theirs.overview.apps);
 	});
 });
 
@@ -250,7 +252,7 @@ describe("the switch", () => {
 		await api.setMode({ app: one.id, mode: "fail" });
 		expect(world.woken).toEqual([]);
 		await api.setMode({ app: one.id, mode: "ok" });
-		const [paused] = (await api.overview({})).apps;
+		const [paused] = (await overviewOf(api)).apps;
 		expect(paused?.next_probe_at).toBeLessThanOrEqual(Date.now());
 		expect(world.woken).toEqual([one.id]);
 	});
@@ -268,7 +270,7 @@ test("alerts only go to Slack or Discord", async () => {
 	}
 	const url = "https://discord.com/api/webhooks/1/made-up";
 	expect(await api.setAlertChannel({ url })).toEqual({ on: true });
-	const overview = await api.overview({});
+	const overview = await overviewOf(api);
 	expect(overview.hasAlertChannel).toBe(true);
 	expect(JSON.stringify(overview)).not.toContain("made-up");
 });

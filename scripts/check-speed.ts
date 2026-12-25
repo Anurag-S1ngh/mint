@@ -34,14 +34,20 @@ async function visitor() {
 		}),
 	);
 	await api.start({});
-	const [orders, stock] = (await api.overview({})).apps;
+	const [orders, stock] = (await overviewOf(api)).apps;
 	if (!orders || !stock) throw new Error("The demo has no test apps");
 	const app = async (id: string) => {
-		const found = (await api.overview({})).apps.find((one) => one.id === id);
+		const found = (await overviewOf(api)).apps.find((one) => one.id === id);
 		if (!found) throw new Error("The app is gone");
 		return found;
 	};
 	return { api, app, orders: orders.id, stock: stock.id };
+}
+
+async function overviewOf(api: AppRouterClient) {
+	const overview = await api.overview({});
+	if (!overview) throw new Error("This visitor has no sandbox");
+	return overview;
 }
 
 async function until(seconds: number, ok: () => Promise<boolean>) {

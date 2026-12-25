@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { appRouter } from "@mint/api/routers/index";
 
-import { World } from "./world";
+import { overviewOf, World } from "./world";
 
 /** A sandbox with something of everything in it. */
 async function busySandbox(world: World) {
@@ -64,7 +64,7 @@ test("nobody can see or change another sandbox, whatever they try", async () => 
 		open: () => refused(api.open({ key: "x".repeat(43), leaveCurrent: true })),
 		makeLink: () => api.makeLink({}),
 		overview: async () =>
-			expect((await api.overview({})).apps.map((a) => a.id)).not.toContain(
+			expect((await overviewOf(api)).apps.map((a) => a.id)).not.toContain(
 				theirs.app.id,
 			),
 		setMode: () => refused(api.setMode({ app: theirs.app.id, mode: "fail" })),
@@ -206,6 +206,11 @@ test("without a sandbox, every action but opening one is refused", async () => {
 		context.key = key;
 		for (const [name, call] of Object.entries(api)) {
 			if (name === "start" || name === "open") continue;
+			if (name === "overview") {
+				// Every page asks this first, so "nothing yet" is an answer.
+				expect(await api.overview({})).toBeNull();
+				continue;
+			}
 			const status = await (call as (input: object) => Promise<unknown>)(
 				{},
 			).catch((error) => error.status);

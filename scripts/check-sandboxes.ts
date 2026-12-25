@@ -42,6 +42,12 @@ const statusOf = (call: Promise<unknown>) =>
 		(error) => error.status as number,
 	);
 
+async function overviewOf(api: AppRouterClient) {
+	const overview = await api.overview({});
+	if (!overview) throw new Error("This visitor has no sandbox");
+	return overview;
+}
+
 async function until(
 	what: string,
 	seconds: number,
@@ -63,9 +69,13 @@ check("the site opens", page.ok && (await page.text()).includes('id="app"'));
 check("so does the address of a link", (await fetch(`${site}/open`)).ok);
 
 const [mine, other] = [browser(), browser()];
-check("nothing without a sandbox", (await statusOf(mine.overview({}))) === 401);
+check(
+	"nothing without a sandbox",
+	(await mine.overview({})) === null &&
+		(await statusOf(mine.events({}))) === 401,
+);
 await Promise.all([mine.start({}), other.start({})]);
-const [orders, stock] = (await mine.overview({})).apps;
+const [orders, stock] = (await overviewOf(mine)).apps;
 if (!orders || !stock) throw new Error("The demo has no test apps");
 
 const oneEvent = async () => {
@@ -113,7 +123,7 @@ check(
 	`${((Date.now() - started) / 1000).toFixed(1)} s`,
 );
 const app = async (id: string) =>
-	(await mine.overview({})).apps.find((one) => one.id === id);
+	(await overviewOf(mine)).apps.find((one) => one.id === id);
 await until("the healthy app has everything", 30, async () => {
 	return (await app(stock.id))?.waiting === 0;
 });
@@ -166,7 +176,7 @@ const link = await mine.makeLink({});
 await phone.open({ ...link, leaveCurrent: false });
 check(
 	"the private link opens the same sandbox",
-	(await phone.overview({})).apps[0]?.id === orders.id,
+	(await overviewOf(phone)).apps[0]?.id === orders.id,
 );
 await mine.makeLink({});
 check(

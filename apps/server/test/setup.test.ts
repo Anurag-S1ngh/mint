@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 
-import { World } from "./world";
+import { overviewOf, World } from "./world";
 
 type Demo = Awaited<ReturnType<World["demo"]>>;
 let world: World;
@@ -37,7 +37,7 @@ describe("the setup page", () => {
 		await demo.api.setSecret({ secret });
 		expect((await demo.api.held({}))[0]?.checking).toBe(1);
 		// A secret someone entered is never shown again.
-		expect((await demo.api.overview({})).stripe.secret).toBeNull();
+		expect((await overviewOf(demo.api)).stripe.secret).toBeNull();
 	});
 
 	test("saves an alert channel only if a message gets through, and never shows it", async () => {
@@ -54,7 +54,7 @@ describe("the setup page", () => {
 		await demo.api.setAlertChannel({ url });
 		const setup = await demo.api.setup({});
 		expect(setup.channel).toBe("Discord");
-		const seen = JSON.stringify([setup, await demo.api.overview({})]);
+		const seen = JSON.stringify([setup, await overviewOf(demo.api)]);
 		expect(seen).not.toContain("secret-part");
 
 		await demo.api.setAlertChannel({ url: null });
@@ -88,20 +88,20 @@ describe("the setup page", () => {
 });
 
 describe("speeding up time", () => {
-	const spedUp = async () => (await demo.api.overview({})).spedUp;
+	const spedUp = async () => (await overviewOf(demo.api)).spedUp;
 	const run = (sql: string) => world.sqlite.run(sql);
 
 	test("changes the waits of this sandbox and no other", async () => {
 		const other = await world.demo();
 		await demo.api.setSpeed({ spedUp: true });
-		const { waits } = await demo.api.overview({});
+		const { waits } = await overviewOf(demo.api);
 		expect(waits).toMatchObject({
 			alertAfter: 10_000,
 			remindAfter: 30_000,
 			giveUpAfter: 60_000,
 			replyWithin: 3_000,
 		});
-		expect((await other.api.overview({})).waits.alertAfter).toBe(600_000);
+		expect((await overviewOf(other.api)).waits.alertAfter).toBe(600_000);
 		await demo.api.setSpeed({ spedUp: false });
 		expect(await spedUp()).toBe(false);
 	});

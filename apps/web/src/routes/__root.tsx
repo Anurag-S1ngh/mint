@@ -8,7 +8,6 @@ import {
 import { Problem } from "@/components/basics";
 import { SpeedBanner } from "@/components/speed";
 import { TryIt } from "@/components/try-it";
-import { isSignedOut } from "@/lib/orpc";
 import { useOverview } from "@/lib/overview";
 
 export const Route = createRootRoute({
@@ -49,7 +48,8 @@ function Root() {
 
 function Sandbox() {
 	const overview = useOverview();
-	if (isSignedOut(overview.error)) {
+	// No sandbox in this browser yet.
+	if (overview.data === null) {
 		return (
 			<main>
 				<TryIt />

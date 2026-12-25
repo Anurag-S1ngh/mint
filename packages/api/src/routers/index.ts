@@ -79,9 +79,12 @@ export const appRouter = {
 		key: await replaceLink(context.db, context.sandbox.id, Date.now()),
 	})),
 
-	overview: visitor.handler(({ context }) =>
-		context.sandbox.overview(Date.now()),
-	),
+	/** Null without a sandbox: every page asks this first, so it's no error. */
+	overview: anyone.handler(async ({ context }) => {
+		const now = Date.now();
+		const id = await findSandbox(context.db, context.key, "device", now);
+		return id ? new Sandbox(context, id).overview(now) : null;
+	}),
 
 	setMode: visitor
 		.input(z.object({ app: id, mode: z.enum(["ok", "fail", "slow"]) }))

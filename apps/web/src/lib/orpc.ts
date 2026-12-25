@@ -4,10 +4,6 @@ import { RPCLink } from "@orpc/client/fetch";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { QueryClient } from "@tanstack/react-query";
 
-/** No sandbox in this browser yet. */
-export const isSignedOut = (error: unknown) =>
-	error instanceof ORPCError && error.status === 401;
-
 /** The server said no, and trying again doesn't change that. */
 const isRefused = (error: unknown) =>
 	error instanceof ORPCError && error.status < 500;
