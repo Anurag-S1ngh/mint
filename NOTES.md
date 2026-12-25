@@ -794,6 +794,28 @@ Deployed database, intake, delivery, test app and web. Later intake alone, for a
 - **Database reads:** 81% of the day's reads came from one query in our check scripts, which looked at every event once a second. It uses the index now: 257 rows instead of 3,189. The product was not the cause. After the tests: 4.2 of 5 million reads and 79,000 of 100,000 writes in 24 hours.
 - Two crash tests hit their 60 s limit when everything ran at once, and passed alone in 41 and 44 s.
 
+### Fewer database writes, and step 7 (built locally on 25 Dec, not deployed)
+
+Rows written per event for two apps, measured locally with the real queries:
+
+|                                                      | Before   | After    |
+| ---------------------------------------------------- | -------- | -------- |
+| Normal event, two healthy apps                       | 21       | 19       |
+| Event during an outage, one healthy and one down app | about 25 | about 22 |
+| Each try while an app is paused, one a minute        | 7        | 6        |
+
+- Saving an event is 11 of those rows. The history of tries and the events of an outage are now stored by their key, so each row no longer needs a second write for an index. An app's health is only written when it changed.
+- **Not done:** the same change for `deliveries` would save more, but its table has to be copied while events arrive, and one saved in between could be lost.
+- **CPU of starting a demo:** it is the first request in a fresh copy of the Worker. Locally the first start takes 12 to 23 ms, later ones mostly 4 to 6. There is no easy fix, and Cloudflare stopped none.
+
+**An app of her own:** Setup sends the address a 6-digit code, signed like an event. Until the code is entered the app is in its own table, `new_apps`, which nothing that sends events reads.
+
+- Refused: anything but https, IP addresses in any spelling, local names, ports, passwords, Mint's own addresses. Redirects are never followed.
+- A code works for 30 minutes and 5 guesses. A demo can ask for 10 codes a day and add 2 apps.
+- We show the status an app answers with, never its reply.
+- **Only testable once deployed:** a public name that points to a private address. Cloudflare refuses that when it connects; the local version does not.
+- **Known limits:** an app can't be edited or removed. Unticking Stripe stops new events.
+
 **Before publishing `/ai/sessions`:** the test intake key appears in the raw session logs, so
 replace `INTAKE_KEY` and `STRIPE_WEBHOOK_SECRET` first.
 
