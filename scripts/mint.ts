@@ -34,7 +34,12 @@ export async function setApp(
 }
 
 /** Sends made-up events and returns how many were accepted. */
-export async function sendEvents(run: string, count: number, overMs = 0) {
+export async function sendEvents(
+	run: string,
+	count: number,
+	overMs = 0,
+	signWith = signingSecret,
+) {
 	const accepted = await Promise.all(
 		Array.from({ length: count }, async (_, i) => {
 			await Bun.sleep((i * overMs) / count);
@@ -44,7 +49,7 @@ export async function sendEvents(run: string, count: number, overMs = 0) {
 				customer: `Zoë 테스트 ${i}`,
 			});
 			const timestamp = Math.floor(Date.now() / 1000);
-			const signature = createHmac("sha256", signingSecret)
+			const signature = createHmac("sha256", signWith)
 				.update(`${timestamp}.${body}`)
 				.digest("hex");
 			const response = await fetch(`${base}/in/${key}/stripe`, {
