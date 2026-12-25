@@ -85,10 +85,13 @@ export async function readDeliveries(env: IntakeEnv, run: string) {
 		FROM events
 		JOIN deliveries ON deliveries.event_id = events.id
 		JOIN apps ON apps.id = deliveries.app_id
-		WHERE events.source = 'stripe' AND events.event_id GLOB ?
+		WHERE events.source = 'stripe' AND events.verified_at IS NOT NULL
+			AND events.event_id >= ?1 AND events.event_id < ?2
 		GROUP BY apps.id, status`,
 	)
-		.bind(`evt_${run}_*`)
+		// A range instead of a pattern, because only that uses the index: the
+		// scripts ask every second. "`" comes right after "_".
+		.bind(`evt_${run}_`, `evt_${run}\``)
 		.all();
 	return Response.json({ apps: results });
 }
