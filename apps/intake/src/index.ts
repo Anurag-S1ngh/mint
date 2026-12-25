@@ -1,8 +1,8 @@
+import { checkStripeEvent } from "@mint/senders/stripe";
 import { exactText } from "./body";
 import { reachTestApp, readDeliveries, readSaved, setTestApp } from "./checks";
 import type { IntakeEnv } from "./env";
 import { MAX_BODY_BYTES } from "./limits";
-import { checkStripeEvent } from "./stripe";
 
 // Plain Worker code and SQL on purpose: a framework and an ORM add startup
 // work, and the free plan allows only 10 ms of CPU per request.
