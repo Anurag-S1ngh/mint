@@ -519,7 +519,7 @@ read more, which was not measured.
 
 ## Held events
 
-Built and tested locally on 25 December 2026. Not deployed yet.
+Built, tested and deployed on 25 December 2026 (`mint-db`, `mint-delivery` and `mint-intake`).
 
 - **Secret:** kept in `senders`, changed without a deploy, never shown again. Until the first change we
   use the one from the deploy. Changing it needs `SETUP_KEY`, because senders know the intake address.
@@ -546,6 +546,39 @@ Built and tested locally on 25 December 2026. Not deployed yet.
 | Those 980 after the fix                     | All delivered in 3.9 seconds, none sent twice       |
 | A never-checked event with a good signature | Accepted and delivered by the one-minute check      |
 | Crash at every step                         | Nothing lost, each event delivered                  |
+
+### Live held-events test
+
+Before the deploy, 639 old test events that had never been accepted were deleted by exact ID. All 2,037
+accepted events were still there afterwards, and again after the tests.
+
+| Live, 25 December 2026                                   | Result                                                 |
+| -------------------------------------------------------- | ------------------------------------------------------ |
+| 60 events and one copy, signed with a secret Mint lacked | 61 saved and held, 0 delivered                         |
+| After changing the secret in Mint                        | 60 of 60 delivered to each app, one try each, in 2.6 s |
+| Duplicates                                               | The copy was marked as one. Nothing was sent twice     |
+| 3 fakes                                                  | Stayed held, then cleared. Nothing else was deleted    |
+
+One Discord message, confirmed at 01:42:29 UTC: "61 Stripe events are held because we couldn't confirm
+they came from Stripe. They are saved but not delivered. If you changed the signing secret in Stripe,
+update it in Mint and we'll check them again." A second, for the 3 fakes, was written but skipped,
+because they were cleared before it was sent.
+
+| CPU time                          | Requests or runs seen | Highest   | Middle |
+| --------------------------------- | --------------------- | --------- | ------ |
+| Intake, normal event              | all 101               | 4 ms      | 1 ms   |
+| Intake, held event, 61 at once    | 50 of 61              | **17 ms** | 2 ms   |
+| Recheck, per batch                | 2                     | 3 ms      | 2.5 ms |
+| Sender, per run of up to 40 sends | 23                    | 44 ms     | 4 ms   |
+
+**5 of those 50 held events used more than the free plan's 10 ms.** All were answered and saved. The burst
+came about 20 seconds after the deploy, so new Workers starting up is a likely part of it. A failed
+signature is also checked twice. Neither is proven. If Cloudflare did stop one, Stripe would get an
+error and send it again.
+
+Normal delivery didn't get slower: middle 45 ms (39 to 43 before), slowest 114 ms (96 to 143 before).
+A normal event should write as many rows as before, because its new columns and index stay empty.
+Holding one writes about 4: 1 measured for the count, and 3 worked out for the event and its indexes.
 
 **Before publishing `/ai/sessions`:** the test intake key appears in the raw session logs, so
 replace `INTAKE_KEY` and `STRIPE_WEBHOOK_SECRET` first.
