@@ -2,11 +2,13 @@ import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
 import { asD1, migratedDatabase, migrations } from "@mint/db/test/fake-d1";
+import { MAX_HELD_BYTES, MAX_HELD_EVENTS } from "@mint/senders/held";
 import Stripe from "stripe";
 
 import type { IntakeEnv } from "./env";
 import worker from "./index";
 import { MAX_BODY_BYTES } from "./limits";
+import { forgetSecret } from "./secret-cache";
 
 const SECRET = "whsec_made_up_for_tests";
 const EVENT = '{"id":"evt_1","amount": 4200,"customer":"Zoë 테스트"}';
@@ -14,7 +16,7 @@ const EVENT = '{"id":"evt_1","amount": 4200,"customer":"Zoë 테스트"}';
 describe("saving", () => {
 	test("returns an error, never 200, when the event can't be saved", async () => {
 		const brokenDb = {
-			prepare: () => ({ bind: () => ({}) }),
+			prepare: () => ({ bind: () => ({ first: async () => null }) }),
 			batch() {
 				throw new Error("D1 is down");
 			},
@@ -251,12 +253,146 @@ describe("creating deliveries", () => {
 	});
 });
 
+describe("changing the secret", () => {
+	const NEW = "whsec_new";
+	const change = (sqlite: Database) =>
+		sqlite.run("UPDATE senders SET secret = ?, secret_version = 1", [NEW]);
+
+	test("the new one works at once, even if a Worker remembers the old one", async () => {
+		const sqlite = migratedDatabase();
+		const DB = asD1(sqlite);
+		await send({ DB });
+		change(sqlite);
+		const body = '{"id":"evt_2"}';
+		const signature = await sign(body, { secret: NEW });
+		const reply = await send({ DB, body, signature, remember: true });
+		expect(await reply.json()).toMatchObject({ status: "accepted" });
+	});
+
+	test("the old one no longer works, and we note what it was checked with", async () => {
+		const sqlite = migratedDatabase();
+		change(sqlite);
+		const reply = await send({ DB: asD1(sqlite) });
+		expect(await reply.json()).toMatchObject({ status: "held" });
+		expect(rows(sqlite)[0]).toMatchObject({ checked_version: 1 });
+	});
+});
+
+describe("the limit on held events", () => {
+	const sender = (sqlite: Database) =>
+		sqlite.query("SELECT * FROM senders").get() as {
+			held_count: number;
+			held_bytes: number;
+			refused_at: number | null;
+		};
+
+	test("counts held events and their size, not accepted ones", async () => {
+		const sqlite = migratedDatabase();
+		const DB = asD1(sqlite);
+		await send({ DB });
+		await send({ DB, signature: "" });
+		const row = sqlite
+			.query(
+				"SELECT length(CAST(body AS BLOB)) + length(headers) AS size FROM events WHERE verified_at IS NULL",
+			)
+			.get() as { size: number };
+		expect(sender(sqlite)).toMatchObject({
+			held_count: 1,
+			held_bytes: row.size,
+			refused_at: null,
+		});
+	});
+
+	test.each([
+		["events", "held_count", MAX_HELD_EVENTS - 1],
+		["bytes", "held_bytes", MAX_HELD_BYTES - 100],
+	])(
+		"too many %s: refuses fakes, still accepts good ones",
+		async (_, column, almost) => {
+			const sqlite = migratedDatabase();
+			const DB = asD1(sqlite);
+			sqlite.run(`UPDATE senders SET ${column} = ?`, [almost]);
+			const first = await send({ DB, signature: "" });
+			expect(first.status).toBe(200);
+			const second = await send({ DB, signature: "" });
+			expect(second.status).toBe(503);
+			const { refused_at } = sender(sqlite);
+			expect(refused_at).not.toBeNull();
+			await send({ DB, signature: "" });
+			expect(sender(sqlite).refused_at).toBe(refused_at);
+			expect(await (await send({ DB })).json()).toMatchObject({
+				status: "accepted",
+			});
+			expect(rows(sqlite)).toHaveLength(2);
+		},
+	);
+});
+
+describe("setup", () => {
+	const calls: unknown[][] = [];
+	const setup = (
+		what: string,
+		method: string,
+		body?: unknown,
+		key = "setup-key",
+	) =>
+		worker.fetch(
+			new Request(`https://intake.test/setup/stripe/${what}`, {
+				method,
+				headers: { authorization: `Bearer ${key}` },
+				body: body === undefined ? undefined : JSON.stringify(body),
+			}) as Parameters<typeof worker.fetch>[0],
+			{
+				INTAKE_KEY: "right-key",
+				SETUP_KEY: "setup-key",
+				DELIVERY: {
+					setSecret: async (...args: unknown[]) => void calls.push(args),
+					listHeld: async () => [],
+					clearHeld: async (...args: unknown[]) => calls.push(args),
+				},
+			} as unknown as IntakeEnv,
+			{} as ExecutionContext,
+		);
+
+	test("needs its own key: the intake key is not enough", async () => {
+		for (const key of ["right-key", "", "wrong"]) {
+			for (const [what, method] of [
+				["secret", "PUT"],
+				["held", "GET"],
+				["held", "DELETE"],
+			] as const) {
+				const body = method === "GET" ? undefined : {};
+				expect((await setup(what, method, body, key)).status).toBe(401);
+			}
+		}
+		expect(calls).toEqual([]);
+	});
+
+	test("refuses what can't be a signing secret, and never repeats it", async () => {
+		for (const secret of ["", "sk_live_made_up", 5, undefined]) {
+			const reply = await setup("secret", "PUT", { secret });
+			expect(reply.status).toBe(400);
+			expect(await reply.text()).not.toContain("made_up");
+		}
+		const reply = await setup("secret", "PUT", { secret: " whsec_abc\n" });
+		expect(await reply.text()).not.toContain("abc");
+		expect(calls).toEqual([["stripe", "whsec_abc"]]);
+	});
+
+	test("deleting needs a list of events", async () => {
+		expect((await setup("held", "DELETE", {})).status).toBe(400);
+		expect((await setup("held", "DELETE", { ids: "all" })).status).toBe(400);
+	});
+});
+
 type Sent = {
 	DB: D1Database;
 	path: string;
 	body: string | Buffer;
 	signature: string;
 	secret: string;
+	/** Keep what the Worker remembers from the previous request. */
+	remember: boolean;
 };
 
 async function send({
@@ -265,7 +401,9 @@ async function send({
 	body = EVENT,
 	signature,
 	secret = SECRET,
+	remember = false,
 }: Partial<Sent>) {
+	if (!remember) forgetSecret();
 	const signed = signature ?? (await sign(String(body)));
 	const env = {
 		DB,
@@ -278,7 +416,9 @@ async function send({
 		body,
 	});
 	const woken: string[][] = [];
-	env.DELIVERY = { wake: async (appIds) => void woken.push(appIds) };
+	env.DELIVERY = {
+		wake: async (appIds) => void woken.push(appIds),
+	} as typeof env.DELIVERY;
 	const reply = await worker.fetch(
 		request as Parameters<typeof worker.fetch>[0],
 		env,
