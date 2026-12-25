@@ -502,8 +502,7 @@ in three bursts during it. Times are when Discord confirmed it had saved the mes
 | Slowest                                               | 129, 47 and 70 ms      | 143, 96, 100 and 103 ms |
 
 **A typical delivery is about 15 ms slower.** The likely cause, not proven: the alert check runs after
-every batch, and an event that arrives during it waits. Skipping the check when nothing is wrong
-should remove most of it.
+every batch, and an event that arrives during it waits. Skipping the check when nothing is wrong should remove most of it. Decided on 25 December 2026 to leave it as a known limit.
 
 | CPU time                          | Before: highest / middle | After: highest / middle |
 | --------------------------------- | ------------------------ | ----------------------- |
