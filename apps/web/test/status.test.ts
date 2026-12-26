@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test";
 
-import { shortStatusOf } from "../src/lib/status";
+import { statusParts } from "../src/lib/status";
 
-type Event = Parameters<typeof shortStatusOf>[0];
+type Event = Parameters<typeof statusParts>[0];
 type Status = Event["deliveries"][number]["status"];
 
 const status = (deliveries: [Status, number][], rest: Partial<Event> = {}) =>
-	shortStatusOf(
+	statusParts(
 		{
 			held: 0,
 			duplicate: 0,
@@ -19,7 +19,7 @@ const status = (deliveries: [Status, number][], rest: Partial<Event> = {}) =>
 			...rest,
 		},
 		(app) => (app === "orders" ? "Orders" : "Billing"),
-	);
+	).map((part) => part.text);
 
 test("names no app when every app got it, however many tries it took", () => {
 	expect(
@@ -27,8 +27,8 @@ test("names no app when every app got it, however many tries it took", () => {
 			["delivered", 1],
 			["delivered", 5],
 		]),
-	).toBe("Delivered");
-	expect(status([["delivered", 1]])).toBe("Delivered");
+	).toEqual(["Delivered"]);
+	expect(status([["delivered", 1]])).toEqual(["Delivered"]);
 });
 
 test("names the apps when they differ", () => {
@@ -37,13 +37,15 @@ test("names the apps when they differ", () => {
 			["waiting", 3],
 			["delivered", 1],
 		]),
-	).toBe("Billing: delivered · Orders: waiting after 3 tries");
+	).toEqual(["Billing: delivered", "Orders: waiting after 3 tries"]);
 });
 
 test("still says why an event was not sent on", () => {
-	expect(status([])).toBe("Saved. No app wants it");
-	expect(status([], { duplicate: 1 })).toBe("Arrived again, not sent again");
-	expect(status([], { held: 1, held_reason: "signature_missing" })).toBe(
+	expect(status([])).toEqual(["Saved. No app wants it"]);
+	expect(status([], { duplicate: 1 })).toEqual([
+		"Arrived again, not sent again",
+	]);
+	expect(status([], { held: 1, held_reason: "signature_missing" })).toEqual([
 		"Held: it has no signature",
-	);
+	]);
 });

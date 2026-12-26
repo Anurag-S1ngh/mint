@@ -11,9 +11,10 @@ import {
 	Section,
 	Title,
 } from "@/components/basics";
-import { EventLine, type EventRow } from "@/components/event-line";
+import { EventCells, type EventRow, EventTable } from "@/components/event-line";
 import { FirstSteps } from "@/components/first-steps";
 import { Icon } from "@/components/icon";
+import { pillsOf } from "@/components/pills";
 import { Roll } from "@/components/roll";
 import { count, duration, time, useNow } from "@/lib/format";
 import { appState, headline, whatNeedsYou, whatNext } from "@/lib/now";
@@ -25,7 +26,7 @@ import {
 	useLatest,
 	useOverview,
 } from "@/lib/overview";
-import { statusOf, whyFailing } from "@/lib/status";
+import { statusParts, whyFailing } from "@/lib/status";
 
 export const Route = createFileRoute("/")({ component: Now });
 
@@ -67,9 +68,9 @@ function Now() {
 				</ul>
 			</Section>
 			{somethingDown && <FirstSteps hasLink />}
-			<div className="grid gap-18 sm:gap-24 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
+			<div className="grid grid-cols-[minmax(0,1fr)] gap-18 sm:gap-24">
 				<Latest />
-				<div className={PARTS}>
+				<div className="grid gap-18 empty:hidden sm:gap-24 lg:grid-cols-2 lg:gap-16">
 					<LastOutage />
 					{data.stripe.held > 0 && (
 						<Section title="Held">
@@ -206,8 +207,9 @@ const LastOutage = memo(function LastOutage() {
 });
 
 const Latest = memo(function Latest() {
-	const { nameOf } = useOverview();
+	const { data, nameOf } = useOverview();
 	const events = useLatest();
+	const downApps = new Set(data?.apps.filter(isDown).map((app) => app.id));
 	return (
 		<Section title="Latest events">
 			<Problem error={events.error} />
@@ -220,17 +222,26 @@ const Latest = memo(function Latest() {
 					</Link>
 				</p>
 			)}
-			<ul className="divide-line divide-y">
-				{events.data?.slice(0, 5).map((event) => (
-					<li key={event.id}>
-						<EventLine event={event} status={statusOf(event, nameOf)} />
-					</li>
-				))}
-			</ul>
-			{(events.data?.length ?? 0) > 5 && (
-				<More to="/events" search={{}}>
-					See all events
-				</More>
+			{events.data && events.data.length > 0 && (
+				<EventTable
+					after={
+						events.data.length > 5 && (
+							<More to="/events" search={{}}>
+								See all events
+							</More>
+						)
+					}
+				>
+					{events.data.slice(0, 5).map((event) => (
+						<li key={event.id} className="flex px-4 sm:px-6">
+							<EventCells
+								event={event}
+								pills={pillsOf(statusParts(event, nameOf), downApps)}
+								hasDay
+							/>
+						</li>
+					))}
+				</EventTable>
 			)}
 		</Section>
 	);

@@ -5,23 +5,23 @@ import {
 } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BarKey, fillOf, Mark, Strip } from "@/components/bars";
+import { BarKey, fillOf, Strip } from "@/components/bars";
 import { Button, Page, Problem } from "@/components/basics";
 import { Choose } from "@/components/choose";
 import {
-	EventColumns,
-	EventHead,
-	EventLine,
+	EventCells,
 	type EventRow,
+	EventTable,
 	who,
 } from "@/components/event-line";
 import { Checkbox } from "@/components/field";
 import { Icon } from "@/components/icon";
+import { type Pill, pillsOf } from "@/components/pills";
 import { SendAgain } from "@/components/send-again";
-import { clock, count, day } from "@/lib/format";
+import { count, day } from "@/lib/format";
 import { client, orpc } from "@/lib/orpc";
 import { BUSY, isAnyWaiting, isDown, useOverview } from "@/lib/overview";
-import { shortStatusOf } from "@/lib/status";
+import { statusParts } from "@/lib/status";
 
 const STATUSES = {
 	waiting: "Waiting",
@@ -140,17 +140,23 @@ function Search({ filters }: { filters: Filters }) {
 	);
 }
 
-/** Only a row that changed is drawn again, the list can be long. */
-const Row = memo(function Row(props: {
+type RowProps = {
 	event: EventRow;
-	status: string;
-	isDown: boolean;
+	pills: Pill[];
 	isChosen: boolean;
 	onToggle: (id: string) => void;
-}) {
-	const { event, status } = props;
-	const when = clock(event.received_at);
-	const mark = <Mark fill={fillOf(event)} isDown={props.isDown} />;
+};
+
+/** The pills are made again each time, mostly the same ones. */
+const isSame = (a: RowProps, b: RowProps) =>
+	a.event === b.event &&
+	a.isChosen === b.isChosen &&
+	a.onToggle === b.onToggle &&
+	JSON.stringify(a.pills) === JSON.stringify(b.pills);
+
+/** Only a row that changed is drawn again, the list can be long. */
+const Row = memo(function Row(props: RowProps) {
+	const { event } = props;
 	return (
 		<li className="has-checked:bg-blue/8 flex items-start gap-1 pr-4 pl-1 sm:pr-6 sm:pl-3">
 			<Checkbox
@@ -161,13 +167,10 @@ const Row = memo(function Row(props: {
 				checked={props.isChosen}
 				onChange={() => props.onToggle(event.id)}
 			/>
-			<EventColumns {...{ event, status, when, mark }} />
-			<div className="flex min-w-0 flex-1 @4xl:hidden">
-				<EventLine {...{ event, status, when, mark }} />
-			</div>
+			<EventCells event={event} pills={props.pills} />
 		</li>
 	);
-});
+}, isSame);
 
 function List({ filters }: { filters: Filters }) {
 	const { data: overview, interval, nameOf } = useOverview();
@@ -231,7 +234,9 @@ function List({ filters }: { filters: Filters }) {
 			name: who(event),
 			fill: fillOf(event),
 			isDown: waitsForDown(event),
-			status: shortStatusOf(event, nameOf),
+			status: statusParts(event, nameOf)
+				.map((part) => part.text)
+				.join(" · "),
 		}))
 		.reverse();
 	const toggle = useCallback(
@@ -300,21 +305,17 @@ function List({ filters }: { filters: Filters }) {
 			{byDay(shown).map(({ name, events }) => (
 				<section key={name} className="space-y-5">
 					<h2 className="heading text-xl">{name}</h2>
-					<div className="panel @container overflow-hidden">
-						<EventHead />
-						<ul className="divide-line divide-y">
-							{events.map((event) => (
-								<Row
-									key={event.id}
-									event={event}
-									status={shortStatusOf(event, nameOf)}
-									isDown={waitsForDown(event)}
-									isChosen={chosen.has(event.id)}
-									onToggle={toggle}
-								/>
-							))}
-						</ul>
-					</div>
+					<EventTable hasCheckboxes>
+						{events.map((event) => (
+							<Row
+								key={event.id}
+								event={event}
+								pills={pillsOf(statusParts(event, nameOf), downApps)}
+								isChosen={chosen.has(event.id)}
+								onToggle={toggle}
+							/>
+						))}
+					</EventTable>
 				</section>
 			))}
 			{events.hasNextPage && (

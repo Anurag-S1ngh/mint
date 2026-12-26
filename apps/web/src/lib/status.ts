@@ -36,8 +36,14 @@ export function deliveryStatus({ status, attempts }: Omit<Delivery, "app">) {
 		: `waiting after ${count(attempts, "try", "tries")}`;
 }
 
-/** What became of an event, in one line. */
-export function statusOf(
+/** What to say about an event, and which of its deliveries that is about. */
+export type StatusPart = { text: string; deliveries: Delivery[] };
+
+/**
+ * What became of an event. The apps have no name when it is the same at all of
+ * them.
+ */
+export function statusParts(
 	event: {
 		held: number;
 		duplicate: number;
@@ -45,35 +51,27 @@ export function statusOf(
 		deliveries: Delivery[];
 	},
 	nameOf: (app: string) => string,
-) {
-	if (event.duplicate) return "Arrived again, not sent again";
+): StatusPart[] {
+	const { deliveries } = event;
+	const none = (text: string) => [{ text, deliveries: [] }];
+	if (event.duplicate) return none("Arrived again, not sent again");
 	if (event.held) {
-		return `Held: ${HELD_REASONS[event.held_reason ?? ""] ?? "not confirmed"}`;
+		return none(
+			`Held: ${HELD_REASONS[event.held_reason ?? ""] ?? "not confirmed"}`,
+		);
 	}
-	if (event.deliveries.length === 0) return "Saved. No app wants it";
-	return byApp(event.deliveries, nameOf);
-}
-
-/** The same, but the apps have no name when it is the same at all of them. */
-export function shortStatusOf(
-	event: Parameters<typeof statusOf>[0],
-	nameOf: (app: string) => string,
-) {
-	const [first, ...others] = event.deliveries.map(deliveryStatus);
-	return !event.duplicate &&
-		!event.held &&
-		first &&
-		others.every((one) => one === first)
-		? capital(first)
-		: statusOf(event, nameOf);
-}
-
-function byApp(deliveries: Delivery[], nameOf: (app: string) => string) {
+	const [first, ...others] = deliveries.map(deliveryStatus);
+	if (!first) return none("Saved. No app wants it");
+	if (others.every((one) => one === first)) {
+		return [{ text: capital(first), deliveries }];
+	}
 	return deliveries
-		.map((one) => ({ name: nameOf(one.app), text: deliveryStatus(one) }))
+		.map((one) => ({ name: nameOf(one.app), one }))
 		.sort((a, b) => a.name.localeCompare(b.name))
-		.map(({ name, text }) => `${name}: ${text}`)
-		.join(" · ");
+		.map(({ name, one }) => ({
+			text: `${name}: ${deliveryStatus(one)}`,
+			deliveries: [one],
+		}));
 }
 
 export function whatHappened(

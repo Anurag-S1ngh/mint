@@ -39,6 +39,14 @@ export function time(at: number, exact = false) {
 	});
 }
 
+/** Such as "25 Dec", or nothing for today. */
+export function otherDay(at: number) {
+	const date = new Date(at);
+	return date.toDateString() === new Date().toDateString()
+		? null
+		: date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
 /** The time alone, for lists that already say which day it was. */
 export function clock(at: number) {
 	return new Date(at).toLocaleTimeString(undefined, {
