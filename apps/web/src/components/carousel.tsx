@@ -130,7 +130,7 @@ export function Carousel({ slides }: { slides: Slide[] }) {
 					})}
 				</ol>
 			</div>
-			<div className="mt-6 flex flex-col items-center">
+			<div className="relative mt-6 flex flex-col items-center">
 				{/* All in the same place, so the height never changes. The old one is
 				gone before the new one comes. */}
 				<ol className="grid text-center">
@@ -140,13 +140,14 @@ export function Carousel({ slides }: { slides: Slide[] }) {
 							className={`col-start-1 row-start-1 transition-opacity ${index === front ? "delay-250 duration-300" : "opacity-0 duration-250"}`}
 						>
 							<h3 className="heading text-xl">{name}</h3>
-							<p className="text-soft mx-auto mt-2 max-w-80 text-pretty">
+							<p className="text-soft mx-auto mt-2 max-w-80 text-pretty lg:max-w-none">
 								{text}
 							</p>
 						</li>
 					))}
 				</ol>
-				<div className="mt-3 flex items-center">
+				{/* Only for a keyboard: everyone else presses or swipes the phones. */}
+				<div className="absolute top-full mt-3 flex items-center not-has-focus-visible:pointer-events-none not-has-focus-visible:opacity-0">
 					{slides.map(({ name }, index) => (
 						<button
 							key={name}
