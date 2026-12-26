@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import {
 	type ComponentProps,
 	createContext,
@@ -178,6 +179,13 @@ export function Copy({
 				setTimeout(() => setState(label), 2000);
 			}}
 		>
+			{state === "Copied" && (
+				<Check
+					aria-hidden="true"
+					strokeWidth={3}
+					className="ticking text-blue -ml-1 size-4 shrink-0"
+				/>
+			)}
 			<span aria-live="polite">{state}</span>
 		</Button>
 	);
