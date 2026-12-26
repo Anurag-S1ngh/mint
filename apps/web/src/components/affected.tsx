@@ -1,20 +1,22 @@
+import { Coffee, Lamp, Package, ShoppingBag } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
 import { count, money, time } from "@/lib/format";
 import { lean, useSeen, useTurns } from "@/lib/motion";
 import { OUTAGE, ROWS } from "@/lib/recorded";
 import { outageProgress, outageTitle, whatHappened } from "@/lib/status";
-import { Face } from "./characters";
 import { Tick } from "./icon";
 import { Roll } from "./roll";
 
-/** A colour for each of the customers, and what stands for their order. */
-const LOOKS = [
-	{ color: "#00b3ff", thing: <Parcel /> },
-	{ color: "#ffce6d", thing: <Lamp /> },
-	{ color: "#0aa96a", thing: <Mug /> },
-	{ color: "#ff7a4d", thing: <Bag /> },
-];
+/** Stands for each of the four orders. */
+const THINGS = [Package, Lamp, Coffee, ShoppingBag];
+
+const initials = (name: string) =>
+	name
+		.split(" ")
+		.map((part) => part[0])
+		.slice(0, 2)
+		.join("");
 
 /** A real outage report, taken apart. Every card shows the same customer. */
 export function Affected() {
@@ -47,19 +49,12 @@ export function Affected() {
 									index === chosen ? "bg-[#333332]" : ""
 								}`}
 							>
-								<svg
+								<span
 									aria-hidden="true"
-									viewBox="-50 -50 100 100"
-									className="size-11 shrink-0"
+									className={`flex size-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white transition-colors duration-500 ${index === chosen ? "bg-blue" : "bg-[#333332]"}`}
 								>
-									<circle r="50" fill={LOOKS[index]?.color} />
-									<g transform="translate(0 -6)">
-										<Face
-											mood={index === chosen ? "happy" : "calm"}
-											wide={17}
-										/>
-									</g>
-								</svg>
+									{initials(one.name)}
+								</span>
 								<span className="min-w-0 text-sm text-[#b5b3af]">
 									<span className="block text-base font-semibold text-white">
 										{one.name}
@@ -134,8 +129,7 @@ export function Affected() {
 							{ROWS.map((one, index) => (
 								<span
 									key={one.id}
-									className={`w-2.5 rounded-full transition-all duration-500 ${index === chosen ? "h-5" : "h-2.5 opacity-40"}`}
-									style={{ backgroundColor: LOOKS[index]?.color }}
+									className={`w-2.5 rounded-full transition-all duration-500 ${index === chosen ? "bg-blue h-5" : "bg-cream-dark h-2.5"}`}
 								/>
 							))}
 						</div>
@@ -187,23 +181,20 @@ function Wheel({ turn }: { turn: number }) {
 	return (
 		<div aria-hidden="true" className="relative my-auto h-36">
 			{Array.from({ length: places }, (_, index) => {
-				const look = LOOKS[index % ROWS.length];
+				const Thing = THINGS[index % ROWS.length] ?? Package;
 				const from = ((((index - turn) % places) + places + 4) % places) - 4;
 				return (
 					<div
 						// biome-ignore lint/suspicious/noArrayIndexKey: its place is what it is
 						key={index}
-						className="absolute top-0 left-1/2 -ml-12 size-24 transition-[translate,scale,opacity] duration-700 ease-(--ease-spring)"
+						className={`absolute top-0 left-1/2 -ml-12 flex size-24 items-center justify-center rounded-full border transition-[translate,scale,opacity,background-color,color] duration-700 ease-(--ease-spring) ${from === 0 ? "border-blue bg-blue text-white" : "border-line text-soft bg-white"}`}
 						style={{
 							translate: `${from * 100}px 0`,
 							scale: from === 0 ? 1 : 0.8,
 							opacity: Math.abs(from) > 2 ? 0 : 1,
 						}}
 					>
-						<svg aria-hidden="true" viewBox="0 0 96 96" className="size-full">
-							<circle cx="48" cy="48" r="48" fill={look?.color} />
-							{look?.thing}
-						</svg>
+						<Thing strokeWidth={1.75} className="size-9" />
 					</div>
 				);
 			})}
@@ -211,74 +202,5 @@ function Wheel({ turn }: { turn: number }) {
 				{ROWS[turn % ROWS.length]?.order_number}
 			</p>
 		</div>
-	);
-}
-
-const line = {
-	fill: "none",
-	stroke: "#343433",
-	strokeWidth: 5,
-	strokeLinecap: "round",
-	strokeLinejoin: "round",
-} as const;
-
-function Parcel() {
-	return (
-		<>
-			<rect x="24" y="32" width="48" height="40" rx="7" fill="#e8b27a" />
-			<path d="M24 44v-5a9 9 0 0 1 9 -9h30a9 9 0 0 1 9 9v5z" fill="#f6cc99" />
-			<path d="M42 30h12v20l-6 -4l-6 4z" fill="#fff" />
-			<path {...line} strokeWidth="4" d="M56 63h8" />
-		</>
-	);
-}
-
-function Lamp() {
-	return (
-		<>
-			<path {...line} d="M48 46v24M36 72h24" />
-			<path
-				d="M39 24h18a4 4 0 0 1 4 3l7 18a4 4 0 0 1 -4 5H32a4 4 0 0 1 -4 -5l7 -18a4 4 0 0 1 4 -3z"
-				fill="#ff3f00"
-			/>
-			<path d="M40 24h7l-5 26h-9z" fill="#fff" opacity=".25" />
-		</>
-	);
-}
-
-function Mug() {
-	return (
-		<>
-			<path
-				{...line}
-				stroke="#fff"
-				strokeWidth="6"
-				d="M62 44h5a8 8 0 0 1 0 16h-5"
-			/>
-			<path
-				d="M28 36h36v24a12 12 0 0 1 -12 12H40a12 12 0 0 1 -12 -12z"
-				fill="#fff"
-			/>
-			<path d="M46 62l-8 -8a5 5 0 0 1 8 -6a5 5 0 0 1 8 6z" fill="#ff3f00" />
-			<path
-				{...line}
-				stroke="#fff"
-				strokeWidth="4"
-				d="M40 28q-4 -4 0 -8M52 28q-4 -4 0 -8"
-			/>
-		</>
-	);
-}
-
-function Bag() {
-	return (
-		<>
-			<path {...line} d="M38 42v-7a10 10 0 0 1 20 0v7" />
-			<path
-				d="M31 38h34a4 4 0 0 1 4 4l3 26a5 5 0 0 1 -5 6H29a5 5 0 0 1 -5 -6l3 -26a4 4 0 0 1 4 -4z"
-				fill="#fff"
-			/>
-			<path {...line} strokeWidth="4" d="M41 54q7 8 14 0" />
-		</>
 	);
 }

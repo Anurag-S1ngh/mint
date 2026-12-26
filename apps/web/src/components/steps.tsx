@@ -1,10 +1,10 @@
+import { Check } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
 import { count, duration } from "@/lib/format";
 import { useSeen } from "@/lib/motion";
 import { EVENTS, OUTAGE, TRIES } from "@/lib/recorded";
 import { Heading } from "./basics";
-import { Block } from "./characters";
 import { Icon } from "./icon";
 
 /** Up to when it worked again: what had arrived, and what the app had. */
@@ -208,11 +208,14 @@ function Tries() {
 					</g>
 				);
 			})}
-			<g transform="translate(0 -8) scale(.66)">
-				<g className="bob origin-center [transform-box:fill-box]">
-					<Block color="var(--color-blue)" onDark />
-				</g>
-			</g>
+			<Check
+				x="-34"
+				y="-34"
+				width="68"
+				height="68"
+				stroke="var(--color-blue)"
+				strokeWidth="2.5"
+			/>
 		</svg>
 	);
 }

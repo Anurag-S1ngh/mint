@@ -3,7 +3,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { Button, HEADLINE, Problem, Section, Title } from "@/components/basics";
 import { BlockKey, Blocks } from "@/components/blocks";
-import { Mascot } from "@/components/characters";
 import { EventLine } from "@/components/event-line";
 import { FirstSteps } from "@/components/first-steps";
 import { Icon } from "@/components/icon";
@@ -29,22 +28,15 @@ function Now() {
 	const isTroubled = (app: App) =>
 		Boolean(app.failing_since || app.needs_you > 0 || app.stuck);
 	const somethingDown = data.apps.some(isDown);
-	const title = headline(data, now);
 	// What needs a look comes first. The others keep their order.
 	const apps = data.apps.toSorted(
 		(a, b) => Number(isTroubled(b)) - Number(isTroubled(a)),
 	);
 	return (
 		<div className="space-y-10">
-			<div className="flex items-center justify-between gap-4">
-				<Title name="Now" className={HEADLINE}>
-					<Roll>{title}</Roll>
-				</Title>
-				<Mascot
-					mood={title === ALL_WELL ? "calm" : "worried"}
-					isDown={somethingDown}
-				/>
-			</div>
+			<Title name="Now" className={HEADLINE}>
+				<Roll>{headline(data, now)}</Roll>
+			</Title>
 			{!somethingDown && <FirstSteps />}
 			<Section title="Apps">
 				{(events.data?.length ?? 0) > 0 && (
@@ -106,8 +98,6 @@ function AppLine(props: { app: App; overview: Overview; now: number }) {
 	);
 }
 
-const ALL_WELL = "Nothing needs you.";
-
 /** The one thing to know, in a sentence. */
 function headline({ apps, stripe }: Overview, now: number) {
 	const failing = apps.filter((app) => app.failing_since);
@@ -132,7 +122,7 @@ function headline({ apps, stripe }: Overview, now: number) {
 	if (stripe.held > 0) {
 		return `${count(stripe.held, "event")} from Stripe ${stripe.held === 1 ? "is" : "are"} held.`;
 	}
-	return ALL_WELL;
+	return "Nothing needs you.";
 }
 
 const failingSince = (app: App, now: number) =>
