@@ -1,13 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";
-import { memo, useState } from "react";
+import { type CSSProperties, memo, useState } from "react";
 
 import { firstSteps } from "@/lib/first-steps";
 import { orpc } from "@/lib/orpc";
 import { type App, BUSY, useOverview } from "@/lib/overview";
 import { outageProgress } from "@/lib/status";
-import { type Fill, look } from "./bars";
 import { Section } from "./basics";
 import { Icon } from "./icon";
 
@@ -26,12 +25,17 @@ function useSteps() {
 	const [wasThere, setWasThere] = useState(false);
 	const isOpen = at !== null && at.done < STEPS;
 	if (isOpen && !wasThere) setWasThere(true);
-	return isOpen || wasThere ? at : null;
+	// What was sent can't be taken back. When the app is fixed, the outages only
+	// know a moment later, and the card would go back a step until then.
+	const [most, setMost] = useState(0);
+	if (at && at.done > Math.max(most, 1)) setMost(at.done);
+	if (!at || !(isOpen || wasThere)) return null;
+	return { ...at, done: Math.max(at.done, most) };
 }
 
 const STEPS = 3;
 
-/** What to try first, with what will happen drawn above each step. */
+/** What to try first. A white card lies under the step that is next. */
 export const FirstSteps = memo(function FirstSteps(props: {
 	/** Not on the test bench itself. */
 	hasLink?: boolean;
@@ -40,40 +44,48 @@ export const FirstSteps = memo(function FirstSteps(props: {
 	if (!at) return null;
 	const { name, done, controls } = at;
 	const step = (index: number) => ({
+		number: index + 1,
 		isDone: index < done,
 		control: index === done ? controls[index] : undefined,
 	});
 	return (
 		<Section title="Try it in 3 steps">
-			<div className="panel p-5 sm:p-7">
-				<ol className="divide-line isolate grid divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-					<Step
-						title={`Break ${name}`}
-						text={
-							props.hasLink
-								? "Set it to Fail on the test bench."
-								: "Set it to Fail below."
-						}
-						{...step(0)}
-						delivered={10}
+			<div className="panel p-2 sm:p-3">
+				{/* All steps are as large, so the card only has to move. */}
+				<div
+					className="relative isolate [--gap:0.25rem] sm:[--gap:0.5rem]"
+					style={{ "--at": Math.min(done, STEPS - 1) } as CSSProperties}
+				>
+					<ol className="grid auto-rows-fr gap-(--gap) sm:grid-cols-3">
+						<Step
+							title={`Break ${name}`}
+							text={
+								props.hasLink
+									? "Set it to Fail on the test bench."
+									: "Set it to Fail below."
+							}
+							{...step(0)}
+						/>
+						<Step
+							title="Send 10 events"
+							text="They wait here. None get lost."
+							{...step(1)}
+						/>
+						<Step
+							title={`Fix ${name}`}
+							text="Set it to Succeed. They all arrive."
+							{...step(2)}
+						/>
+					</ol>
+					<span
+						aria-hidden="true"
+						className={`pointer-events-none absolute top-0 left-0 -z-1 h-[calc((100%-2*var(--gap))/3)] w-full translate-y-[calc(var(--at)*(100%+var(--gap)))] rounded-[14px] bg-white shadow-[0_0.25rem_1rem_rgb(52_52_51/0.06)] transition-[translate,opacity] duration-450 ease-[cubic-bezier(0.3,0.8,0.3,1)] motion-reduce:transition-none sm:h-full sm:w-[calc((100%-2*var(--gap))/3)] sm:translate-x-[calc(var(--at)*(100%+var(--gap)))] sm:translate-y-0 ${done < STEPS ? "" : "opacity-0"}`}
 					/>
-					<Step
-						title="Send 10 events"
-						text="They wait here. None get lost."
-						{...step(1)}
-						delivered={0}
-					/>
-					<Step
-						title={`Fix ${name}`}
-						text="Set it to Succeed. They all arrive."
-						{...step(2)}
-						delivered={5}
-					/>
-				</ol>
+				</div>
 				{props.hasLink && (
 					<Link
 						to="/test"
-						className="pill pill-dark mt-6 w-full sm:mt-7 sm:w-fit"
+						className="pill pill-dark m-3 mt-4 max-sm:flex sm:m-4"
 					>
 						<Icon name="arrow" />
 						Go to the test bench
@@ -108,77 +120,66 @@ export function WhatNow({ app }: { app: App }) {
 }
 
 function Step(props: {
+	number: number;
 	title: string;
 	text: string;
 	isDone: boolean;
 	/** Where to do it on the test bench. Only the step that is next has it. */
 	control?: string;
-	/** How many of the 10 bars. The others wait. */
-	delivered: number;
 }) {
-	const { title, text, isDone, control, delivered } = props;
+	const { number, title, text, isDone, control } = props;
 	// Only what happens while someone looks moves.
-	const [first] = useState({ isDone, isNext: Boolean(control) });
+	const [wasDone] = useState(isDone);
+	const isNext = Boolean(control);
+	const colors = isDone
+		? "bg-blue-light/45 text-blue"
+		: isNext
+			? "bg-blue text-white"
+			: "bg-line text-soft";
 	const inside = (
 		<>
-			<span aria-hidden="true" className="flex h-7 max-w-40 gap-[3px]">
-				{Array.from({ length: 10 }, (_, index) => {
-					const fill: Fill = index < 10 - delivered ? "waiting" : "delivered";
-					return (
-						<span
-							// biome-ignore lint/suspicious/noArrayIndexKey: they never move
-							key={index}
-							className="flex-1"
-						>
-							<span className={`block rounded-[4px] ${look(fill, true)}`} />
-						</span>
-					);
-				})}
-			</span>
-			<h3
-				className={`mt-4 flex flex-wrap items-center gap-x-1.5 text-base font-semibold ${isDone ? "text-soft" : ""}`}
+			<span
+				aria-hidden="true"
+				className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-semibold transition-colors duration-300 ${colors}`}
 			>
-				<span className="group-hover:underline">{title}</span>
-				{isDone && (
-					<>
-						<Check
-							aria-hidden="true"
-							strokeWidth={3}
-							className={`text-blue size-4 shrink-0 ${first.isDone ? "" : "ticking"}`}
-						/>
-						<span className="sr-only">, done</span>
-					</>
+				{isDone ? (
+					<Check
+						strokeWidth={3}
+						className={`size-4 ${wasDone ? "" : "ticking"}`}
+					/>
+				) : (
+					number
 				)}
-				{control && (
-					<span className="bg-blue ml-1 rounded-full px-2.5 py-px text-sm font-medium text-white">
-						Next
-					</span>
-				)}
-			</h3>
-			<p className="text-soft mt-1 text-pretty">{text}</p>
+			</span>
+			<div className="min-w-0">
+				<h3
+					className={`text-base leading-7 font-semibold transition-colors duration-300 ${isNext ? "" : "text-soft"}`}
+				>
+					{title}
+					{isDone && <span className="sr-only">, done</span>}
+					{isNext && <span className="sr-only">, next</span>}
+				</h3>
+				<p className="text-soft text-sm text-balance max-[22.5rem]:text-[13px]">
+					{text}
+				</p>
+			</div>
 		</>
 	);
+	const place = "flex h-full items-start gap-3 rounded-[14px] p-3 lg:p-4";
 	return (
-		<li
-			aria-current={control ? "step" : undefined}
-			className="py-6 first:pt-0 last:pb-0 sm:px-4 sm:py-0 sm:first:pl-0 sm:last:pr-0 lg:px-7"
-		>
+		<li aria-current={isNext ? "step" : undefined}>
 			{control ? (
 				<Link
 					to="/test"
 					hash={control}
 					// The test bench does it, once the control is there.
 					hashScrollIntoView={false}
-					className="group relative -m-3 block rounded-2xl p-3"
+					className={place}
 				>
-					<span
-						aria-hidden="true"
-						className={`outline-blue absolute inset-0 -z-1 rounded-2xl bg-white outline-2 ${first.isNext ? "" : "stepping"}`}
-					/>
 					{inside}
 				</Link>
 			) : (
-				inside
+				<div className={place}>{inside}</div>
 			)}
 		</li>
 	);
