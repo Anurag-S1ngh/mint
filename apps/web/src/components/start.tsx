@@ -17,6 +17,8 @@ export function Start() {
 		<main className="curtain">
 			<div>
 				<Hero demo={demo} />
+			</div>
+			<div>
 				<Affected />
 				<Steps />
 				<Promises />

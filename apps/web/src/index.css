@@ -156,8 +156,9 @@
 }
 
 /*
- * The last part stays still behind the page, and the page lifts off it like a
- * sheet. Only where all of it fits on the screen: otherwise it just comes last.
+ * The first and the last part stay still behind the page. The page slides over
+ * the first like a sheet, and lifts off the last. Only where all of such a part
+ * fits on the screen: otherwise they just scroll.
  */
 @utility curtain {
 	isolation: isolate;
@@ -167,23 +168,44 @@
 		(prefers-reduced-motion: no-preference) and (width >= 22.5rem) and (
 			height >= 38rem
 		) {
-		& > :first-child {
+		--round: 2rem;
+
+		@media (width >= 48rem) {
+			--round: 3.5rem;
+		}
+
+		& > :nth-child(2) {
 			position: relative;
 			z-index: 1;
 			background-color: white;
-			border-radius: 0 0 2rem 2rem;
-			box-shadow: 0 0.25rem 2rem rgb(23 23 23 / 0.25);
-
-			@media (width >= 48rem) {
-				border-radius: 0 0 3.5rem 3.5rem;
-			}
+			border-radius: var(--round);
+			box-shadow: 0 0 2rem 0.25rem rgb(23 23 23 / 0.25);
 		}
 
-		/* Whoever gets here with the keyboard gets the normal place back. The
-		   browser scrolls to that, but not to what is behind the sheet. */
+		/* Whoever gets to one of them with the keyboard gets its normal place back.
+		   The browser scrolls to that, but not to what is behind the sheet. */
 		& > :last-child:not(:has(:focus-visible)) {
 			position: sticky;
 			bottom: 0;
+		}
+
+		& > :first-child > :not(:has(:focus-visible)) {
+			position: sticky;
+			top: 0;
+		}
+
+		/* It stays for one more screen, until it is covered. Then it scrolls away, so
+		   it is never behind the last part, which waits behind it until then. */
+		& > :first-child {
+			position: relative;
+			z-index: 1;
+			margin-bottom: -100lvh;
+
+			&::after {
+				content: "";
+				display: block;
+				height: 100lvh;
+			}
 		}
 	}
 }
