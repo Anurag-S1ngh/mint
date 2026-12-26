@@ -13,10 +13,10 @@ import { Steps } from "./steps";
 export function Start() {
 	const demo = useDemo();
 	useSmoothScroll();
-	// The end of the sheet, once it is a quarter up the screen or anywhere above:
+	// The end of the sheet, once it is a little up the screen or anywhere above:
 	// the last part lies behind it, so nobody sees that one any earlier.
 	const { ref: end, "data-seen": isUncovered } = useSeen<HTMLDivElement>(
-		"99999px 0px -25% 0px",
+		"99999px 0px -10% 0px",
 	);
 	return (
 		<main className="curtain">

@@ -285,7 +285,7 @@
 			calc(round(up, var(--covered) * 120%, var(--pair)) - var(--pair) * 0.6) 0
 				0
 		);
-		transition: --covered 900ms linear;
+		transition: --covered 350ms linear;
 	}
 
 	&[data-seen="false"]::before {

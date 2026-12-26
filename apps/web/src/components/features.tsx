@@ -43,7 +43,7 @@ export function Feature(props: {
 									aria-hidden="true"
 									strokeWidth={2.5}
 									className="drawn text-blue mt-0.5 size-[1.15rem] shrink-0"
-									style={{ "--delay": `${index * 180}ms` } as CSSProperties}
+									style={{ "--delay": `${index * 100}ms` } as CSSProperties}
 								/>
 								{point}
 							</li>
