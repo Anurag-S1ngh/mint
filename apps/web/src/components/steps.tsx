@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { clock, count, duration, money } from "@/lib/format";
 import { EVENTS, OUTAGE, ROWS, TRIES } from "@/lib/recorded";
-import { type Fill, look } from "./bars";
+import { Dot, type Fill } from "./bars";
 import { Heading } from "./basics";
 import { Carousel } from "./carousel";
 import { Panel, Phone, PhoneBars } from "./phone";
@@ -120,13 +120,11 @@ function Moment(props: {
 }) {
 	return (
 		<li
-			className={`group relative flex gap-[1em] pb-[1.3em] last:pb-0 ${props.index > 0 ? "step-in" : ""}`}
+			className={`group relative flex gap-[0.73em] pb-[1.3em] last:pb-0 ${props.index > 0 ? "step-in" : ""}`}
 			style={{ "--delay": `${props.index * 600 - 200}ms` } as CSSProperties}
 		>
-			<span className="bg-cream-dark absolute top-[1.7em] bottom-0 left-[0.2em] w-[0.13em] group-last:hidden" />
-			<span className="mt-[0.2em] h-[1.07em] w-[0.53em] shrink-0">
-				<span className={`block rounded-[0.2em] ${look(props.fill, false)}`} />
-			</span>
+			<span className="bg-cream-dark absolute top-[1.42em] -bottom-[0.08em] left-[0.335em] w-[0.13em] group-last:hidden" />
+			<Dot fill={props.fill} className="mt-[0.35em] size-[0.8em]" />
 			<span>
 				<span className="block font-medium">{props.title}</span>
 				<span className="text-soft mt-[0.2em] block text-[0.93em]">

@@ -4,7 +4,7 @@ import { clock, duration, money } from "@/lib/format";
 import { useSeen } from "@/lib/motion";
 import { OUTAGE, ROWS } from "@/lib/recorded";
 import { outageTitle } from "@/lib/status";
-import { type Fill, look } from "./bars";
+import { Dot, type Fill } from "./bars";
 import { Heading } from "./basics";
 
 /** Three things a report tells you, drawn from a real one. */
@@ -97,14 +97,6 @@ function Customers() {
 				))}
 			</ul>
 		</>
-	);
-}
-
-function Dot({ fill, className }: { fill: Fill; className: string }) {
-	return (
-		<span className={`shrink-0 ${className}`}>
-			<span className={`block rounded-full ${look(fill, false)}`} />
-		</span>
 	);
 }
 

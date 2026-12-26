@@ -148,6 +148,20 @@ export function Mark({ fill, isDown }: { fill: Fill; isDown: boolean }) {
 	);
 }
 
+/** A moment, or how one event ended. `className` gives it its size. */
+export function Dot(props: {
+	fill: Fill;
+	isDown?: boolean;
+	className: string;
+}) {
+	const { fill, isDown = false, className } = props;
+	return (
+		<span aria-hidden="true" className={`shrink-0 ${className}`}>
+			<span className={`block rounded-full ${look(fill, isDown)}`} />
+		</span>
+	);
+}
+
 /** Says what the bars mean, next to where they are first seen. */
 export function BarKey(props: {
 	isDown: boolean;
