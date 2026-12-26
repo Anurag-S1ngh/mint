@@ -42,7 +42,11 @@ export const FirstSteps = memo(function FirstSteps(props: {
 				<ol className="divide-line grid divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
 					<Step
 						title={`Break ${at.name}`}
-						text="Set it to Fail on the test bench."
+						text={
+							props.hasLink
+								? "Set it to Fail on the test bench."
+								: "Set it to Fail below."
+						}
 						isDone={at.isBroken}
 						delivered={10}
 					/>
