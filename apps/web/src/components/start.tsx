@@ -4,6 +4,7 @@ import { type Demo, DemoButton, useDemo } from "./demo";
 import { Details } from "./details";
 import { Features } from "./features";
 import { Promises } from "./promises";
+import { Questions } from "./questions";
 import { Safety } from "./safety";
 import { Steps } from "./steps";
 
@@ -19,6 +20,7 @@ export function Start() {
 			<Features />
 			<Safety />
 			<Details />
+			<Questions />
 		</main>
 	);
 }
