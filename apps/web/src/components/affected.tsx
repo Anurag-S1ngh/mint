@@ -1,22 +1,14 @@
 import { Check } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
-import {
-	hidden,
-	IN,
-	OUT,
-	SOFT,
-	shown,
-	trackIn,
-	useClock,
-	WAIT,
-} from "@/lib/clock";
+import { hidden, IN, SOFT, shown, trackIn, useClock, WAIT } from "@/lib/clock";
 import { clock, duration, money } from "@/lib/format";
 import { useSeen } from "@/lib/motion";
 import { OUTAGE, ROWS } from "@/lib/recorded";
 import { outageTitle } from "@/lib/status";
 import { Dot, type Fill } from "./bars";
 import { Heading } from "./basics";
+import { OrderPaid, Spinner } from "./verdicts";
 
 /** Three things a report tells you, drawn from a real one. */
 export function Affected() {
@@ -136,6 +128,16 @@ const CUSTOMERS = [
 	},
 ];
 
+/** How often each of them was tried, the last time with success. */
+const TRIES = [4, 2, 5, 3, 4, 5, 2, 3, 5];
+
+/** Of our blue. As many that the first and the last differ too. */
+const SHADES = [
+	"bg-blue",
+	"bg-[color-mix(in_srgb,var(--color-blue-dark)_85%,black)]",
+	"bg-[color-mix(in_srgb,var(--color-blue)_78%,white)]",
+];
+
 /** The list goes one customer up in each turn, and rests for 2 seconds. */
 const TURN = 2650;
 const MOVE = 500;
@@ -149,7 +151,7 @@ const inList = (place: number) => ({
 });
 const inFocus = (place: number) => ({
 	transform: `scale(${place ? 0.94 : 1})`,
-	opacity: place ? 0.75 : 1,
+	opacity: [1, 0.75, 0][Math.abs(place)] ?? 0,
 });
 
 const TRACKS = Object.fromEntries(
@@ -183,14 +185,7 @@ const TRACKS = Object.fromEntries(
 				track(inList(start), [...moves(inList), again(inList(2))]),
 			],
 			[`focus-${index}`, track(inFocus(start), moves(inFocus))],
-			[
-				`waiting-${index}`,
-				track(isDelivered ? hidden : shown, [
-					{ at: arrived, for: OUT, to: hidden },
-					again(shown),
-				]),
-			],
-			// The avatar and the pill both use this one.
+			// All that changes in a card is in this one layer.
 			[
 				`delivered-${index}`,
 				track(isDelivered ? shown : hidden, [
@@ -201,11 +196,11 @@ const TRACKS = Object.fromEntries(
 			[
 				`pulse-${index}`,
 				track(ring, [
-					{ at: arrived + WAIT, for: 0, to: { ...ring, opacity: 0.3 } },
+					{ at: arrived + WAIT, for: 0, to: { ...ring, opacity: 0.4 } },
 					{
 						at: arrived + WAIT,
 						for: 800,
-						to: { transform: "scale(1.35)", opacity: 0 },
+						to: { transform: "scale(2.4)", opacity: 0 },
 						easing: "ease-out",
 					},
 				]),
@@ -218,15 +213,6 @@ TRACKS.spin = [
 	{ transform: "rotate(0turn)" },
 	{ transform: `rotate(${Math.round(LOOP / 1000)}turn)` },
 ];
-/** Under the card in the middle, and gone while they change places. */
-TRACKS.shadow = trackIn(LOOP)(
-	shown,
-	CUSTOMERS.flatMap((_, turn) => [
-		{ at: turn * TURN + MOVE, for: 200, to: hidden },
-		{ at: turn * TURN + MOVE + 250, for: 500, to: shown },
-	]),
-);
-
 const initials = (name: string) =>
 	name
 		.split(" ")
@@ -244,45 +230,25 @@ function Customers() {
 			</p>
 			<ul
 				ref={ref}
-				className="fading [container-type:inline-size] -mx-6 mt-6 grid min-h-68 flex-1 grid-rows-3 overflow-hidden px-6 md:min-h-98 lg:-mx-7 lg:px-7"
+				className="fading [container-type:inline-size] -mx-6 mt-6 grid h-68 flex-none overflow-hidden px-6 md:h-auto md:min-h-98 md:flex-1 lg:-mx-7 lg:px-7"
 			>
-				<li className="py-1 [grid-area:2/1] motion-reduce:hidden md:py-1.5">
-					<div
-						data-track="shadow"
-						className="h-full rounded-2xl shadow-[0_0.75rem_2.5rem_rgb(52_52_51/0.13)] md:rounded-3xl"
-					/>
-				</li>
 				{CUSTOMERS.map((row, index) => (
 					<li
 						key={row.email}
 						data-track={`place-${index}`}
-						className="min-w-0 py-1 [grid-area:2/1] md:py-1.5"
-						style={inList(index - 1)}
+						className="min-w-0 self-start py-1 [grid-area:1/1] motion-safe:self-center md:py-1.5"
+						style={inList(index)}
 					>
 						<div
 							data-track={`focus-${index}`}
-							className="flex h-full items-center gap-[0.65em] rounded-2xl bg-white px-[0.8em] text-[clamp(0.8rem,5.5cqw,1rem)] whitespace-nowrap shadow-[0_0.25rem_1.5rem_rgb(52_52_51/0.05)] md:gap-[1em] md:rounded-3xl md:px-[1.3em] md:text-lg"
+							className="relative rounded-2xl bg-white text-[clamp(0.8rem,5.5cqw,1rem)] whitespace-nowrap shadow-[0_0.375rem_1.5rem_rgb(52_52_51/0.08)] md:rounded-3xl md:text-lg"
 						>
-							<Avatar name={row.name} index={index} />
-							<div className="min-w-0 flex-1">
-								<p className="flex items-baseline justify-between gap-[0.4em]">
-									<span className="text-night truncate text-[1.1em] font-bold tracking-[-0.01em] md:text-[1.3em]">
-										{row.name}
-									</span>
-									<span className="font-medium md:text-[1.1em]">
-										{money(row.amount, row.currency)}
-									</span>
-								</p>
-								<div className="mt-[0.15em] flex items-center justify-between gap-[0.5em] md:max-lg:items-start">
-									<p className="text-soft truncate text-[0.85em]">
-										{row.order_number}
-										<span className="max-lg:hidden"> · </span>
-										<span className="max-md:hidden md:max-lg:block">
-											{row.email}
-										</span>
-									</p>
-									<Status index={index} />
-								</div>
+							<Customer index={index} isDelivered={false} />
+							<div
+								data-track={`delivered-${index}`}
+								className="absolute inset-0 rounded-[inherit] bg-white"
+							>
+								<Customer index={index} isDelivered />
 							</div>
 						</div>
 					</li>
@@ -292,52 +258,101 @@ function Customers() {
 	);
 }
 
-/** Blue comes over the orange, so it is never see-through in between. */
-function Avatar({ name, index }: { name: string; index: number }) {
-	const look = "absolute inset-0 grid place-items-center rounded-full";
+/** What is in a card, before or after. Both lie on each other, so they have to
+ * be as large. */
+function Customer(props: { index: number; isDelivered: boolean }) {
+	const { index, isDelivered } = props;
+	const row = CUSTOMERS[index];
+	if (!row) return null;
 	return (
-		<div className="relative size-[2.8em] shrink-0 font-semibold md:size-[3.5em]">
-			<span
-				data-track={`pulse-${index}`}
-				className="bg-blue absolute inset-0 rounded-full opacity-0"
-			/>
-			<span className={`bg-down-light text-night ${look}`}>
-				<span className="text-[0.95em] md:text-[1.1em]">{initials(name)}</span>
-			</span>
-			<span
-				data-track={`delivered-${index}`}
-				className={`bg-blue text-white ${look}`}
-			>
-				<span className="text-[0.95em] md:text-[1.1em]">{initials(name)}</span>
+		<div className="p-[0.75em] md:p-[0.85em]">
+			<div className="flex items-center gap-[0.65em] md:gap-[0.9em] md:px-[0.3em]">
+				<Avatar
+					name={row.name}
+					className={
+						isDelivered
+							? `text-white ${SHADES[index % SHADES.length]}`
+							: "bg-down-light text-night"
+					}
+				>
+					{isDelivered ? (
+						<span className="bg-blue block size-full rounded-full p-[0.18em]">
+							<Check strokeWidth={3.5} className="size-full" />
+						</span>
+					) : (
+						<Spinner />
+					)}
+				</Avatar>
+				<div className="grid min-w-0 flex-1 grid-cols-[1fr_auto] gap-x-[0.4em]">
+					<div className="text-[0.85em] leading-[1.35]">
+						<OrderPaid />
+					</div>
+					<div className="row-span-2 flex flex-col items-end justify-between self-center md:row-span-3 md:gap-[0.2em]">
+						<span className="text-night leading-[1.35] font-bold md:text-[1.15em]">
+							{money(row.amount, row.currency)}
+						</span>
+						<span
+							className={`min-w-[5.7em] rounded-full text-center text-[0.72em] leading-[1.7] font-medium md:text-[0.78em] ${isDelivered ? "text-blue-dark bg-[color-mix(in_srgb,var(--color-blue-light)_45%,white)]" : "bg-down-light text-night"}`}
+						>
+							{isDelivered ? "Delivered" : "Waiting"}
+						</span>
+					</div>
+					<p className="text-night truncate text-[1.05em] leading-[1.35] font-bold tracking-[-0.01em] md:text-[1.25em]">
+						{row.name}
+					</p>
+					<p className="text-soft truncate text-[0.8em] leading-[1.4] max-md:col-span-2">
+						{row.email}
+					</p>
+				</div>
+			</div>
+			<Tries index={index} isDelivered={isDelivered} />
+		</div>
+	);
+}
+
+/** With a small badge on its edge. */
+function Avatar(props: {
+	name: string;
+	className: string;
+	children: ReactNode;
+}) {
+	return (
+		<div
+			className={`relative grid size-[2.6em] shrink-0 place-items-center rounded-full font-semibold md:size-[3.2em] ${props.className}`}
+		>
+			<span className="md:text-[1.1em]">{initials(props.name)}</span>
+			<span className="absolute -top-[0.45em] -left-[0.5em] size-[1.35em] rounded-full bg-white p-[0.14em] md:size-[1.5em]">
+				{props.children}
 			</span>
 		</div>
 	);
 }
 
-/** Two pills in one place, as wide as the wider one. */
-function Status({ index }: { index: number }) {
-	const look =
-		"flex items-center justify-center gap-[0.35em] rounded-full px-[0.7em] py-[0.25em] [grid-area:1/1]";
+/** A circle for each try. The last is the next one, or the one that arrived. */
+function Tries(props: { index: number; isDelivered: boolean }) {
+	const { index, isDelivered } = props;
+	const tries = TRIES[index] ?? 2;
+	const failed = tries - 1;
+	const soFar = failed === 1 ? "Tried once" : `Tried ${failed} times`;
 	return (
-		<div className="grid shrink-0 text-[0.8em] font-medium">
-			<span className={`bg-down-light ${look}`}>
-				<span
-					data-track={`waiting-${index}`}
-					className="text-night flex items-center gap-[0.4em] opacity-0"
-				>
-					<span
-						data-track="spin"
-						className="border-night/20 border-t-night size-[0.85em] rounded-full border-[0.14em]"
-					/>
-					Waiting
-				</span>
+		<div className="bg-cream mt-[0.6em] flex items-center justify-between rounded-[0.7em] px-[0.75em] py-[0.3em]">
+			<span className="flex gap-[0.3em] *:size-2 *:rounded-full md:*:size-2.5">
+				{Array.from({ length: failed }, (_, number) => (
+					<span key={number} className="bg-down-light" />
+				))}
+				{isDelivered ? (
+					<span className="bg-blue relative">
+						<span
+							data-track={`pulse-${index}`}
+							className="bg-blue absolute inset-0 rounded-full opacity-0"
+						/>
+					</span>
+				) : (
+					<span className="border-soft/60 border-[1.5px]" />
+				)}
 			</span>
-			<span
-				data-track={`delivered-${index}`}
-				className={`text-blue-dark bg-[color-mix(in_srgb,var(--color-blue-light)_45%,white)] ${look}`}
-			>
-				<Check strokeWidth={3} className="size-[0.95em]" />
-				Delivered
+			<span className="text-soft text-[0.78em] leading-[1.5]">
+				{isDelivered ? `Arrived on try ${tries}` : soFar}
 			</span>
 		</div>
 	);

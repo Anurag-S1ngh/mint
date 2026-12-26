@@ -246,10 +246,7 @@ function Details(props: { event: (typeof EVENTS)[number]; index: number }) {
 			</div>
 			<div className="min-w-0 flex-1">
 				{name ? (
-					<p className="text-blue flex items-center gap-[0.35em] text-[0.95em] font-medium">
-						<ShoppingBag strokeWidth={2.5} className="size-[1em]" />
-						Order paid
-					</p>
+					<OrderPaid />
 				) : (
 					<p className="text-soft text-[0.95em] font-medium">
 						Says it's from Stripe
@@ -263,6 +260,15 @@ function Details(props: { event: (typeof EVENTS)[number]; index: number }) {
 				</p>
 			</div>
 		</>
+	);
+}
+
+export function OrderPaid() {
+	return (
+		<p className="text-blue flex items-center gap-[0.35em] text-[0.95em] font-medium">
+			<ShoppingBag strokeWidth={2.5} className="size-[1em]" />
+			Order paid
+		</p>
 	);
 }
 
@@ -354,7 +360,8 @@ function Words(props: {
 	);
 }
 
-function Spinner() {
+/** Needs a track called `spin`. */
+export function Spinner() {
 	return (
 		<span
 			data-track="spin"
