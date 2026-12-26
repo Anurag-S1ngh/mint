@@ -76,7 +76,7 @@ export function Heading(props: {
 
 /** The size of the one sentence a page opens with. */
 export const HEADLINE =
-	"heading max-w-3xl text-[1.75rem] leading-[1.15] text-balance sm:text-[2.75rem] sm:leading-[1.1]";
+	"heading max-w-3xl text-[1.75rem] font-bold leading-[1.15] text-balance sm:text-[2.75rem] sm:leading-[1.1]";
 
 /** The room between the parts of a page. */
 export const PARTS = "space-y-18 sm:space-y-24";
