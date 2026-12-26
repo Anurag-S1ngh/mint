@@ -51,6 +51,7 @@ function TestBench() {
 					{testApps.map((app) => (
 						<TestApp key={app.id} app={app} />
 					))}
+					<Send today={data.today} />
 				</div>
 				<div className="text-soft grid gap-x-10 gap-y-3 pt-1 text-sm sm:grid-cols-2">
 					<p>
@@ -64,7 +65,6 @@ function TestBench() {
 					</p>
 				</div>
 			</Section>
-			<Send today={data.today} />
 			<SpeedSwitch overview={data} />
 			{data.testAddress && <Curl address={data.testAddress} />}
 		</Page>
@@ -156,32 +156,27 @@ async function sendEvents(number: number) {
 	return { saved, took: Date.now() - started };
 }
 
+/** The last row of the card, so what is sent can be seen to arrive above it. */
 function Send({ today }: { today: Overview["today"] }) {
 	const send = useMutation({ mutationFn: sendEvents, onSettled: refresh });
 	return (
-		<Setting
-			title="Send made-up orders"
-			about={
-				<p>
-					Signed like real Stripe events, from different customers. About one in
-					six is messy: no name, no customer, or very long. {today.events} of{" "}
-					{today.most} events used today.
-				</p>
-			}
-		>
-			<div className="flex flex-wrap gap-2">
-				{[1, 10, 100].map((number) => (
-					<Button
-						key={number}
-						// What the steps above ask for.
-						primary={number === 10}
-						disabled={send.isPending}
-						onClick={() => send.mutate(number)}
-					>
-						{number === 10 && <Icon name="send" />}
-						Send {number}
-					</Button>
-				))}
+		<div className="space-y-4 p-5 sm:p-7">
+			<div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+				<h3 className="heading text-xl">Send made-up orders</h3>
+				<div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:grow max-sm:*:px-2">
+					{[1, 10, 100].map((number) => (
+						<Button
+							key={number}
+							// What the steps above ask for.
+							primary={number === 10}
+							disabled={send.isPending}
+							onClick={() => send.mutate(number)}
+						>
+							{number === 10 && <Icon name="send" />}
+							Send {number}
+						</Button>
+					))}
+				</div>
 			</div>
 			<p aria-live="polite" className="empty:sr-only">
 				{send.isPending && "Sending…"}
@@ -196,7 +191,12 @@ function Send({ today }: { today: Overview["today"] }) {
 				)}
 			</p>
 			<Problem error={send.error} />
-		</Setting>
+			<p className="text-soft max-w-2xl text-sm">
+				Signed like real Stripe events, from different customers. About one in
+				six is messy: no name, no customer, or very long. {today.events} of{" "}
+				{today.most} events used today.
+			</p>
+		</div>
 	);
 }
 
