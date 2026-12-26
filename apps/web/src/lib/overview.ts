@@ -5,12 +5,21 @@ import { type client, orpc } from "./orpc";
 export type Overview = NonNullable<Awaited<ReturnType<typeof client.overview>>>;
 export type App = Overview["apps"][number];
 
-/** Not after one failure: that can be about one event. */
-export const isDown = (app: App) => Boolean(app.paused_at ?? app.outage);
+export { isDown } from "./now";
 
 /** Often only while something is going on: every look costs database reads. */
 export const BUSY = 2500;
 export const QUIET = 10_000;
+
+/** In a tab nobody looks at, only for its name, and only for the first hour. */
+const HIDDEN = 60_000;
+const HIDDEN_FOR = 60 * 60_000;
+let hiddenAt = Date.now();
+document.addEventListener("visibilitychange", () => {
+	hiddenAt = Date.now();
+});
+const whileHidden = () =>
+	Date.now() - hiddenAt < HIDDEN_FOR ? HIDDEN : (false as const);
 
 const isBusy = (overview: Overview | null | undefined) =>
 	overview?.apps.some((app) => app.waiting > 0 || app.failing_since) ?? false;
@@ -21,7 +30,11 @@ export function useOverview() {
 	// time we look, even when nothing changed.
 	const { data, error, isPending } = useQuery(
 		orpc.overview.queryOptions({
-			refetchInterval: ({ state }) => (isBusy(state.data) ? BUSY : QUIET),
+			refetchInterval: ({ state }) => {
+				if (document.hidden) return whileHidden();
+				return isBusy(state.data) ? BUSY : QUIET;
+			},
+			refetchIntervalInBackground: true,
 		}),
 	);
 	return {

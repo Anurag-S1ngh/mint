@@ -7,7 +7,7 @@ import {
 import { ChevronLeft } from "lucide-react";
 import { type ReactNode, useEffect } from "react";
 
-import { Problem } from "@/components/basics";
+import { Problem, TabNote } from "@/components/basics";
 import { Menu } from "@/components/menu";
 import { SpeedBanner } from "@/components/speed";
 import { Start } from "@/components/start";
@@ -143,7 +143,11 @@ function Sandbox() {
 						{overview.data && <p>What you see may be out of date.</p>}
 					</div>
 				)}
-				{overview.data && <Outlet />}
+				{overview.data && (
+					<TabNote value={tabNote(overview.data)}>
+						<Outlet />
+					</TabNote>
+				)}
 			</main>
 		</Frame>
 	);

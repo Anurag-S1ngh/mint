@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { appState, headline, whatNeedsYou, whatNext } from "../src/lib/now";
+import {
+	appState,
+	headline,
+	tabNote,
+	whatNeedsYou,
+	whatNext,
+} from "../src/lib/now";
 import type { App, Overview } from "../src/lib/overview";
 
 const NOW = 1_800_000_000_000;
@@ -107,4 +113,21 @@ describe("the events we stopped retrying", () => {
 			"We stopped retrying 1 event. It is saved. Fix the app, then send it again.",
 		);
 	});
+});
+
+describe("the browser tab", () => {
+	const cases: [string, App[], string][] = [
+		["says nothing when all is well", [app(), stock()], ""],
+		["not after one failure", [app({ failing_since: NOW, waiting: 1 })], ""],
+		["says which app is down", [down(), stock()], "Orders is down · "],
+		["or how many", [down(), stock({ paused_at: NOW })], "2 apps are down · "],
+		[
+			"starts with how many need you, also when an app is down",
+			[down({ needs_you: 10 }), stock({ needs_you: 2 })],
+			"(12) ",
+		],
+	];
+	for (const [name, apps, expected] of cases) {
+		test(name, () => expect(tabNote(overview(...apps))).toBe(expected));
+	}
 });

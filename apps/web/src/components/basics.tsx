@@ -1,6 +1,8 @@
 import {
 	type ComponentProps,
+	createContext,
 	type ReactNode,
+	useContext,
 	useEffect,
 	useRef,
 	useState,
@@ -32,6 +34,9 @@ export function Problem({ error }: { error: Error | null }) {
 
 let isFirstPage = true;
 
+/** What the browser tab says before the name of the page. */
+export const TabNote = createContext("");
+
 /** What matters most on a page. `name` is for the browser tab. */
 export function Title(props: {
 	name: string;
@@ -39,9 +44,10 @@ export function Title(props: {
 	children: ReactNode;
 }) {
 	const heading = useRef<HTMLHeadingElement>(null);
+	const note = useContext(TabNote);
 	useEffect(() => {
-		document.title = `${props.name} · Mint`;
-	}, [props.name]);
+		document.title = `${note}${props.name} · Mint`;
+	}, [note, props.name]);
 	useEffect(() => {
 		// After following a link, a screen reader starts at the new page's title.
 		if (!isFirstPage) heading.current?.focus();

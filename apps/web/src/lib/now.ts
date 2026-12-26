@@ -4,6 +4,23 @@ import type { App, Overview } from "./overview";
 const sum = (apps: App[], what: "waiting" | "needs_you") =>
 	apps.reduce((total, app) => total + app[what], 0);
 
+/** Not after one failure: that can be about one event. */
+export const isDown = (app: App) => Boolean(app.paused_at ?? app.outage);
+
+/** The start of the browser tab's name while something is wrong. */
+export function tabNote({ apps }: Pick<Overview, "apps">) {
+	const forYou = needsYou({ apps });
+	if (forYou > 0) return `(${forYou}) `;
+	const [first, ...others] = apps.filter(isDown);
+	if (!first) return "";
+	return others.length > 0
+		? `${others.length + 1} apps are down · `
+		: `${first.name} is down · `;
+}
+
+/** The end of the address that leads to where alerts are connected. */
+export const ALERT_ADDRESS = "alert-address";
+
 /** While some events need you, the page never says that all is well. */
 export const needsYou = ({ apps }: Pick<Overview, "apps">) =>
 	sum(apps, "needs_you");
