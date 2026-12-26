@@ -312,6 +312,16 @@
 		-webkit-text-fill-color: currentcolor;
 		translate: 0 calc(var(--digit) * -1lh);
 		transition: translate 500ms var(--ease-spring);
+/* A check, drawn the way a hand does it: from left to right. */
+@utility drawn {
+	clip-path: inset(0);
+	transition: clip-path 350ms ease-out var(--delay, 0ms);
+
+	[data-seen="false"] & {
+		clip-path: inset(0 100% 0 0);
+	}
+}
+
 	}
 
 	[data-seen="false"] &::before {

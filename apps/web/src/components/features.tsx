@@ -20,6 +20,8 @@ export function Feature(props: {
 	children: ReactNode;
 }) {
 	const seen = useSeen<HTMLDivElement>();
+	// Drawn when they can be watched, so not early.
+	const points = useSeen<HTMLUListElement>("0px 0px -10% 0px");
 	return (
 		<section id={props.id} className="mx-auto max-w-6xl px-5">
 			<div
@@ -34,13 +36,14 @@ export function Feature(props: {
 					<p className="text-soft mt-5 max-w-md text-base leading-relaxed text-pretty">
 						{props.text}
 					</p>
-					<ul className="mt-7 space-y-3">
-						{props.points.map((point) => (
+					<ul {...points} className="mt-7 space-y-3">
+						{props.points.map((point, index) => (
 							<li key={point} className="flex items-start gap-3 font-medium">
 								<Check
 									aria-hidden="true"
 									strokeWidth={2.5}
-									className="text-blue mt-0.5 size-[1.15rem] shrink-0"
+									className="drawn text-blue mt-0.5 size-[1.15rem] shrink-0"
+									style={{ "--delay": `${index * 180}ms` } as CSSProperties}
 								/>
 								{point}
 							</li>

@@ -2,8 +2,11 @@ import { useLocation } from "@tanstack/react-router";
 import type Lenis from "lenis";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-/** Whether an element was seen yet. */
-export function useSeen<T extends Element>() {
+/**
+ * Whether an element was seen yet. By itself a little early, so a quick scroll
+ * never meets an empty card. `margin` moves the edges of the screen for it.
+ */
+export function useSeen<T extends Element>(margin = "0px 0px 15% 0px") {
 	const ref = useRef<T>(null);
 	const [seen, setSeen] = useState(false);
 	useEffect(() => {
@@ -14,12 +17,11 @@ export function useSeen<T extends Element>() {
 				setSeen(true);
 				observer.disconnect();
 			},
-			// A little early, so a quick scroll never meets an empty card.
-			{ rootMargin: "0px 0px 15% 0px" },
+			{ rootMargin: margin },
 		);
 		observer.observe(ref.current);
 		return () => observer.disconnect();
-	}, []);
+	}, [margin]);
 	return { ref, "data-seen": seen };
 }
 
