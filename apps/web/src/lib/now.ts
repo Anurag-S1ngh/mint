@@ -78,3 +78,13 @@ export function whatNext(app: App, overview: Pick<Overview, "apps">) {
 		? `${calm}.`
 		: `${calm}, so you don't need to do anything here.`;
 }
+
+/** What to do about the events we stopped retrying at an app. */
+export function whatNeedsYou(app: App) {
+	const one = app.needs_you === 1;
+	const isWorking = !app.failing_since && !app.stuck;
+	const stopped = `We stopped retrying ${count(app.needs_you, "event")}. ${one ? "It is" : "They are"} saved.`;
+	return isWorking
+		? `${stopped} You can send ${one ? "it" : "them"} again now.`
+		: `${stopped} Fix the app, then send ${one ? "it" : "them"} again.`;
+}

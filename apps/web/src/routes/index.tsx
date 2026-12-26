@@ -12,11 +12,11 @@ import {
 	Title,
 } from "@/components/basics";
 import { EventLine, type EventRow } from "@/components/event-line";
-import { FirstSteps } from "@/components/first-steps";
+import { FirstOutage } from "@/components/first-steps";
 import { Icon } from "@/components/icon";
 import { Roll } from "@/components/roll";
 import { count, duration, time, useNow } from "@/lib/format";
-import { appState, headline, whatNext } from "@/lib/now";
+import { appState, headline, whatNeedsYou, whatNext } from "@/lib/now";
 import { orpc, queryClient } from "@/lib/orpc";
 import {
 	type App,
@@ -46,7 +46,7 @@ function Now() {
 			<Title name="Now" className={`mb-10 sm:mb-12 ${HEADLINE}`}>
 				<Roll>{headline(data, now)}</Roll>
 			</Title>
-			{!somethingDown && <FirstSteps />}
+			{!somethingDown && <FirstOutage />}
 			<Section title="Apps">
 				{(events.data?.length ?? 0) > 0 && (
 					<BarKey
@@ -66,10 +66,10 @@ function Now() {
 					))}
 				</ul>
 			</Section>
+			{somethingDown && <FirstOutage />}
 			<div className="grid gap-14 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
 				<Latest />
 				<div className={PARTS}>
-					{somethingDown && <FirstSteps />}
 					<LastOutage />
 					{data.stripe.held > 0 && (
 						<Section title="Held">
@@ -127,13 +127,7 @@ function Trouble(props: { app: App; overview: Overview; now: number }) {
 					<p className="text-soft text-sm">{alertState(app, overview, now)}</p>
 				</>
 			)}
-			{app.needs_you > 0 && (
-				<p>
-					We stopped retrying {count(app.needs_you, "event")}.{" "}
-					{app.needs_you === 1 ? "It is" : "They are"} saved. Fix the app, then
-					send {app.needs_you === 1 ? "it" : "them"} again.
-				</p>
-			)}
+			{app.needs_you > 0 && <p>{whatNeedsYou(app)}</p>}
 			{app.stuck && !app.failing_since && (
 				<p>Some events keep failing here while others get through.</p>
 			)}

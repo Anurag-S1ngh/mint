@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { appState, headline, whatNext } from "../src/lib/now";
+import { appState, headline, whatNeedsYou, whatNext } from "../src/lib/now";
 import type { App, Overview } from "../src/lib/overview";
 
 const NOW = 1_800_000_000_000;
@@ -83,4 +83,28 @@ test("when no event needs you, the page still says that all is well", () => {
 	expect(page(down({ waiting: 5 }))).toContain(
 		"so you don't need to do anything here.",
 	);
+});
+
+describe("the events we stopped retrying", () => {
+	test("can be sent again now once the app works", () => {
+		expect(whatNeedsYou(app({ needs_you: 10 }))).toBe(
+			"We stopped retrying 10 events. They are saved. You can send them again now.",
+		);
+		expect(whatNeedsYou(app({ needs_you: 1 }))).toBe(
+			"We stopped retrying 1 event. It is saved. You can send it again now.",
+		);
+	});
+
+	test("need a fix first while the app is down", () => {
+		expect(whatNeedsYou(down({ needs_you: 10 }))).toBe(
+			"We stopped retrying 10 events. They are saved. Fix the app, then send them again.",
+		);
+	});
+
+	test("need a fix first while some keep failing and others get through", () => {
+		const stuck = { id: "outage" } as App["stuck"];
+		expect(whatNeedsYou(app({ needs_you: 1, stuck }))).toBe(
+			"We stopped retrying 1 event. It is saved. Fix the app, then send it again.",
+		);
+	});
 });
