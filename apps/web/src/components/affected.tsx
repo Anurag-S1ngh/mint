@@ -222,7 +222,7 @@ const initials = (name: string) =>
 /** A list without an end. Without motion it is the first of the list, and the
  * last one fades out, because there are more. */
 function Customers() {
-	const ref = useClock<HTMLUListElement>(TRACKS, LOOP, { pausesOnHover: true });
+	const ref = useClock<HTMLUListElement>(TRACKS, LOOP);
 	return (
 		<>
 			<p className="heading text-2xl leading-tight text-balance lg:text-3xl">

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 import { useInView, useReducedMotion } from "./motion";
 
@@ -46,12 +46,11 @@ export const trackIn =
 export function useClock<T extends Element>(
 	tracks: Record<string, Keyframe[]>,
 	duration: number,
-	options: { once?: boolean; pausesOnHover?: boolean } = {},
+	options: { once?: boolean } = {},
 ) {
-	const { once = false, pausesOnHover = false } = options;
+	const { once = false } = options;
 	// What moves only once waits until it can be watched.
 	const [ref, isInView] = useInView<T>(once ? 0.75 : undefined);
-	const [isHovered, setIsHovered] = useState(false);
 	const isReduced = useReducedMotion();
 	const animations = useRef<Animation[]>([]);
 	const time = useRef(0);
@@ -76,22 +75,7 @@ export function useClock<T extends Element>(
 	}, [ref, isReduced, tracks, duration, once]);
 
 	useEffect(() => {
-		const element = ref.current;
-		if (!element || !pausesOnHover) return;
-		// A finger doesn't hover, but it would never be seen to leave.
-		const enter = (event: Event) =>
-			setIsHovered((event as PointerEvent).pointerType !== "touch");
-		const leave = () => setIsHovered(false);
-		element.addEventListener("pointerenter", enter);
-		element.addEventListener("pointerleave", leave);
-		return () => {
-			element.removeEventListener("pointerenter", enter);
-			element.removeEventListener("pointerleave", leave);
-		};
-	}, [ref, pausesOnHover]);
-
-	useEffect(() => {
-		if (!isInView || isHovered || isReduced) return;
+		if (!isInView || isReduced) return;
 		let startedAt: number | undefined;
 		const now = () => Number(document.timeline.currentTime);
 		const stop = () => {
@@ -118,7 +102,7 @@ export function useClock<T extends Element>(
 			document.removeEventListener("visibilitychange", update);
 			stop();
 		};
-	}, [isInView, isHovered, isReduced, duration, once]);
+	}, [isInView, isReduced, duration, once]);
 
 	return ref;
 }
