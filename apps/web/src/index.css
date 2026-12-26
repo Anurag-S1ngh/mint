@@ -77,7 +77,10 @@
 		@apply text-ink bg-white text-[15px] leading-normal antialiased;
 	}
 
-	:focus-visible {
+	/* Also what a first step has just taken someone to. */
+	:focus-visible,
+	[data-pointed],
+	label:has([data-pointed]) {
 		outline: 2px solid var(--color-blue);
 		outline-offset: 2px;
 	}
@@ -404,9 +407,6 @@
 	}
 }
 
-/* A new bar, once. */
-@utility popping {
-	animation: popping 300ms var(--ease-spring);
 /* A bar whose event arrived after all. It keeps its colour until its turn. */
 @utility turning {
 	transition:
@@ -414,6 +414,9 @@
 		background-color 200ms var(--turn);
 }
 
+/* A new bar, once. */
+@utility popping {
+	animation: popping 300ms var(--ease-spring);
 }
 
 @keyframes popping {

@@ -13,7 +13,9 @@ import {
 import { FirstSteps } from "@/components/first-steps";
 import { Icon } from "@/components/icon";
 import { SpeedSwitch } from "@/components/speed";
+import { modeId, SEND_ID } from "@/lib/first-steps";
 import { count, duration } from "@/lib/format";
+import { usePointed } from "@/lib/motion";
 import { client, orpc, queryClient } from "@/lib/orpc";
 import {
 	type App,
@@ -31,6 +33,7 @@ const refresh = () => queryClient.invalidateQueries();
 function TestBench() {
 	const { data } = useOverview();
 	const events = useLatest();
+	usePointed(Boolean(data));
 	if (!data) return null;
 	const testApps = data.apps.filter((app) => app.test_mode);
 	return (
@@ -125,6 +128,7 @@ function TestApp({ app }: { app: App }) {
 							className="has-checked:bg-night has-focus-visible:outline-blue text-soft flex min-h-11 cursor-pointer items-center rounded-full px-3 font-medium whitespace-nowrap has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 sm:px-4"
 						>
 							<input
+								id={modeId(app.id, value)}
 								type="radio"
 								className="sr-only"
 								name={app.id}
@@ -167,6 +171,7 @@ function Send({ today }: { today: Overview["today"] }) {
 					{[1, 10, 100].map((number) => (
 						<Button
 							key={number}
+							id={number === 10 ? SEND_ID : undefined}
 							// What the steps above ask for.
 							primary={number === 10}
 							disabled={send.isPending}

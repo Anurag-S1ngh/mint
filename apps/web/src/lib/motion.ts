@@ -1,3 +1,4 @@
+import { useLocation } from "@tanstack/react-router";
 import type Lenis from "lenis";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
@@ -84,4 +85,33 @@ export function useSmoothScroll() {
 			lenis?.destroy();
 		};
 	}, [isReduced]);
+}
+
+/**
+ * Takes someone to the control that the end of the address names, and marks it
+ * until they go on. Again each time they follow such a link.
+ */
+export function usePointed(isReady: boolean) {
+	const hash = useLocation({ select: (at) => at.hash });
+	const visit = useLocation({ select: (at) => at.state.__TSR_key });
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a new visit points again
+	useEffect(() => {
+		const control = isReady && hash && document.getElementById(hash);
+		if (!control) return;
+		const isReduced = window.matchMedia(REDUCED).matches;
+		// A radio button itself can't be seen, only its label.
+		(control.closest("label") ?? control).scrollIntoView({
+			block: "center",
+			behavior: isReduced ? "instant" : "smooth",
+		});
+		control.focus({ preventScroll: true });
+		control.dataset.pointed = "";
+		const forget = () => delete control.dataset.pointed;
+		const moves = ["blur", "click"] as const;
+		for (const name of moves) control.addEventListener(name, forget);
+		return () => {
+			forget();
+			for (const name of moves) control.removeEventListener(name, forget);
+		};
+	}, [isReady, hash, visit]);
 }

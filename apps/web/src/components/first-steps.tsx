@@ -1,33 +1,30 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";
-import { memo } from "react";
+import { memo, useState } from "react";
 
+import { firstSteps } from "@/lib/first-steps";
 import { orpc } from "@/lib/orpc";
 import { useOverview } from "@/lib/overview";
 import { type Fill, look } from "./bars";
 import { Section } from "./basics";
 import { Icon } from "./icon";
 
-/** How far a new visitor is, until they have seen one outage come and go. */
+/** Until they have seen one outage come and go, and then until they leave. */
 function useSteps() {
 	const { data, interval } = useOverview();
 	const outages = useQuery(
 		orpc.outages.queryOptions({ refetchInterval: interval }),
 	);
-	if (!data || !outages.data) return null;
-	if (outages.data.some((outage) => outage.recovered_at)) return null;
-	const app = data.apps.find((one) => one.test_mode);
-	if (!app) return null;
-	// Trouble at an app of their own says nothing about these steps.
-	const testApps = data.apps.filter((one) => one.test_mode);
-	const wasDown = outages.data.some((outage) =>
-		testApps.some((one) => one.id === outage.app_id),
-	);
-	const isBroken = app.test_mode !== "ok" || wasDown;
-	const isSent = isBroken && testApps.some((one) => one.failing_since);
-	return { name: app.name, isBroken, isSent };
+	const at = data && outages.data ? firstSteps(data.apps, outages.data) : null;
+	// Going away at the last step would move the bars that turn blue below it.
+	const [wasThere, setWasThere] = useState(false);
+	const isOpen = at !== null && at.done < STEPS;
+	if (isOpen && !wasThere) setWasThere(true);
+	return isOpen || wasThere ? at : null;
 }
+
+const STEPS = 3;
 
 /** What to try first, with what will happen drawn above each step. */
 export const FirstSteps = memo(function FirstSteps(props: {
@@ -36,30 +33,35 @@ export const FirstSteps = memo(function FirstSteps(props: {
 }) {
 	const at = useSteps();
 	if (!at) return null;
+	const { name, done, controls } = at;
+	const step = (index: number) => ({
+		isDone: index < done,
+		control: index === done ? controls[index] : undefined,
+	});
 	return (
 		<Section title="Try it in 3 steps">
 			<div className="panel p-5 sm:p-7">
 				<ol className="divide-line grid divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
 					<Step
-						title={`Break ${at.name}`}
+						title={`Break ${name}`}
 						text={
 							props.hasLink
 								? "Set it to Fail on the test bench."
 								: "Set it to Fail below."
 						}
-						isDone={at.isBroken}
+						{...step(0)}
 						delivered={10}
 					/>
 					<Step
 						title="Send 10 events"
 						text="They wait here. None get lost."
-						isDone={at.isSent}
+						{...step(1)}
 						delivered={0}
 					/>
 					<Step
-						title={`Fix ${at.name}`}
+						title={`Fix ${name}`}
 						text="Set it to Succeed. They all arrive."
-						isDone={false}
+						{...step(2)}
 						delivered={5}
 					/>
 				</ol>
@@ -81,13 +83,15 @@ function Step(props: {
 	title: string;
 	text: string;
 	isDone: boolean;
+	/** Where to do it on the test bench. Only the step that is next has it. */
+	control?: string;
 	/** How many of the 10 bars. The others wait. */
 	delivered: number;
 }) {
-	const { title, text, isDone, delivered } = props;
-	return (
-		<li className="py-6 first:pt-0 last:pb-0 sm:px-4 sm:py-0 sm:first:pl-0 sm:last:pr-0 lg:px-7">
-			<div aria-hidden="true" className="flex h-7 max-w-40 gap-[3px]">
+	const { title, text, isDone, control, delivered } = props;
+	const inside = (
+		<>
+			<span aria-hidden="true" className="flex h-7 max-w-40 gap-[3px]">
 				{Array.from({ length: 10 }, (_, index) => {
 					const fill: Fill = index < 10 - delivered ? "waiting" : "delivered";
 					return (
@@ -100,11 +104,11 @@ function Step(props: {
 						</span>
 					);
 				})}
-			</div>
+			</span>
 			<h3
-				className={`mt-4 flex items-center gap-1.5 text-base font-semibold ${isDone ? "text-soft" : ""}`}
+				className={`mt-4 flex flex-wrap items-center gap-x-1.5 text-base font-semibold ${isDone ? "text-soft" : ""}`}
 			>
-				{title}
+				<span className="group-hover:underline">{title}</span>
 				{isDone && (
 					<>
 						<Check
@@ -115,8 +119,33 @@ function Step(props: {
 						<span className="sr-only">, done</span>
 					</>
 				)}
+				{control && (
+					<span className="bg-blue ml-1 rounded-full px-2.5 py-px text-sm font-medium text-white">
+						Next
+					</span>
+				)}
 			</h3>
 			<p className="text-soft mt-1 text-pretty">{text}</p>
+		</>
+	);
+	return (
+		<li
+			aria-current={control ? "step" : undefined}
+			className="py-6 first:pt-0 last:pb-0 sm:px-4 sm:py-0 sm:first:pl-0 sm:last:pr-0 lg:px-7"
+		>
+			{control ? (
+				<Link
+					to="/test"
+					hash={control}
+					// The test bench does it, once the control is there.
+					hashScrollIntoView={false}
+					className="group outline-blue -m-3 block rounded-2xl bg-white p-3 outline-2"
+				>
+					{inside}
+				</Link>
+			) : (
+				inside
+			)}
 		</li>
 	);
 }
