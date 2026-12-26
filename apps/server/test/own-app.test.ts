@@ -180,6 +180,16 @@ describe("adding an app of your own", () => {
 		expect(await problem(guess)).toContain("doesn't work any more");
 	});
 
+	test("Cloudflare's own 530 isn't taken for the app's answer", async () => {
+		world.codeReply = { status: 530, error: null };
+		expect(await problem(add())).toBe(
+			"We couldn't reach this address. Check it and try again.",
+		);
+		expect((await demo.api.setup({})).newApp).toBeNull();
+		const guess = demo.api.confirmApp({ code: lastCode() });
+		expect(await problem(guess)).toContain("doesn't work any more");
+	});
+
 	test("10 codes a day and 2 apps are the most", async () => {
 		for (let i = 0; i < 10; i++) await add();
 		expect(await problem(add())).toContain("10 codes a day");

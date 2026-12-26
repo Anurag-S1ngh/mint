@@ -17,6 +17,12 @@ export type TestMode = "ok" | "fail" | "slow";
 export type SenderKind = "stripe" | "test";
 
 const CODE_WORKS_FOR = 30 * 60_000;
+/**
+ * Cloudflare's own answer when a name doesn't exist or points to a private
+ * address. No app saw the request.
+ */
+const UNREACHABLE = 530;
+
 /** With a million codes, this many guesses get nobody in. */
 const GUESSES = 5;
 
@@ -350,12 +356,17 @@ export class Sandbox {
 					};
 		}
 		const { status, error } = await this.context.delivery.sendCode(app);
-		if (status === null) {
+		const unreachable = status === UNREACHABLE;
+		if (status === null || unreachable) {
 			await this.query(
 				"UPDATE new_apps SET code = NULL WHERE sandbox_id = ?1 AND app_id = ?2",
 				app.id,
 			).run();
-			return { error: `We couldn't send the code. ${error}.` };
+			return {
+				error: unreachable
+					? "We couldn't reach this address. Check it and try again."
+					: `We couldn't send the code. ${error}.`,
+			};
 		}
 		return { status };
 	}
