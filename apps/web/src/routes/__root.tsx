@@ -96,6 +96,7 @@ function Sandbox() {
 							<Link
 								key={to}
 								to={to}
+								preload="viewport"
 								activeOptions={{ exact: to === "/", includeSearch: false }}
 								activeProps={{
 									className:
@@ -113,6 +114,7 @@ function Sandbox() {
 							<Link
 								key={to}
 								to={to}
+								preload="viewport"
 								activeProps={{ className: "bg-blue text-white" }}
 								inactiveProps={{ className: look }}
 								className="pill px-3.5 sm:px-5"
