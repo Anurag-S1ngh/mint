@@ -39,7 +39,7 @@ export function EventLine({
 }) {
 	return (
 		<div className="@container min-w-0 flex-1 py-2">
-			<div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 @3xl:grid-cols-[minmax(0,1fr)_19.5rem_6rem]">
+			<div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 @3xl:grid-cols-[minmax(0,1fr)_20rem_6rem]">
 				<Link
 					to="/events/$id"
 					params={{ id: event.id }}
