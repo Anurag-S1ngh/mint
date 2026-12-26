@@ -33,14 +33,17 @@ const PARTS = [
 
 function Menu({ demo }: { demo: Demo }) {
 	return (
-		<header className="mx-auto flex w-full max-w-6xl items-center gap-8 self-start px-5 py-4">
+		<header className="mx-auto grid w-full max-w-6xl grid-cols-[1fr_auto] items-center gap-4 self-start px-5 py-4 md:grid-cols-[1fr_auto_1fr]">
 			<p className="text-xl font-bold tracking-tight">Mint</p>
-			<nav aria-label="On this page" className="hidden gap-7 sm:flex">
+			<nav
+				aria-label="On this page"
+				className="hidden rounded-full bg-white/15 px-2 md:flex"
+			>
 				{PARTS.map(([to, name]) => (
 					<a
 						key={to}
 						href={to}
-						className="flex min-h-10 items-center font-medium hover:opacity-75 focus-visible:outline-white"
+						className="flex min-h-10 items-center rounded-full px-4 font-medium hover:opacity-75 focus-visible:-outline-offset-2 focus-visible:outline-white"
 					>
 						{name}
 					</a>
@@ -48,7 +51,7 @@ function Menu({ demo }: { demo: Demo }) {
 			</nav>
 			<DemoButton
 				demo={demo}
-				className="pill text-ink ml-auto bg-white hover:bg-white/90 focus-visible:outline-white"
+				className="pill text-ink justify-self-end bg-white hover:bg-white/90 focus-visible:outline-white"
 			/>
 		</header>
 	);
