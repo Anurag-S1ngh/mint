@@ -9,20 +9,19 @@ export function Closing(props: {
 	const { demo, parts } = props;
 	return (
 		<>
-			<section className="bg-cream-light">
-				<div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 px-5 py-24 md:flex-row md:items-center md:py-36">
-					<div>
-						<Heading>Break an app and watch nothing get lost</Heading>
-						<p className="text-soft mt-4 max-w-md text-base leading-relaxed text-pretty">
-							The demo comes with two test apps and made-up orders. No account
-							needed.
-						</p>
-					</div>
-					<div className="space-y-3">
-						<DemoButton
-							demo={demo}
-							className="pill pill-dark min-h-12 px-7 text-base sm:min-h-12"
-						/>
+			<section className="blocks relative isolate overflow-hidden text-white">
+				<div className="mx-auto flex max-w-2xl flex-col items-center px-10 py-24 text-center md:py-36">
+					<Heading isWhite>Break an app and watch nothing get lost</Heading>
+					<p className="mt-4 max-w-md text-base leading-relaxed text-pretty">
+						The demo comes with two test apps and{" "}
+						<span className="whitespace-nowrap">made-up</span> orders. No
+						account needed.
+					</p>
+					<DemoButton
+						demo={demo}
+						className="pill text-ink mt-8 min-h-12 bg-white px-7 text-base hover:bg-white/90 focus-visible:outline-white sm:min-h-12"
+					/>
+					<div className="mt-3 empty:hidden">
 						<Problem error={demo.error} />
 					</div>
 				</div>

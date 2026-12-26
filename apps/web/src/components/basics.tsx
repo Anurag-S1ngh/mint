@@ -59,10 +59,12 @@ export function Title(props: {
 }
 
 /** Opens a part of the start page. */
-export function Heading({ children }: { children: string }) {
+export function Heading(props: { children: string; isWhite?: boolean }) {
 	return (
-		<h2 className="font-round text-night max-w-xl text-[2.25rem] leading-[1.08] font-semibold tracking-[-0.045em] text-balance md:text-[3.25rem]">
-			{children}
+		<h2
+			className={`font-round max-w-xl text-[2.25rem] leading-[1.08] font-semibold tracking-[-0.045em] text-balance md:text-[3.25rem] ${props.isWhite ? "text-white" : "text-night"}`}
+		>
+			{props.children}
 		</h2>
 	);
 }
