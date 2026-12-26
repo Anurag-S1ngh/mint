@@ -1,11 +1,12 @@
 import { NORMAL } from "@mint/senders/timing";
-import { Check, Search } from "lucide-react";
+import { Check } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
-import { count, duration, money, time } from "@/lib/format";
+import { count, duration, time } from "@/lib/format";
 import { useSeen } from "@/lib/motion";
-import { EVENTS, OUTAGE, ROWS } from "@/lib/recorded";
+import { EVENTS, OUTAGE } from "@/lib/recorded";
 import { Heading } from "./basics";
+import { Finder } from "./finder";
 import { Panel, Phone } from "./phone";
 
 /** One thing Mint does, next to a picture of it. */
@@ -179,38 +180,6 @@ function Alerts() {
 					</Panel>
 				</div>
 			))}
-		</Phone>
-	);
-}
-
-function Finder() {
-	return (
-		<Phone title="Events" at={OUTAGE.settled_at}>
-			<p className="text-soft mt-[1em] flex items-center gap-[0.6em] rounded-full border border-[#8a8785] px-[1.1em] py-[0.6em] whitespace-nowrap">
-				<Search strokeWidth={2.5} className="size-[1.1em] shrink-0" />
-				Customer, email, order
-			</p>
-			<Panel>
-				<ul className="-my-[0.6em]">
-					{ROWS.map((row) => (
-						<li
-							key={row.id}
-							className="border-line flex items-center gap-[0.8em] py-[0.7em] not-first:border-t"
-						>
-							<span className="bg-blue h-[2.4em] w-[0.5em] rounded-[0.2em]" />
-							<span className="min-w-0 flex-1">
-								<span className="flex justify-between gap-[0.6em] font-medium">
-									<span className="truncate">{row.name}</span>
-									{money(row.amount, row.currency)}
-								</span>
-								<span className="text-soft block text-[0.9em]">
-									{row.order_number}
-								</span>
-							</span>
-						</li>
-					))}
-				</ul>
-			</Panel>
 		</Phone>
 	);
 }
