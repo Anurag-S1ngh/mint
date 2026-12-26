@@ -136,7 +136,7 @@
 	z-index: -1;
 	overflow: hidden;
 
-	/* Bigger than the screen, so it can drift without showing its edges. */
+	/* It reaches a little over the edges of the screen. */
 	&::before,
 	&::after {
 		content: "";
@@ -148,7 +148,6 @@
 			rgb(255 255 255 / calc(var(--light) * 0.4)) 45%,
 			transparent
 		);
-		animation: drifting 14s ease-in-out infinite alternate;
 		/* On a phone the words reach into the light, and have to stay readable. */
 		@media (width < 48rem) {
 			opacity: 0.8;
@@ -158,12 +157,6 @@
 	&::after {
 		--at: 85.7% 47.1%;
 		--light: 0.25;
-		--way: -1;
-	}
-
-	&[data-resting="true"]::before,
-	&[data-resting="true"]::after {
-		animation-play-state: paused;
 	}
 
 	/* One slat: its gap, and a cover that goes up. */
@@ -186,15 +179,61 @@
 			inset: 0 -1px 0 0;
 			background-color: var(--color-blue);
 			translate: 0 -101%;
-			animation: uncovering 500ms cubic-bezier(0.3, 0.7, 0.2, 1)
-				calc(var(--place) * 45ms) backwards;
+			animation: uncovering 420ms cubic-bezier(0.3, 0.7, 0.2, 1)
+				calc(var(--place) * 40ms) backwards;
+		}
+
+		[data-still="true"] &::before {
+			animation: none;
+		}
+
+		/* A wide band of light goes down in it, a little after the one before. It
+		   waits out of sight, above the slat and later below it. */
+		& > * {
+			position: absolute;
+			inset: 0 14.4% 0 0;
+			overflow: hidden;
+
+			&::before {
+				content: "";
+				position: absolute;
+				inset: 0 0 auto;
+				height: 70%;
+				background: linear-gradient(
+					transparent,
+					rgb(255 255 255 / 0.015) 15%,
+					rgb(255 255 255 / 0.06) 35%,
+					rgb(255 255 255 / 0.08) 50%,
+					rgb(255 255 255 / 0.06) 65%,
+					rgb(255 255 255 / 0.015) 85%,
+					transparent
+				);
+				/* Slanted, like the wave that they make together. */
+				transform: skewY(-30deg);
+				translate: 0 -110%;
+				animation: waving-down 8s linear
+					calc(var(--wave) + var(--place) * 120ms) infinite backwards;
+			}
+
+			[data-still="true"] &::before {
+				animation: none;
+			}
+
+			[data-resting="true"] &::before {
+				animation-play-state: paused;
+			}
 		}
 	}
 }
 
-@keyframes drifting {
+/* 1.8 seconds on its way, and then it rests. */
+@keyframes waving-down {
+	from {
+		translate: 0 -110%;
+	}
+	22.5%,
 	to {
-		translate: calc(var(--way, 1) * 9%) calc(var(--way, 1) * -10%);
+		translate: 0 150%;
 	}
 }
 
@@ -204,16 +243,93 @@
 	}
 }
 
-/* The words of the first screen, line by line, while the slats still rise. */
+/* The text and the button of the first screen, after its heading. */
 @utility coming {
-	animation: coming 450ms cubic-bezier(0.2, 0.8, 0.2, 1)
-		calc(300ms + var(--line, 0) * 110ms) backwards;
+	animation: coming 400ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--after) backwards;
+	[data-still="true"] & {
+		animation: none;
+	}
 }
 
 @keyframes coming {
 	from {
 		translate: 0 0.6em;
 		opacity: 0;
+	}
+}
+
+/*
+ * A word of the heading. A blurred copy of it comes first and goes while the
+ * word itself appears, so nothing has to be blurred again in each frame. A
+ * second copy lights up once, when the first wave gets to the word.
+ */
+@utility word {
+	--from: calc(300ms + var(--index) * 50ms);
+	position: relative;
+	display: inline-block;
+	animation: rising-word 400ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--from)
+		backwards;
+
+	& > * {
+		display: inline-block;
+		animation: sharpening 400ms ease-out var(--from) backwards;
+	}
+
+	&::before,
+	&::after {
+		/* Not to be read out a second time. */
+		content: attr(data-word) / "";
+		position: absolute;
+		inset: 0;
+		opacity: 0;
+		filter: blur(0.12em);
+	}
+
+	&::before {
+		animation: blurred 400ms ease-out var(--from);
+	}
+
+	&::after {
+		/* The middle of the band passes at half time. */
+		animation: glinting 800ms ease-in-out
+			calc(
+				var(--wave) +
+				var(--place, 0) *
+				120ms +
+				(var(--down, 0) + 0.42) /
+				1.82 *
+				1800ms -
+				400ms
+			);
+	}
+
+	[data-resting="true"] &::after {
+		animation-play-state: paused;
+	}
+}
+
+@keyframes rising-word {
+	from {
+		translate: 0 0.3em;
+	}
+}
+
+@keyframes sharpening {
+	from,
+	30% {
+		opacity: 0;
+	}
+}
+
+@keyframes blurred {
+	35% {
+		opacity: 0.9;
+	}
+}
+
+@keyframes glinting {
+	50% {
+		opacity: 0.35;
 	}
 }
 

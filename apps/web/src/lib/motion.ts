@@ -45,6 +45,9 @@ const REDUCED = "(prefers-reduced-motion: reduce)";
 
 export const isReducedMotion = () => window.matchMedia(REDUCED).matches;
 
+/** The page took so long to get here that nobody should wait for it to move. */
+export const isLate = performance.now() > 3000;
+
 /** Whether the visitor asked their device for less motion. */
 export const useReducedMotion = () =>
 	useSyncExternalStore((onChange) => {
@@ -52,6 +55,16 @@ export const useReducedMotion = () =>
 		query.addEventListener("change", onChange);
 		return () => query.removeEventListener("change", onChange);
 	}, isReducedMotion);
+
+/** Whether another tab is in front of this one. */
+export const usePageHidden = () =>
+	useSyncExternalStore(
+		(onChange) => {
+			document.addEventListener("visibilitychange", onChange);
+			return () => document.removeEventListener("visibilitychange", onChange);
+		},
+		() => document.hidden,
+	);
 
 /**
  * A wheel moves the page smoothly instead of in steps. Only for a mouse or a
