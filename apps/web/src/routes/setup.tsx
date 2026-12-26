@@ -364,23 +364,20 @@ function Senders(props: { apps: App[]; chosen: SetupData["chosen"] }) {
 								// Nobody signs test events, so they never reach a real app.
 								([sender]) => sender !== "test" || app.test_mode,
 							).map(([sender, name]) => (
-								<label
+								<Checkbox
 									key={sender}
-									className="flex min-h-11 items-center gap-2"
+									checked={isOn(app.id, sender)}
+									disabled={choose.isPending}
+									onChange={(event) =>
+										choose.mutate({
+											app: app.id,
+											sender,
+											on: event.target.checked,
+										})
+									}
 								>
-									<Checkbox
-										checked={isOn(app.id, sender)}
-										disabled={choose.isPending}
-										onChange={(event) =>
-											choose.mutate({
-												app: app.id,
-												sender,
-												on: event.target.checked,
-											})
-										}
-									/>
 									{name}
-								</label>
+								</Checkbox>
 							))}
 						</div>
 					</fieldset>

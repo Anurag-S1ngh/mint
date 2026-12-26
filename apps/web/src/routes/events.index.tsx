@@ -264,15 +264,14 @@ function List({ filters }: { filters: Filters }) {
 								key={event.id}
 								className="has-checked:bg-blue/8 flex items-start gap-1 pr-4 pl-1 sm:pr-6 sm:pl-3"
 							>
-								<label className="flex size-11 shrink-0 items-center justify-center">
-									<Checkbox
-										aria-label={`Choose ${who(event)}`}
-										// We can't prove who sent it, so it can't be sent on.
-										disabled={event.held === 1}
-										checked={chosen.has(event.id)}
-										onChange={() => toggle(event.id)}
-									/>
-								</label>
+								<Checkbox
+									className="flex size-11 shrink-0 items-center justify-center"
+									aria-label={`Choose ${who(event)}`}
+									// We can't prove who sent it, so it can't be sent on.
+									disabled={event.held === 1}
+									checked={chosen.has(event.id)}
+									onChange={() => toggle(event.id)}
+								/>
 								<EventLine
 									event={event}
 									status={statusOf(event, nameOf)}
