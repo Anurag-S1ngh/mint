@@ -39,7 +39,7 @@ export function Questions() {
 								<Plus
 									aria-hidden="true"
 									strokeWidth={2.5}
-									className="text-blue size-5 shrink-0 transition-[rotate] duration-300 group-open:rotate-45"
+									className="text-blue size-5 shrink-0 transition-[rotate] duration-150 group-open:rotate-45"
 								/>
 								{question}
 							</summary>

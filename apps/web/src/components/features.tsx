@@ -118,7 +118,7 @@ function Waits() {
 							style={
 								{
 									height: `${((index + 1) / retryAfter.length) * 100}%`,
-									"--delay": `${200 + index * 110}ms`,
+									"--delay": `${index * 40}ms`,
 								} as CSSProperties
 							}
 						/>
@@ -158,7 +158,7 @@ function Alerts() {
 				<div
 					key={at}
 					className="pop mt-[0.8em] rounded-[1.2em] bg-[#1f1f1e] p-[1.1em]"
-					style={{ "--delay": `${300 + index * 500}ms` } as CSSProperties}
+					style={{ "--delay": `${index * 80}ms` } as CSSProperties}
 				>
 					<p className="flex items-baseline justify-between">
 						<span className="font-semibold">Mint</span>
@@ -183,7 +183,7 @@ function Finder() {
 					<li
 						key={row.id}
 						className="pop flex items-center gap-[0.8em] border-[#2a2a29] py-[0.85em] not-first:border-t"
-						style={{ "--delay": `${300 + index * 120}ms` } as CSSProperties}
+						style={{ "--delay": `${index * 40}ms` } as CSSProperties}
 					>
 						<span className="h-[2.4em] w-[0.3em] rounded-full bg-[#4d57ff]" />
 						<span className="min-w-0 flex-1">

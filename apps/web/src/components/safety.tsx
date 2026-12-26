@@ -25,7 +25,7 @@ export function Safety() {
 							{
 								width: `${size}cqw`,
 								height: `${size}cqw`,
-								"--delay": `${(2 - index) * 140}ms`,
+								"--delay": `${(2 - index) * 50}ms`,
 							} as CSSProperties
 						}
 					/>

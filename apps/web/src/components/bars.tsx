@@ -36,7 +36,7 @@ export function Bar({ fill, isDown }: { fill: Fill; isDown: boolean }) {
 	return (
 		<span className="flex h-9 items-end justify-center">
 			<span
-				className={`w-[3px] rounded-full transition-[height,background-color,opacity] duration-500 group-hover:opacity-60 sm:w-[5px] ${look(fill, isDown)}`}
+				className={`w-[3px] rounded-full transition-[height,background-color,opacity] duration-200 group-hover:opacity-60 sm:w-[5px] ${look(fill, isDown)}`}
 			/>
 		</span>
 	);

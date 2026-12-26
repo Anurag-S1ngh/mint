@@ -45,13 +45,13 @@ export function Affected() {
 								type="button"
 								aria-pressed={index === chosen}
 								onClick={() => pick(index)}
-								className={`flex flex-1 items-center gap-4 rounded-[21px] px-4 py-3 text-left transition-colors duration-500 focus-visible:-outline-offset-2 focus-visible:outline-white ${
+								className={`flex flex-1 items-center gap-4 rounded-[21px] px-4 py-3 text-left transition-colors duration-200 focus-visible:-outline-offset-2 focus-visible:outline-white ${
 									index === chosen ? "bg-[#333332]" : ""
 								}`}
 							>
 								<span
 									aria-hidden="true"
-									className={`flex size-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white transition-colors duration-500 ${index === chosen ? "bg-blue" : "bg-[#333332]"}`}
+									className={`flex size-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white transition-colors duration-200 ${index === chosen ? "bg-blue" : "bg-[#333332]"}`}
 								>
 									{initials(one.name)}
 								</span>
@@ -129,7 +129,7 @@ export function Affected() {
 							{ROWS.map((one, index) => (
 								<span
 									key={one.id}
-									className={`w-2.5 rounded-full transition-all duration-500 ${index === chosen ? "bg-blue h-5" : "bg-cream-dark h-2.5"}`}
+									className={`w-2.5 rounded-full transition-all duration-200 ${index === chosen ? "bg-blue h-5" : "bg-cream-dark h-2.5"}`}
 								/>
 							))}
 						</div>
@@ -159,7 +159,7 @@ function Card(props: {
 	return (
 		<li
 			className={`pop ${props.className ?? ""}`}
-			style={{ "--delay": `${props.index * 90}ms` } as CSSProperties}
+			style={{ "--delay": `${props.index * 40}ms` } as CSSProperties}
 		>
 			<div
 				{...(props.isStill ? {} : lean)}
@@ -187,7 +187,7 @@ function Wheel({ turn }: { turn: number }) {
 					<div
 						// biome-ignore lint/suspicious/noArrayIndexKey: its place is what it is
 						key={index}
-						className={`absolute top-0 left-1/2 -ml-12 flex size-24 items-center justify-center rounded-full border transition-[translate,scale,opacity,background-color,color] duration-700 ease-(--ease-spring) ${from === 0 ? "border-blue bg-blue text-white" : "border-line text-soft bg-white"}`}
+						className={`absolute top-0 left-1/2 -ml-12 flex size-24 items-center justify-center rounded-full border transition-[translate,scale,opacity,background-color,color] duration-400 ease-(--ease-spring) ${from === 0 ? "border-blue bg-blue text-white" : "border-line text-soft bg-white"}`}
 						style={{
 							translate: `${from * 100}px 0`,
 							scale: from === 0 ? 1 : 0.8,

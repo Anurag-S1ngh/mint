@@ -79,7 +79,7 @@ function Detail(props: {
 	return (
 		<li
 			className="pop"
-			style={{ "--delay": `${props.index * 90}ms` } as CSSProperties}
+			style={{ "--delay": `${props.index * 40}ms` } as CSSProperties}
 		>
 			<div
 				aria-hidden="true"

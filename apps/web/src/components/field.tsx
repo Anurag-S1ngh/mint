@@ -47,7 +47,7 @@ export function Checkbox({
 				<Check
 					aria-hidden="true"
 					strokeWidth={3.5}
-					className="pointer-events-none absolute inset-0 m-auto size-3.5 scale-50 text-white opacity-0 transition-[scale,opacity] duration-300 ease-(--ease-spring) peer-checked:scale-100 peer-checked:opacity-100"
+					className="pointer-events-none absolute inset-0 m-auto size-3.5 scale-50 text-white opacity-0 transition-[scale,opacity] duration-200 ease-(--ease-spring) peer-checked:scale-100 peer-checked:opacity-100"
 				/>
 			</span>
 			{children}

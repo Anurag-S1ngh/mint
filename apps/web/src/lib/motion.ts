@@ -7,11 +7,15 @@ export function useSeen<T extends Element>() {
 	const [near, setNear] = useState(false);
 	useEffect(() => {
 		if (!ref.current) return;
-		const observer = new IntersectionObserver(([entry]) => {
-			const isNear = entry?.isIntersecting ?? false;
-			setNear(isNear);
-			if (isNear) setSeen(true);
-		});
+		const observer = new IntersectionObserver(
+			([entry]) => {
+				const isNear = entry?.isIntersecting ?? false;
+				setNear(isNear);
+				if (isNear) setSeen(true);
+			},
+			// A little early, so a quick scroll never meets an empty card.
+			{ rootMargin: "0px 0px 15% 0px" },
+		);
 		observer.observe(ref.current);
 		return () => observer.disconnect();
 	}, []);

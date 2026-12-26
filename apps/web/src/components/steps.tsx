@@ -94,7 +94,7 @@ function Step(props: {
 	return (
 		<li
 			className="pop"
-			style={{ "--delay": `${props.index * 120}ms` } as CSSProperties}
+			style={{ "--delay": `${props.index * 50}ms` } as CSSProperties}
 		>
 			<div
 				aria-hidden="true"
@@ -129,7 +129,7 @@ function Events({ filled }: { filled: boolean[] }) {
 				<span
 					// biome-ignore lint/suspicious/noArrayIndexKey: nothing else tells them apart
 					key={index}
-					style={{ "--delay": `${400 + index * 45}ms` } as CSSProperties}
+					style={{ "--delay": `${index * 8}ms` } as CSSProperties}
 					className={`pop mx-auto w-[0.55em] origin-bottom self-end rounded-full ${isFilled ? "h-[3.4em] bg-[#4d57ff]" : "h-[1.7em] bg-[#ff8a5c]"}`}
 				/>
 			))}
@@ -155,7 +155,7 @@ function Tries() {
 						// biome-ignore lint/suspicious/noArrayIndexKey: its place is what it is
 						key={index}
 						className="pop"
-						style={{ "--delay": `${500 + index * 350}ms` } as CSSProperties}
+						style={{ "--delay": `${100 + index * 50}ms` } as CSSProperties}
 						fill="none"
 						strokeLinecap="round"
 					>

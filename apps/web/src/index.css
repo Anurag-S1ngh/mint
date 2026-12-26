@@ -88,8 +88,8 @@
 @utility pill {
 	@apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 font-medium select-none sm:min-h-10;
 	transition:
-		scale 500ms var(--ease-spring),
-		background-color 150ms;
+		scale 250ms var(--ease-spring),
+		background-color 100ms;
 
 	&:active:not(:disabled) {
 		scale: 0.94 0.9;
@@ -161,14 +161,14 @@
 	}
 }
 
-/* Cards pop in once they come into view. */
+/* Cards pop in just before they come into view. Quick, so nobody waits for them. */
 @utility pop {
 	transition:
-		scale 900ms var(--ease-spring) var(--delay, 0ms),
-		opacity 200ms var(--delay, 0ms);
+		scale 400ms var(--ease-spring) var(--delay, 0ms),
+		opacity 120ms var(--delay, 0ms);
 
 	[data-seen="false"] & {
-		scale: 0.8;
+		scale: 0.94;
 		opacity: 0;
 	}
 }
@@ -190,7 +190,7 @@
 		white-space: pre;
 		-webkit-text-fill-color: currentcolor;
 		translate: 0 calc(var(--digit) * -1lh);
-		transition: translate 900ms var(--ease-spring);
+		transition: translate 500ms var(--ease-spring);
 	}
 
 	[data-seen="false"] &::before {
@@ -199,12 +199,12 @@
 }
 
 @utility leaning {
-	transition: transform 500ms var(--ease-spring);
+	transition: transform 120ms ease-out;
 }
 
 /* A new bar, once. */
 @utility popping {
-	animation: popping 700ms var(--ease-spring);
+	animation: popping 300ms var(--ease-spring);
 }
 
 /* Nothing moves where nobody sees it. */
