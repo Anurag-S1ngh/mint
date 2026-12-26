@@ -109,7 +109,7 @@ function Waits() {
 	const { retryAfter } = NORMAL;
 	return (
 		<div className="m-auto w-[80cqw]">
-			<div className="flex h-[50cqw] items-end justify-between">
+			<div className="pop flex h-[50cqw] origin-bottom items-end justify-between">
 				{retryAfter.map((wait, index) => (
 					<div
 						key={wait}
@@ -117,13 +117,10 @@ function Waits() {
 					>
 						<span className="flex min-h-0 flex-1 items-end">
 							<span
-								className="pop bg-blue w-[9cqw] origin-bottom rounded-[1cqw]"
-								style={
-									{
-										height: `${((index + 1) / retryAfter.length) * 100}%`,
-										"--delay": `${index * 40}ms`,
-									} as CSSProperties
-								}
+								className="bg-blue w-[9cqw] rounded-[1cqw]"
+								style={{
+									height: `${((index + 1) / retryAfter.length) * 100}%`,
+								}}
 							/>
 						</span>
 						<span className="text-ink text-[3.1cqw] font-medium whitespace-nowrap">

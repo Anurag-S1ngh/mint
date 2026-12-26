@@ -144,13 +144,19 @@ function Tries() {
 	};
 	return (
 		<div className="relative">
-			<svg aria-hidden="true" viewBox="-114 -114 228 228" className="w-full">
+			<svg
+				aria-hidden="true"
+				viewBox="-114 -114 228 228"
+				className="pop w-full"
+				style={{ "--delay": "100ms" } as CSSProperties}
+			>
 				{Array.from({ length: TRIES.count }, (_, index) => (
 					<path
 						// biome-ignore lint/suspicious/noArrayIndexKey: its place is what it is
 						key={index}
-						className={`pop ${index === TRIES.count - 1 ? "stroke-blue" : "stroke-blue/20"}`}
-						style={{ "--delay": `${100 + index * 50}ms` } as CSSProperties}
+						className={
+							index === TRIES.count - 1 ? "stroke-blue" : "stroke-blue/20"
+						}
 						d={`M${point(index * piece + 10)}A100 100 0 0 1 ${point((index + 1) * piece - 10)}`}
 						fill="none"
 						strokeLinecap="round"

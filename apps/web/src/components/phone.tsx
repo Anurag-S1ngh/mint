@@ -67,18 +67,25 @@ export function Panel({ children }: { children: ReactNode }) {
 /** The events of an app, 15 to a row. */
 export function PhoneBars({ fills }: { fills: Fill[] }) {
 	return (
-		<div className="mt-[0.9em] grid grid-cols-[repeat(15,minmax(0,1fr))] gap-y-[0.6em]">
-			{fills.map((fill, index) => (
-				<span
-					// biome-ignore lint/suspicious/noArrayIndexKey: nothing else tells them apart
-					key={index}
-					className="h-[2.4em] px-[0.08em]"
+		<div className="mt-[0.9em] space-y-[0.6em]">
+			{Array.from({ length: Math.ceil(fills.length / 15) }, (_, row) => (
+				// A row moves as one. Each bar on its own made scrolling slow.
+				<div
+					// biome-ignore lint/suspicious/noArrayIndexKey: its place is what it is
+					key={row}
+					style={{ "--delay": `${row * 80}ms` } as CSSProperties}
+					className="pop grid origin-bottom grid-cols-[repeat(15,minmax(0,1fr))]"
 				>
-					<span
-						style={{ "--delay": `${index * 8}ms` } as CSSProperties}
-						className={`pop block origin-bottom rounded-[0.2em] ${look(fill, true)}`}
-					/>
-				</span>
+					{fills.slice(row * 15, row * 15 + 15).map((fill, index) => (
+						<span
+							// biome-ignore lint/suspicious/noArrayIndexKey: nothing else tells them apart
+							key={index}
+							className="h-[2.4em] px-[0.08em]"
+						>
+							<span className={`block rounded-[0.2em] ${look(fill, true)}`} />
+						</span>
+					))}
+				</div>
 			))}
 		</div>
 	);
