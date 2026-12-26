@@ -115,15 +115,17 @@ function Waits() {
 						key={wait}
 						className="flex h-full w-[12cqw] flex-col items-center justify-end gap-[3cqw]"
 					>
-						<span
-							className="pop bg-blue w-[7cqw] origin-bottom rounded-[2.4cqw]"
-							style={
-								{
-									height: `${((index + 1) / retryAfter.length) * 100}%`,
-									"--delay": `${index * 40}ms`,
-								} as CSSProperties
-							}
-						/>
+						<span className="flex min-h-0 flex-1 items-end">
+							<span
+								className="pop bg-blue w-[7cqw] origin-bottom rounded-[2.4cqw]"
+								style={
+									{
+										height: `${((index + 1) / retryAfter.length) * 100}%`,
+										"--delay": `${index * 40}ms`,
+									} as CSSProperties
+								}
+							/>
+						</span>
 						<span className="text-ink text-[3.1cqw] font-medium whitespace-nowrap">
 							{wait < 60_000 ? `${wait / 1000} s` : `${wait / 60_000} min`}
 						</span>

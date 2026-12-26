@@ -72,7 +72,7 @@ export function PhoneBars({ fills }: { fills: Fill[] }) {
 				<span
 					// biome-ignore lint/suspicious/noArrayIndexKey: nothing else tells them apart
 					key={index}
-					className="flex h-[2.6em] items-end justify-center"
+					className="flex h-[2.4em] items-end justify-center"
 				>
 					<span
 						style={{ "--delay": `${index * 8}ms` } as CSSProperties}

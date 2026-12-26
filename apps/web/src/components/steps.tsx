@@ -111,7 +111,7 @@ function Step(props: {
 		>
 			<div
 				aria-hidden="true"
-				className="bg-cream-light @container flex aspect-[7/8] items-start justify-center overflow-hidden rounded-[20px]"
+				className="bg-cream-light @container flex aspect-[5/6] items-start justify-center overflow-hidden rounded-[20px]"
 			>
 				{props.children}
 			</div>
