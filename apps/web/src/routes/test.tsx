@@ -22,6 +22,7 @@ import {
 	useLatest,
 	useOverview,
 } from "@/lib/overview";
+import { useSave } from "@/lib/save";
 
 export const Route = createFileRoute("/test")({ component: TestBench });
 
@@ -76,12 +77,29 @@ const MODES = [
 	["slow", "Too slow"],
 ] as const;
 
+type Mode = (typeof MODES)[number][0];
+
 function TestApp({ app }: { app: App }) {
-	const setMode = useMutation(
-		orpc.setMode.mutationOptions({ onSettled: refresh }),
-	);
+	const { save, saving, problem } = useSave({
+		name: `mode of ${app.id}`,
+		save: (mode: Mode) => client.setMode({ app: app.id, mode }),
+		queryKey: orpc.overview.queryKey(),
+		keep: (mode) =>
+			queryClient.setQueryData(
+				orpc.overview.queryKey(),
+				(overview) =>
+					overview && {
+						...overview,
+						apps: overview.apps.map((one) =>
+							one.id === app.id ? { ...one, test_mode: mode } : one,
+						),
+					},
+			),
+		couldNot: (mode) =>
+			`We couldn't switch ${app.name} to "${Object.fromEntries(MODES)[mode]}"`,
+	});
 	const events = useLatest();
-	const mode = setMode.isPending ? setMode.variables.mode : app.test_mode;
+	const mode = saving.at(-1) ?? app.test_mode;
 	return (
 		<fieldset className="min-w-0 space-y-4 p-5 sm:p-7">
 			<legend className="sr-only">{app.name}</legend>
@@ -111,7 +129,7 @@ function TestApp({ app }: { app: App }) {
 								className="sr-only"
 								name={app.id}
 								checked={mode === value}
-								onChange={() => setMode.mutate({ app: app.id, mode: value })}
+								onChange={() => save(value)}
 							/>
 							{label}
 						</label>
@@ -119,7 +137,7 @@ function TestApp({ app }: { app: App }) {
 				</div>
 			</div>
 			<Bars app={app.id} events={events.data ?? []} isDown={isDown(app)} />
-			<Problem error={setMode.error} />
+			<Problem error={problem} />
 		</fieldset>
 	);
 }

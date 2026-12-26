@@ -5,8 +5,12 @@ import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { QueryClient } from "@tanstack/react-query";
 
 /** The server said no, and trying again doesn't change that. */
-const isRefused = (error: unknown) =>
+const isRefused = (error: unknown): error is ORPCError<string, unknown> =>
 	error instanceof ORPCError && error.status < 500;
+
+/** The reason in the server's own words, if it gave one that helps. */
+export const refusal = (error: unknown) =>
+	isRefused(error) && error.code !== "NOT_FOUND" ? error.message : undefined;
 
 export const queryClient = new QueryClient({
 	defaultOptions: {

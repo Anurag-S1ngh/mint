@@ -1,10 +1,10 @@
 import { NORMAL, SPED_UP } from "@mint/senders/timing";
-import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
 import { duration } from "@/lib/format";
-import { orpc, queryClient } from "@/lib/orpc";
+import { client, orpc, queryClient } from "@/lib/orpc";
 import { type Overview, useOverview } from "@/lib/overview";
+import { useSave } from "@/lib/save";
 import { Button, Problem, Setting } from "./basics";
 
 /** On every page, so nobody takes these times for the real ones. */
@@ -24,12 +24,24 @@ export function SpeedBanner() {
 }
 
 export function SpeedSwitch({ overview }: { overview: Overview }) {
-	const { spedUp, demo, apps } = overview;
-	const change = useMutation(
-		orpc.setSpeed.mutationOptions({
-			onSettled: () => queryClient.invalidateQueries(),
-		}),
-	);
+	const { demo, apps } = overview;
+	const { save, saving, problem } = useSave({
+		name: "speed",
+		save: (spedUp: boolean) => client.setSpeed({ spedUp }),
+		queryKey: orpc.overview.queryKey(),
+		keep: (spedUp) =>
+			queryClient.setQueryData(
+				orpc.overview.queryKey(),
+				(overview) =>
+					overview && {
+						...overview,
+						spedUp,
+						waits: spedUp ? SPED_UP : NORMAL,
+					},
+			),
+		couldNot: () => "We couldn't change the speed",
+	});
+	const spedUp = saving.at(-1) ?? overview.spedUp;
 	if (!demo) return null;
 	const busy = apps.some((app) => app.failing_since || app.waiting > 0);
 	return (
@@ -64,9 +76,9 @@ export function SpeedSwitch({ overview }: { overview: Overview }) {
 				{spedUp ? "Time is sped up now." : "Time runs at normal speed now."}
 			</p>
 			<Button
-				disabled={change.isPending || busy}
+				disabled={busy}
 				aria-describedby="speed-note"
-				onClick={() => change.mutate({ spedUp: !spedUp })}
+				onClick={() => save(!spedUp)}
 			>
 				{spedUp ? "Back to normal speed" : "Speed up time"}
 			</Button>
@@ -75,7 +87,7 @@ export function SpeedSwitch({ overview }: { overview: Overview }) {
 					? "You can change this once nothing is waiting or failing. Set your test apps to Succeed and send one event."
 					: "Cloudflare's timers can be 10 to 15 seconds late, so alerts can be too."}
 			</p>
-			<Problem error={change.error} />
+			<Problem error={problem} />
 		</Setting>
 	);
 }

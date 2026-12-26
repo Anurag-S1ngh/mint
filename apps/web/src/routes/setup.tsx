@@ -13,8 +13,9 @@ import {
 import { Checkbox, Form, Input } from "@/components/field";
 import { OwnApps } from "@/components/own-apps";
 import { count, duration, size, time, useNow } from "@/lib/format";
-import { type client, orpc, queryClient } from "@/lib/orpc";
+import { client, orpc, queryClient } from "@/lib/orpc";
 import { type App, type Overview, useOverview } from "@/lib/overview";
+import { useSave } from "@/lib/save";
 import { HELD_REASONS } from "@/lib/status";
 
 export const Route = createFileRoute("/setup")({ component: Setup });
@@ -329,17 +330,27 @@ const SENDERS = [
 	["test", "Test address"],
 ] as const;
 
+type Choice = Parameters<typeof client.chooseSender>[0];
+
 function Senders(props: { apps: App[]; chosen: SetupData["chosen"] }) {
-	const choose = useMutation(
-		orpc.chooseSender.mutationOptions({ onSettled: refresh }),
-	);
-	const isOn = (app: string, sender: string) => {
-		const { variables, isPending } = choose;
-		if (isPending && variables.app === app && variables.sender === sender) {
-			return variables.on;
-		}
-		return props.chosen.some((one) => one.app === app && one.sender === sender);
-	};
+	const { save, saving, problem } = useSave({
+		name: "senders",
+		save: (choice: Choice) => client.chooseSender(choice),
+		queryKey: orpc.setup.queryKey(),
+		keep: ({ app, sender, on }) =>
+			queryClient.setQueryData(orpc.setup.queryKey(), (setup) => {
+				if (!setup) return setup;
+				const others = setup.chosen.filter(
+					(one) => one.app !== app || one.sender !== sender,
+				);
+				return { ...setup, chosen: on ? [...others, { app, sender }] : others };
+			}),
+		couldNot: ({ app, sender }) =>
+			`We couldn't save "${Object.fromEntries(SENDERS)[sender]}" for ${props.apps.find((one) => one.id === app)?.name}`,
+	});
+	const isOn = (app: string, sender: string) =>
+		saving.findLast((one) => one.app === app && one.sender === sender)?.on ??
+		props.chosen.some((one) => one.app === app && one.sender === sender);
 	return (
 		<Setting
 			title="Which app gets what"
@@ -368,9 +379,8 @@ function Senders(props: { apps: App[]; chosen: SetupData["chosen"] }) {
 								<Checkbox
 									key={sender}
 									checked={isOn(app.id, sender)}
-									disabled={choose.isPending}
 									onChange={(event) =>
-										choose.mutate({
+										save({
 											app: app.id,
 											sender,
 											on: event.target.checked,
@@ -384,7 +394,7 @@ function Senders(props: { apps: App[]; chosen: SetupData["chosen"] }) {
 					</fieldset>
 				))}
 			</div>
-			<Problem error={choose.error} />
+			<Problem error={problem} />
 		</Setting>
 	);
 }
