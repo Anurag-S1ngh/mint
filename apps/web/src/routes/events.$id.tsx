@@ -40,6 +40,10 @@ function EventPage() {
 		}),
 	);
 	const now = useNow();
+	const needsYou = event?.deliveries.some((one) => one.status === "needs_you");
+	// Stays there once it was sent, or what became of it would jump away.
+	const [isSendFirst, setIsSendFirst] = useState(false);
+	if (needsYou && !isSendFirst) setIsSendFirst(true);
 	if (!event) {
 		return error ? (
 			<Page name="Event" title="We can't show this event">
@@ -65,6 +69,16 @@ function EventPage() {
 		overview?.apps ?? [],
 		nameOf,
 	);
+	const sendAgain = event.verified_at && overview && (
+		<Section title="Send it again">
+			<SendAgain
+				which={{ events: [event.id] }}
+				apps={overview.apps}
+				to={appsWith("needs_you")}
+				waitingFor={appsWith("waiting")}
+			/>
+		</Section>
+	);
 	return (
 		<Page
 			name={who(event)}
@@ -82,6 +96,7 @@ function EventPage() {
 				}
 			>
 				<div className={`min-w-0 ${PARTS}`}>
+					{isSendFirst && sendAgain}
 					{deliveries.map((delivery) => (
 						<Section key={delivery.app_id} title={nameOf(delivery.app_id)}>
 							<History
@@ -92,16 +107,7 @@ function EventPage() {
 							/>
 						</Section>
 					))}
-					{event.verified_at && overview && (
-						<Section title="Send it again">
-							<SendAgain
-								which={{ events: [event.id] }}
-								apps={overview.apps}
-								to={appsWith("needs_you")}
-								waitingFor={appsWith("waiting")}
-							/>
-						</Section>
-					)}
+					{!isSendFirst && sendAgain}
 				</div>
 				<Facts event={event} />
 			</div>
