@@ -14,7 +14,7 @@ export const pillsOf = (parts: StatusPart[], downApps: Set<string>): Pill[] =>
 
 /** The colours of the bars, with the text that is easiest to read on each. */
 function look({ fill, isDown }: Pill) {
-	if (fill === "delivered") return "bg-blue text-white";
+	if (fill === "delivered") return "bg-blue-light/40 text-blue-dark";
 	if (fill === "failed") return "bg-failed text-night";
 	if (fill === "unsent") return "bg-soft/35 text-night";
 	return `text-night ${isDown ? "bg-down-light" : "bg-blue-light"}`;
