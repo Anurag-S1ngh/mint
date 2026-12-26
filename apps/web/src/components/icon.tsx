@@ -27,15 +27,3 @@ export function Icon({ name }: { name: keyof typeof ICONS }) {
 		/>
 	);
 }
-
-/** A tick in a disc. */
-export function Tick({ className }: { className: string }) {
-	return (
-		<span
-			aria-hidden="true"
-			className={`flex shrink-0 items-center justify-center rounded-full ${className}`}
-		>
-			<Check strokeWidth={3.5} className="size-[62%]" />
-		</span>
-	);
-}

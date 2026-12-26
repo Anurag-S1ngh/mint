@@ -441,76 +441,156 @@
 	}
 }
 
-/* An event on its way to the shield, as wide as the card is 100. */
-@utility event {
-	position: absolute;
-	width: 2.4cqw;
-	height: 8cqw;
-	border-radius: 0.8cqw;
+/*
+ * Two events and what happens to them, drawn on a card that is 100cqw wide.
+ * Without motion they are two still cards. With it each has 4 seconds of a loop
+ * of 8, which only runs while someone sees it and doesn't point at it.
+ */
+@utility scenes {
+	--edge: 13cqw;
+	--box: 50cqw;
+	--box-height: 24cqw;
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 4cqw;
 
-	[data-seen="false"] & {
+	@media (width < 48rem) {
+		--edge: 8cqw;
+		--box: 60cqw;
+		--box-height: 28cqw;
+	}
+
+	&[data-resting="true"] * {
+		animation-play-state: paused;
+	}
+
+	@media (hover: hover) {
+		&:hover * {
+			animation-play-state: paused;
+		}
+	}
+}
+
+/* Where an event ends up. Its name, and room for the card once that is small. */
+@utility scene-box {
+	display: none;
+	position: absolute;
+	top: var(--box);
+	width: calc(48cqw - var(--edge));
+	height: var(--box-height);
+	padding: 0.8em 1.1em;
+	border: 1px solid var(--color-line);
+	border-radius: 1.2em;
+	background-color: var(--color-cream);
+	font-weight: 600;
+
+	@media (prefers-reduced-motion: no-preference) {
+		display: block;
+	}
+}
+
+@utility scene {
+	/* Always the same, because the way to a box is counted from its middle. */
+	--height: 10.9em;
+	--small: 0.36;
+	width: calc(100cqw - var(--edge) * 2);
+	height: var(--height);
+	padding: 1.1em 1.3em;
+	border-radius: 1.3em;
+	background-color: white;
+	box-shadow: var(--shadow-soft);
+
+	@media (prefers-reduced-motion: no-preference) {
+		position: absolute;
+		top: 8cqw;
+		/* From the middle of the card to the middle of the box below its name. */
+		--way: calc(var(--side) * (26cqw - var(--edge) / 2))
+			calc(
+				var(--box) +
+				var(--box-height) /
+				2 +
+				0.9em -
+				8cqw -
+				var(--height) /
+				2
+			);
+		animation:
+			scene-way 8s var(--start) infinite backwards,
+			scene-shown 8s var(--start) infinite backwards;
+	}
+}
+
+@utility scene-sign {
+	animation: scene-lit 8s calc(var(--start) + 0.7s + var(--place) * 0.065s)
+		infinite backwards;
+}
+
+@utility scene-pill {
+	animation: scene-told 8s calc(var(--start) + 1.65s) infinite backwards;
+}
+
+@keyframes scene-way {
+	from {
+		translate: -90cqw 0;
+		animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+
+	7%,
+	31% {
+		translate: 0 0;
+		scale: 1;
+		animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
+	}
+
+	39%,
+	to {
+		translate: var(--way);
+		scale: var(--small);
+	}
+}
+
+@keyframes scene-shown {
+	from,
+	49.5%,
+	to {
 		opacity: 0;
 	}
-}
 
-/* It goes in light and comes out blue, because then it was checked. */
-@utility event-real {
-	background-color: var(--color-blue);
-	translate: 32cqw 0;
-
-	[data-seen="true"] & {
-		animation:
-			passing 800ms cubic-bezier(0.45, 0.1, 0.35, 1) backwards,
-			checking 800ms backwards;
+	3%,
+	46% {
+		opacity: 1;
 	}
 }
 
-@utility event-fake {
-	background-color: #6b6967;
-	translate: -17cqw 0;
-
-	[data-seen="true"] & {
-		animation:
-			stopping 600ms 600ms backwards,
-			checking 600ms 600ms backwards;
-	}
-}
-
-/* It gives a little when one gets through. */
-@utility shield {
-	[data-seen="true"] & {
-		animation: giving 350ms ease-out 330ms;
-	}
-}
-
-@keyframes passing {
-	from {
-		translate: -56cqw 0;
-	}
-}
-
-@keyframes checking {
+/* These go out again after the card has gone. */
+@keyframes scene-lit {
 	from,
-	50% {
-		background-color: var(--color-blue-light);
+	50%,
+	to {
+		opacity: 0;
+	}
+
+	1.5%,
+	49.9% {
+		opacity: 1;
 	}
 }
 
-@keyframes stopping {
-	from {
-		translate: -56cqw 0;
-		animation-timing-function: cubic-bezier(0.4, 0, 0.9, 0.7);
+@keyframes scene-told {
+	from,
+	50%,
+	to {
+		scale: 0.85;
+		opacity: 0;
 	}
 
-	60% {
-		translate: -13.5cqw 0;
-		animation-timing-function: ease-out;
-	}
-}
-
-@keyframes giving {
-	40% {
-		scale: 1.08;
+	2.5%,
+	49.9% {
+		scale: 1;
+		opacity: 1;
 	}
 }
 
