@@ -113,7 +113,8 @@ function Sandbox() {
 								activeOptions={{ exact: to === "/", includeSearch: false }}
 								activeProps={{ className: "text-ink" }}
 								inactiveProps={{ className: "text-soft hover:text-ink" }}
-								className="relative flex min-h-9 items-center rounded-full px-4 text-lg font-medium"
+								// The finger gets 44px, also where the pill is less.
+								className="relative flex min-h-8 items-center rounded-full px-3 text-sm font-medium after:absolute after:inset-x-0 after:-inset-y-1.5"
 							>
 								{({ isActive }) => (
 									<>
