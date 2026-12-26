@@ -12,6 +12,8 @@ export function Menu({ pages }: { pages: Pages }) {
 	const isLeaving = useRef(false);
 	return (
 		<Popover.Root
+			// A tap outside only closes it, and never presses what is there.
+			modal
 			open={open}
 			onOpenChange={(isOpen) => {
 				isLeaving.current = false;
