@@ -3,7 +3,7 @@ import { useState } from "react";
 
 import { count, duration } from "@/lib/format";
 import { client, orpc, queryClient } from "@/lib/orpc";
-import type { App } from "@/lib/overview";
+import { type App, isDown } from "@/lib/overview";
 import { Button, Problem } from "./basics";
 import { Checkbox } from "./field";
 import { Icon } from "./icon";
@@ -19,6 +19,7 @@ export function SendAgain(props: {
 	to: string[];
 	/** Still get all of it by themselves, so they can't be chosen. */
 	waitingFor?: string[];
+	onStarted?: () => void;
 }) {
 	const [picked, setPicked] = useState(props.to);
 	const [waiting, open] = split(props.apps, (app) =>
@@ -47,10 +48,12 @@ export function SendAgain(props: {
 		onSuccess: () => {
 			setStarted(id);
 			setId(crypto.randomUUID());
+			props.onStarted?.();
 		},
 		onSettled: () => queryClient.invalidateQueries(),
 	});
 	const plan = apps.length > 0 ? preview.data : undefined;
+	const down = open.filter((app) => apps.includes(app.id) && isDown(app));
 
 	return (
 		<div className="panel space-y-4 p-5 sm:p-7">
@@ -96,10 +99,11 @@ export function SendAgain(props: {
 			{apps.length > 0 && preview.isPending && (
 				<p className="text-sm">Counting…</p>
 			)}
-			{plan && <Plan plan={plan} />}
+			{plan && plan.total > 0 && down.length > 0 && <StillDown apps={down} />}
+			{plan && <Plan plan={plan} isDown={down.length > 0} />}
 			{plan && plan.total > 0 && !plan.tooMany && (
 				<Button
-					primary
+					primary={down.length === 0}
 					disabled={start.isPending || preview.isPlaceholderData}
 					onClick={() => start.mutate(plan.total)}
 				>
@@ -120,7 +124,22 @@ function split<T>(all: T[], test: (one: T) => boolean | undefined) {
 	return [all.filter(test), all.filter((one) => !test(one))] as const;
 }
 
-function Plan({ plan }: { plan: Preview }) {
+/** Nothing gets lost by sending now, it only doesn't help yet. */
+function StillDown({ apps }: { apps: App[] }) {
+	const one = apps.length === 1;
+	return (
+		<p className="text-down font-medium">
+			{apps.map((app) => app.name).join(" and ")} {one ? "is" : "are"} still
+			down. Fix {one ? "it" : "them"} first. What you send now waits until{" "}
+			{one ? "it works" : "they work"} again.
+		</p>
+	);
+}
+
+const tooMany = ({ total, most }: Preview) =>
+	`That is ${count(total, "send")}. You can still send ${most.toLocaleString()} ${most < 1000 ? "today" : "at a time"}. Choose fewer.`;
+
+function Plan({ plan, isDown }: { plan: Preview; isDown: boolean }) {
 	return (
 		<div className="space-y-1.5 text-sm">
 			<ul>
@@ -146,16 +165,13 @@ function Plan({ plan }: { plan: Preview }) {
 				})}
 			</ul>
 			{plan.tooMany ? (
-				<p className="font-medium">
-					That is {count(plan.total, "send")}. You can still send{" "}
-					{plan.most.toLocaleString()}{" "}
-					{plan.most < 1000 ? "today" : "at a time"}. Choose fewer.
-				</p>
+				<p className="font-medium">{tooMany(plan)}</p>
 			) : (
 				plan.total > 0 && (
 					<p>
-						Takes about {duration(plan.seconds * 1000)}. Same event ID as
-						before, so an app that checks IDs won't handle one twice.
+						{!isDown && `Takes about ${duration(plan.seconds * 1000)}. `}Same
+						event ID as before, so an app that checks IDs won't handle one
+						twice.
 					</p>
 				)
 			)}
@@ -163,16 +179,84 @@ function Plan({ plan }: { plan: Preview }) {
 	);
 }
 
-function Progress({ id, apps }: { id: string; apps: App[] }) {
-	const replay = useQuery(
+/** The most events in one go. */
+const MOST = 1000;
+
+/** Sends all that needs you at one app, without choosing anything first. */
+export function SendNeeded({ app }: { app: App }) {
+	// One ID until something was started, so a double click starts it once.
+	const [id, setId] = useState(() => crypto.randomUUID());
+	const [started, setStarted] = useState<string>();
+	const replay = useReplay(started);
+	const start = useMutation({
+		mutationFn: async () => {
+			const events = await client.eventIds({
+				app: app.id,
+				status: "needs_you",
+			});
+			if (events.length === 0) return false;
+			const choice = { events, apps: [app.id], includeDelivered: false };
+			const plan = await client.previewReplay({ choice });
+			if (plan.total === 0) return false;
+			if (plan.tooMany) throw new Error(tooMany(plan));
+			await client.startReplay({ id, choice, expected: plan.total });
+			return true;
+		},
+		onSuccess: (isStarted) => {
+			if (!isStarted) return;
+			setStarted(id);
+			setId(crypto.randomUUID());
+		},
+		onSettled: () => queryClient.invalidateQueries(),
+	});
+	const parts = replay.data?.apps;
+	// All arrived? Then this part goes away with the next look.
+	const canSend =
+		!started ||
+		(parts?.every((one) => one.queued + one.trying === 0) &&
+			parts.some((one) => one.needsYou + one.cancelled > 0));
+	return (
+		<>
+			{canSend && (
+				<Button
+					primary={!app.failing_since}
+					disabled={start.isPending}
+					onClick={() => start.mutate()}
+				>
+					<Icon name="send" />
+					{start.isPending
+						? "Starting…"
+						: `Send ${count(Math.min(app.needs_you, MOST), "event")} again`}
+				</Button>
+			)}
+			<div className="order-last w-full empty:hidden" aria-live="polite">
+				{start.data === false && (
+					<p>
+						They are on their way already. {app.name} gets them as soon as it
+						works.
+					</p>
+				)}
+				<Problem error={start.error} />
+				{started && <Progress id={started} apps={[app]} />}
+			</div>
+		</>
+	);
+}
+
+const useReplay = (id: string | undefined) =>
+	useQuery(
 		orpc.replay.queryOptions({
-			input: { id },
+			input: { id: id ?? "" },
+			enabled: id !== undefined,
 			refetchInterval: ({ state }) =>
 				state.data?.apps.some((app) => app.queued + app.trying > 0)
 					? 1000
 					: false,
 		}),
 	);
+
+function Progress({ id, apps }: { id: string; apps: App[] }) {
+	const replay = useReplay(id);
 	const stop = useMutation(
 		orpc.stopReplay.mutationOptions({
 			onSettled: () => queryClient.invalidateQueries(),

@@ -16,6 +16,7 @@ import { FirstSteps } from "@/components/first-steps";
 import { Icon } from "@/components/icon";
 import { pillsOf } from "@/components/pills";
 import { Roll } from "@/components/roll";
+import { SendNeeded } from "@/components/send-again";
 import { count, duration, time, useNow } from "@/lib/format";
 import { appState, headline, whatNeedsYou, whatNext } from "@/lib/now";
 import { orpc, queryClient } from "@/lib/orpc";
@@ -149,6 +150,7 @@ function Trouble(props: { app: App; overview: Overview; now: number }) {
 					</More>
 				)}
 				{app.waiting > 0 && (
+				{app.needs_you > 0 && <SendNeeded app={app} />}
 					<More to="/events" search={{ app: app.id, status: "waiting" }}>
 						See what is waiting
 					</More>
