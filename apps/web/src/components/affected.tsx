@@ -87,7 +87,7 @@ function Customers() {
 							{money(row.amount, row.currency)}
 						</p>
 						<p className="mt-1.5 flex items-center gap-2 text-sm md:mt-2.5 md:gap-2.5 md:text-base">
-							<Tall fill="delivered" className="h-4 md:h-6" />
+							<Dot fill="delivered" className="size-2 md:size-2.5" />
 							Delivered
 						</p>
 					</li>
@@ -97,11 +97,10 @@ function Customers() {
 	);
 }
 
-/** A bar as the app draws it, in the height of this drawing. */
-function Tall({ fill, className }: { fill: Fill; className: string }) {
+function Dot({ fill, className }: { fill: Fill; className: string }) {
 	return (
-		<span className={`w-2 shrink-0 ${className}`}>
-			<span className={`block rounded-[3px] ${look(fill, false)}`} />
+		<span className={`shrink-0 ${className}`}>
+			<span className={`block rounded-full ${look(fill, false)}`} />
 		</span>
 	);
 }
@@ -110,7 +109,7 @@ function DownAndBack() {
 	return (
 		<div className="flex flex-1 flex-col justify-center rounded-2xl bg-white px-5 py-5">
 			<Moment fill="failed" title="Down" at={OUTAGE.started_at} />
-			<p className="border-line text-soft my-1.5 ml-[3px] border-l-2 py-2 pl-[1.2rem] text-sm">
+			<p className="border-line text-soft my-1 ml-[5px] border-l-2 py-3 pl-[21px] text-sm">
 				{duration(OUTAGE.recovered_at - OUTAGE.started_at)}
 			</p>
 			<Moment fill="delivered" title="Back" at={OUTAGE.recovered_at} />
@@ -120,8 +119,8 @@ function DownAndBack() {
 
 function Moment(props: { fill: Fill; title: string; at: number }) {
 	return (
-		<p className="flex items-center gap-4">
-			<Tall fill={props.fill} className="h-8" />
+		<p className="flex items-start gap-4">
+			<Dot fill={props.fill} className="mt-[5px] size-3" />
 			<span className="flex flex-1 flex-wrap justify-between gap-x-3">
 				<span className="font-medium">{props.title}</span>
 				<span className="text-soft tabular-nums">{clock(props.at)}</span>
