@@ -414,6 +414,21 @@
 	}
 }
 
+/* Something that goes on above and below. It fades slowly at both ends, so none
+ * of them can be seen. Without motion it only goes on below. */
+@utility fading {
+	--fade:
+		transparent, rgb(0 0 0 / 0.08) 5%, rgb(0 0 0 / 0.3) 12%,
+		rgb(0 0 0 / 0.65) 20%, rgb(0 0 0 / 0.92) 28%, #000 34%;
+	mask-image:
+		linear-gradient(var(--fade)), linear-gradient(to top, var(--fade));
+	mask-composite: intersect;
+
+	@media (prefers-reduced-motion: reduce) {
+		mask-image: linear-gradient(to top, var(--fade));
+	}
+}
+
 /* A bar that grows out of its line. What is around it cuts it off. */
 @utility rising {
 	transition: translate 350ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--delay);

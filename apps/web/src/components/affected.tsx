@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
 import {
@@ -189,6 +190,7 @@ const TRACKS = Object.fromEntries(
 					again(shown),
 				]),
 			],
+			// The avatar and the pill both use this one.
 			[
 				`delivered-${index}`,
 				track(isDelivered ? shown : hidden, [
@@ -199,11 +201,11 @@ const TRACKS = Object.fromEntries(
 			[
 				`pulse-${index}`,
 				track(ring, [
-					{ at: arrived + WAIT, for: 0, to: { ...ring, opacity: 0.4 } },
+					{ at: arrived + WAIT, for: 0, to: { ...ring, opacity: 0.3 } },
 					{
 						at: arrived + WAIT,
 						for: 800,
-						to: { transform: "scale(2.6)", opacity: 0 },
+						to: { transform: "scale(1.35)", opacity: 0 },
 						easing: "ease-out",
 					},
 				]),
@@ -211,6 +213,25 @@ const TRACKS = Object.fromEntries(
 		];
 	}),
 ) as Record<string, Keyframe[]>;
+
+TRACKS.spin = [
+	{ transform: "rotate(0turn)" },
+	{ transform: `rotate(${Math.round(LOOP / 1000)}turn)` },
+];
+/** Under the card in the middle, and gone while they change places. */
+TRACKS.shadow = trackIn(LOOP)(
+	shown,
+	CUSTOMERS.flatMap((_, turn) => [
+		{ at: turn * TURN + MOVE, for: 200, to: hidden },
+		{ at: turn * TURN + MOVE + 250, for: 500, to: shown },
+	]),
+);
+
+const initials = (name: string) =>
+	name
+		.split(" ")
+		.map((word) => word[0])
+		.join("");
 
 /** A list without an end. Without motion it is the first of the list, and the
  * last one fades out, because there are more. */
@@ -223,50 +244,102 @@ function Customers() {
 			</p>
 			<ul
 				ref={ref}
-				className="mt-6 grid flex-1 grid-rows-3 overflow-hidden rounded-t-2xl bg-white px-4 py-px motion-safe:mask-y-from-75% motion-reduce:mask-b-from-60% sm:px-5 lg:px-7"
+				className="fading [container-type:inline-size] -mx-6 mt-6 grid min-h-68 flex-1 grid-rows-3 overflow-hidden px-6 md:min-h-98 lg:-mx-7 lg:px-7"
 			>
+				<li className="py-1 [grid-area:2/1] motion-reduce:hidden md:py-1.5">
+					<div
+						data-track="shadow"
+						className="h-full rounded-2xl shadow-[0_0.75rem_2.5rem_rgb(52_52_51/0.13)] md:rounded-3xl"
+					/>
+				</li>
 				{CUSTOMERS.map((row, index) => (
 					<li
 						key={row.email}
 						data-track={`place-${index}`}
-						className="before:bg-line relative flex min-w-0 flex-col justify-center [grid-area:2/1] before:absolute before:inset-x-0 before:top-0 before:h-px motion-reduce:first:before:hidden"
+						className="min-w-0 py-1 [grid-area:2/1] md:py-1.5"
 						style={inList(index - 1)}
 					>
-						<div data-track={`focus-${index}`} className="py-5">
-							<p className="flex justify-between gap-3 text-base font-medium md:text-xl">
-								<span className="truncate">{row.name}</span>
-								{money(row.amount, row.currency)}
-							</p>
-							<p className="text-soft mt-1 truncate text-base max-md:hidden">
-								{row.order_number} · {row.email}
-							</p>
-							<p className="relative mt-1.5 text-sm *:flex *:items-center *:gap-2 md:mt-2.5 md:text-base md:*:gap-2.5">
-								<span data-track={`delivered-${index}`}>
-									<span className="relative">
-										<span
-											data-track={`pulse-${index}`}
-											className="bg-blue absolute inset-0 rounded-full opacity-0"
-										/>
-										<Dot
-											fill="delivered"
-											className="relative block size-2 md:size-2.5"
-										/>
+						<div
+							data-track={`focus-${index}`}
+							className="flex h-full items-center gap-[0.65em] rounded-2xl bg-white px-[0.8em] text-[clamp(0.8rem,5.5cqw,1rem)] whitespace-nowrap shadow-[0_0.25rem_1.5rem_rgb(52_52_51/0.05)] md:gap-[1em] md:rounded-3xl md:px-[1.3em] md:text-lg"
+						>
+							<Avatar name={row.name} index={index} />
+							<div className="min-w-0 flex-1">
+								<p className="flex items-baseline justify-between gap-[0.4em]">
+									<span className="text-night truncate text-[1.1em] font-bold tracking-[-0.01em] md:text-[1.3em]">
+										{row.name}
 									</span>
-									Delivered
-								</span>
-								<span
-									data-track={`waiting-${index}`}
-									className="absolute inset-0 opacity-0"
-								>
-									<Dot fill="waiting" isDown className="size-2 md:size-2.5" />
-									Waiting
-								</span>
-							</p>
+									<span className="font-medium md:text-[1.1em]">
+										{money(row.amount, row.currency)}
+									</span>
+								</p>
+								<div className="mt-[0.15em] flex items-center justify-between gap-[0.5em] md:max-lg:items-start">
+									<p className="text-soft truncate text-[0.85em]">
+										{row.order_number}
+										<span className="max-lg:hidden"> · </span>
+										<span className="max-md:hidden md:max-lg:block">
+											{row.email}
+										</span>
+									</p>
+									<Status index={index} />
+								</div>
+							</div>
 						</div>
 					</li>
 				))}
 			</ul>
 		</>
+	);
+}
+
+/** Blue comes over the orange, so it is never see-through in between. */
+function Avatar({ name, index }: { name: string; index: number }) {
+	const look = "absolute inset-0 grid place-items-center rounded-full";
+	return (
+		<div className="relative size-[2.8em] shrink-0 font-semibold md:size-[3.5em]">
+			<span
+				data-track={`pulse-${index}`}
+				className="bg-blue absolute inset-0 rounded-full opacity-0"
+			/>
+			<span className={`bg-down-light text-night ${look}`}>
+				<span className="text-[0.95em] md:text-[1.1em]">{initials(name)}</span>
+			</span>
+			<span
+				data-track={`delivered-${index}`}
+				className={`bg-blue text-white ${look}`}
+			>
+				<span className="text-[0.95em] md:text-[1.1em]">{initials(name)}</span>
+			</span>
+		</div>
+	);
+}
+
+/** Two pills in one place, as wide as the wider one. */
+function Status({ index }: { index: number }) {
+	const look =
+		"flex items-center justify-center gap-[0.35em] rounded-full px-[0.7em] py-[0.25em] [grid-area:1/1]";
+	return (
+		<div className="grid shrink-0 text-[0.8em] font-medium">
+			<span className={`bg-down-light ${look}`}>
+				<span
+					data-track={`waiting-${index}`}
+					className="text-night flex items-center gap-[0.4em] opacity-0"
+				>
+					<span
+						data-track="spin"
+						className="border-night/20 border-t-night size-[0.85em] rounded-full border-[0.14em]"
+					/>
+					Waiting
+				</span>
+			</span>
+			<span
+				data-track={`delivered-${index}`}
+				className={`text-blue-dark bg-[color-mix(in_srgb,var(--color-blue-light)_45%,white)] ${look}`}
+			>
+				<Check strokeWidth={3} className="size-[0.95em]" />
+				Delivered
+			</span>
+		</div>
 	);
 }
 
