@@ -2,12 +2,20 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { Button, Copy, Page, Problem, Section } from "@/components/basics";
-import { Form, Input } from "@/components/field";
+import {
+	Button,
+	Code,
+	Copy,
+	Page,
+	Problem,
+	Setting,
+} from "@/components/basics";
+import { Checkbox, Form, Input } from "@/components/field";
 import { OwnApps } from "@/components/own-apps";
 import { count, duration, size, time, useNow } from "@/lib/format";
-import { type client, orpc, queryClient } from "@/lib/orpc";
+import { client, orpc, queryClient } from "@/lib/orpc";
 import { type App, type Overview, useOverview } from "@/lib/overview";
+import { useSave } from "@/lib/save";
 import { HELD_REASONS } from "@/lib/status";
 
 export const Route = createFileRoute("/setup")({ component: Setup });
@@ -21,10 +29,9 @@ function Setup() {
 	const { data: setup, error } = useQuery(
 		orpc.setup.queryOptions({ refetchInterval: interval }),
 	);
-	const now = useNow();
 	if (!overview) return null;
 	return (
-		<Page name="Setup" title={setup ? arriving(setup, now) : "Setup"}>
+		<Page name="Setup" title={setup ? <Arriving setup={setup} /> : "Setup"}>
 			<Problem error={error} />
 			<StripeAddress stripe={overview.stripe} />
 			<Secret stripe={overview.stripe} />
@@ -37,7 +44,9 @@ function Setup() {
 	);
 }
 
-function arriving({ last }: SetupData, now: number) {
+/** On its own, so the clock doesn't draw all the forms again every second. */
+function Arriving({ setup: { last } }: { setup: SetupData }) {
+	const now = useNow();
 	if (!last) return "Nothing has arrived from Stripe yet.";
 	const ago = duration(now - last.received_at);
 	return last.held
@@ -48,14 +57,18 @@ function arriving({ last }: SetupData, now: number) {
 function StripeAddress({ stripe }: { stripe: Overview["stripe"] }) {
 	if (!stripe.address) return null;
 	return (
-		<Section title="Your Stripe address">
-			<p className="text-sm">
-				In Stripe, add this as a webhook endpoint. The orders you send from the
-				test bench arrive here too.
-			</p>
-			<p className="font-mono text-sm break-all">{stripe.address}</p>
+		<Setting
+			title="Your Stripe address"
+			about={
+				<p>
+					In Stripe, add this as a webhook endpoint. The orders you send from
+					the test bench arrive here too.
+				</p>
+			}
+		>
+			<Code>{stripe.address}</Code>
 			<Copy text={stripe.address} />
-		</Section>
+		</Setting>
 	);
 }
 
@@ -68,15 +81,20 @@ function Secret({ stripe }: { stripe: Overview["stripe"] }) {
 		}),
 	);
 	return (
-		<Section title="Signing secret">
-			<p className="text-sm">
-				It proves that an event really comes from Stripe. Stripe shows it next
-				to the endpoint.
-			</p>
-			{stripe.secret ? (
-				<p className="font-mono text-sm break-all">
-					For now we made one up: {stripe.secret}
+		<Setting
+			title="Signing secret"
+			about={
+				<p>
+					It proves that an event really comes from Stripe. Stripe shows it next
+					to the endpoint.
 				</p>
+			}
+		>
+			{stripe.secret ? (
+				<div className="space-y-2">
+					<p>For now we made one up:</p>
+					<Code>{stripe.secret}</Code>
+				</div>
 			) : (
 				<p className="text-sm">Yours is saved. We don't show it again.</p>
 			)}
@@ -93,12 +111,12 @@ function Secret({ stripe }: { stripe: Overview["stripe"] }) {
 					hint="It starts with whsec_"
 				/>
 			</Form>
-			<p aria-live="polite">
+			<p aria-live="polite" className="empty:sr-only">
 				{save.data &&
 					"Saved. We check held events again now and deliver the good ones."}
 			</p>
 			<Problem error={save.error} />
-		</Section>
+		</Setting>
 	);
 }
 
@@ -110,11 +128,16 @@ function Held() {
 	);
 	const events = held.data ?? [];
 	return (
-		<Section title="Held events">
-			<p className="text-sm">
-				When a signature doesn't match, we keep the event but don't send it on.
-				Once the secret is right, the good ones go out by themselves, once.
-			</p>
+		<Setting
+			title="Held events"
+			about={
+				<p>
+					When a signature doesn't match, we keep the event but don't send it
+					on. Once the secret is right, the good ones go out by themselves,
+					once.
+				</p>
+			}
+		>
 			<Problem error={held.error} />
 			{held.data && events.length === 0 && <p>None are held.</p>}
 			{events.length > 0 && (
@@ -124,13 +147,13 @@ function Held() {
 						sent {events.length === 1 ? "it" : "them"}, save the right secret
 						above.
 					</p>
-					<ul className="divide-y divide-neutral-200">
+					<ul className="panel divide-line divide-y px-5">
 						{events.slice(0, 10).map((event) => (
-							<li key={event.id} className="py-2">
+							<li key={event.id} className="py-3">
 								<Link
 									to="/events/$id"
 									params={{ id: event.id }}
-									className="break-all underline"
+									className="link break-all"
 								>
 									{event.event_id ?? "No ID"}
 								</Link>
@@ -147,7 +170,7 @@ function Held() {
 						<Link
 							to="/events"
 							search={{ status: "held" }}
-							className="flex min-h-11 items-center underline"
+							className="link flex min-h-11 items-center"
 						>
 							See all {events.length.toLocaleString()}
 						</Link>
@@ -168,15 +191,13 @@ function Held() {
 				{sendWrong.data && !sendWrong.data.error && (
 					<div aria-live="polite" className="space-y-2">
 						<p>It is held. Save this secret above and it gets delivered:</p>
-						<p className="font-mono text-sm break-all select-all">
-							{sendWrong.data.secret}
-						</p>
+						<Code>{sendWrong.data.secret}</Code>
 						<Copy text={sendWrong.data.secret} />
 					</div>
 				)}
 				<Problem error={sendWrong.error ?? asError(sendWrong.data?.error)} />
 			</div>
-		</Section>
+		</Setting>
 	);
 }
 
@@ -236,15 +257,19 @@ function Alerts({ channel }: { channel: string | null }) {
 	if (!overview) return null;
 	const { alertAfter, remindAfter } = overview.waits;
 	return (
-		<Section title="Alerts">
+		<Setting
+			title="Alerts"
+			about={
+				<p>
+					You get one when an app has been failing for {duration(alertAfter)}, a
+					reminder after {duration(remindAfter)}, and one when it works again.
+				</p>
+			}
+		>
 			<p>
 				{channel
 					? `Alerts go to your ${channel}.`
 					: "No Slack or Discord is connected, so alerts only show here."}
-			</p>
-			<p className="text-sm">
-				You get one when an app has been failing for {duration(alertAfter)}, a
-				reminder after {duration(remindAfter)}, and one when it works again.
 			</p>
 			<Form
 				button={save.isPending ? "Trying it…" : "Send a test and save"}
@@ -268,7 +293,7 @@ function Alerts({ channel }: { channel: string | null }) {
 					Turn off {channel}
 				</Button>
 			)}
-			<p aria-live="polite">
+			<p aria-live="polite" className="empty:sr-only">
 				{save.data &&
 					(save.data.on ? "Saved. The test message is there." : "Turned off.")}
 			</p>
@@ -276,17 +301,19 @@ function Alerts({ channel }: { channel: string | null }) {
 			<h3 className="font-medium">Latest alerts</h3>
 			<Problem error={alerts.error} />
 			{alerts.data?.length === 0 && <p className="text-sm">None yet.</p>}
-			<ul className="divide-y divide-neutral-200">
-				{alerts.data?.slice(0, 10).map((alert) => (
-					<li key={alert.id} className="py-2">
-						<p className="break-words">{alert.text}</p>
-						<p className="text-sm text-neutral-600">
-							{time(alert.created_at)} · {whereAlertWent(alert)}
-						</p>
-					</li>
-				))}
-			</ul>
-		</Section>
+			{alerts.data && alerts.data.length > 0 && (
+				<ul className="panel divide-line divide-y px-5">
+					{alerts.data.slice(0, 10).map((alert) => (
+						<li key={alert.id} className="py-3">
+							<p className="break-words">{alert.text}</p>
+							<p className="text-soft text-sm">
+								{time(alert.created_at)} · {whereAlertWent(alert)}
+							</p>
+						</li>
+					))}
+				</ul>
+			)}
+		</Setting>
 	);
 }
 
@@ -303,55 +330,72 @@ const SENDERS = [
 	["test", "Test address"],
 ] as const;
 
+type Choice = Parameters<typeof client.chooseSender>[0];
+
 function Senders(props: { apps: App[]; chosen: SetupData["chosen"] }) {
-	const choose = useMutation(
-		orpc.chooseSender.mutationOptions({ onSettled: refresh }),
-	);
-	const isOn = (app: string, sender: string) => {
-		const { variables, isPending } = choose;
-		if (isPending && variables.app === app && variables.sender === sender) {
-			return variables.on;
-		}
-		return props.chosen.some((one) => one.app === app && one.sender === sender);
-	};
+	const { save, saving, problem } = useSave({
+		name: "senders",
+		save: (choice: Choice) => client.chooseSender(choice),
+		queryKey: orpc.setup.queryKey(),
+		keep: ({ app, sender, on }) =>
+			queryClient.setQueryData(orpc.setup.queryKey(), (setup) => {
+				if (!setup) return setup;
+				const others = setup.chosen.filter(
+					(one) => one.app !== app || one.sender !== sender,
+				);
+				return { ...setup, chosen: on ? [...others, { app, sender }] : others };
+			}),
+		couldNot: ({ app, sender }) =>
+			`We couldn't save "${Object.fromEntries(SENDERS)[sender]}" for ${props.apps.find((one) => one.id === app)?.name}`,
+	});
+	const isOn = (app: string, sender: string) =>
+		saving.findLast((one) => one.app === app && one.sender === sender)?.on ??
+		props.chosen.some((one) => one.app === app && one.sender === sender);
 	return (
-		<Section title="Which app gets what">
-			{props.apps.map((app) => (
-				<fieldset
-					key={app.id}
-					className="rounded border border-neutral-300 p-3"
-				>
-					<legend className="px-1 font-medium">{app.name}</legend>
-					<div className="flex flex-wrap gap-x-5">
-						{SENDERS.filter(
-							// Nobody signs test events, so they never reach a real app.
-							([sender]) => sender !== "test" || app.test_mode,
-						).map(([sender, name]) => (
-							<label key={sender} className="flex min-h-11 items-center gap-2">
-								<input
-									type="checkbox"
+		<Setting
+			title="Which app gets what"
+			about={
+				<p>
+					This counts for events that arrive from now on. What is already
+					waiting for an app still goes there.
+				</p>
+			}
+		>
+			<div className="panel divide-line divide-y px-5">
+				{props.apps.map((app) => (
+					<fieldset
+						key={app.id}
+						className="flex min-w-0 flex-wrap items-center justify-between gap-x-6 py-2"
+					>
+						<legend className="sr-only">{app.name}</legend>
+						<p aria-hidden="true" className="min-w-0 font-medium break-words">
+							{app.name}
+						</p>
+						<div className="flex flex-wrap gap-x-5">
+							{SENDERS.filter(
+								// Nobody signs test events, so they never reach a real app.
+								([sender]) => sender !== "test" || app.test_mode,
+							).map(([sender, name]) => (
+								<Checkbox
+									key={sender}
 									checked={isOn(app.id, sender)}
-									disabled={choose.isPending}
 									onChange={(event) =>
-										choose.mutate({
+										save({
 											app: app.id,
 											sender,
 											on: event.target.checked,
 										})
 									}
-								/>
-								{name}
-							</label>
-						))}
-					</div>
-				</fieldset>
-			))}
-			<p className="text-sm">
-				This counts for events that arrive from now on. What is already waiting
-				for an app still goes there.
-			</p>
-			<Problem error={choose.error} />
-		</Section>
+								>
+									{name}
+								</Checkbox>
+							))}
+						</div>
+					</fieldset>
+				))}
+			</div>
+			<Problem error={problem} />
+		</Setting>
 	);
 }
 
@@ -360,14 +404,17 @@ function PrivateLink() {
 	const address =
 		make.data && `${window.location.origin}/open#${make.data.key}`;
 	return (
-		<Section title="Open this sandbox on your phone">
-			<p className="text-sm">
-				Anyone with the private link can see and change this sandbox. Making a
-				new link turns off the old one. Devices that already opened it stay in.
-			</p>
-			{address && (
-				<p className="font-mono text-sm break-all select-all">{address}</p>
-			)}
+		<Setting
+			title="Open this sandbox on your phone"
+			about={
+				<p>
+					Anyone with the private link can see and change this sandbox. Making a
+					new link turns off the old one. Devices that already opened it stay
+					in.
+				</p>
+			}
+		>
+			{address && <Code>{address}</Code>}
 			<div className="flex flex-wrap gap-2">
 				<Button disabled={make.isPending} onClick={() => make.mutate({})}>
 					{address ? "Make a new link" : "Make a private link"}
@@ -375,7 +422,7 @@ function PrivateLink() {
 				{address && <Copy key={address} text={address} />}
 			</div>
 			<Problem error={make.error} />
-		</Section>
+		</Setting>
 	);
 }
 

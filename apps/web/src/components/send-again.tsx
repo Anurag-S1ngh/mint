@@ -5,6 +5,8 @@ import { count, duration } from "@/lib/format";
 import { client, orpc, queryClient } from "@/lib/orpc";
 import type { App } from "@/lib/overview";
 import { Button, Problem } from "./basics";
+import { Checkbox } from "./field";
+import { Icon } from "./icon";
 
 type Which = { events: string[] } | { outage: string };
 type Preview = Awaited<ReturnType<typeof client.previewReplay>>;
@@ -51,7 +53,7 @@ export function SendAgain(props: {
 	const plan = apps.length > 0 ? preview.data : undefined;
 
 	return (
-		<div className="space-y-3 rounded border border-neutral-300 p-3">
+		<div className="panel space-y-3 p-5 sm:p-7">
 			{waiting.length > 0 && (
 				<p className="text-sm">
 					Still waiting for {waiting.map((app) => app.name).join(" and ")}. That
@@ -63,28 +65,30 @@ export function SendAgain(props: {
 					<legend className="font-medium">Send to</legend>
 					<div className="flex flex-wrap gap-x-5">
 						{open.map((app) => (
-							<Check
+							<Checkbox
 								key={app.id}
-								label={app.name}
 								checked={apps.includes(app.id)}
-								onChange={(on) =>
+								onChange={(event) =>
 									setPicked(
-										on
+										event.target.checked
 											? [...picked, app.id]
 											: picked.filter((one) => one !== app.id),
 									)
 								}
-							/>
+							>
+								{app.name}
+							</Checkbox>
 						))}
 					</div>
 				</fieldset>
 			)}
 			{"outage" in props.which && (
-				<Check
-					label="Also send those already delivered"
+				<Checkbox
 					checked={includeDelivered}
-					onChange={setIncludeDelivered}
-				/>
+					onChange={(event) => setIncludeDelivered(event.target.checked)}
+				>
+					Also send those already delivered
+				</Checkbox>
 			)}
 			{open.length > 0 && apps.length === 0 && (
 				<p className="text-sm">Choose at least one app.</p>
@@ -95,9 +99,11 @@ export function SendAgain(props: {
 			{plan && <Plan plan={plan} />}
 			{plan && plan.total > 0 && !plan.tooMany && (
 				<Button
+					primary
 					disabled={start.isPending || preview.isPlaceholderData}
 					onClick={() => start.mutate(plan.total)}
 				>
+					<Icon name="send" />
 					{start.isPending
 						? "Starting…"
 						: `Send ${count(plan.total, "event")} again`}
@@ -112,23 +118,6 @@ export function SendAgain(props: {
 
 function split<T>(all: T[], test: (one: T) => boolean | undefined) {
 	return [all.filter(test), all.filter((one) => !test(one))] as const;
-}
-
-function Check(props: {
-	label: string;
-	checked: boolean;
-	onChange: (on: boolean) => void;
-}) {
-	return (
-		<label className="flex min-h-11 items-center gap-2">
-			<input
-				type="checkbox"
-				checked={props.checked}
-				onChange={(event) => props.onChange(event.target.checked)}
-			/>
-			{props.label}
-		</label>
-	);
 }
 
 function Plan({ plan }: { plan: Preview }) {
@@ -157,7 +146,7 @@ function Plan({ plan }: { plan: Preview }) {
 				})}
 			</ul>
 			{plan.tooMany ? (
-				<p className="text-red-700">
+				<p className="font-medium">
 					That is {count(plan.total, "send")}. You can still send{" "}
 					{plan.most.toLocaleString()}{" "}
 					{plan.most < 1000 ? "today" : "at a time"}. Choose fewer.

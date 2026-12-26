@@ -1,0 +1,168 @@
+import { Link } from "@tanstack/react-router";
+import { memo, useState } from "react";
+
+import { capital, count } from "@/lib/format";
+import { deliveryStatus } from "@/lib/status";
+import { type EventRow, who } from "./event-line";
+import { Hint, Hinted, makeHint } from "./hint";
+
+/** "unsent" is held, came twice, or goes to no app: nothing waits for it. */
+export type Fill = "delivered" | "waiting" | "unsent";
+
+/** Filled once delivered, an outline while it waits. */
+export function look(fill: Fill, isDown: boolean) {
+	if (fill === "delivered") return "h-full bg-blue";
+	if (fill === "unsent") return "h-full bg-soft/35";
+	return `h-full border-[1.5px] ${isDown ? "border-down" : "border-blue"}`;
+}
+
+/** An event as a whole: delivered once every app that wants it has it. */
+export function fillOf(event: EventRow): Fill {
+	const { deliveries, held, duplicate } = event;
+	if (held || duplicate || deliveries.length === 0) return "unsent";
+	if (deliveries.every((one) => one.status === "delivered")) return "delivered";
+	return deliveries.some(
+		(one) => one.status === "waiting" || one.status === "needs_you",
+	)
+		? "waiting"
+		: "unsent";
+}
+
+/** 50 to a row, on every screen. */
+export const ROW = "grid grid-cols-[repeat(50,minmax(0,1fr))] gap-y-2";
+
+/** One of a row. */
+export function Bar({ fill, isDown }: { fill: Fill; isDown: boolean }) {
+	return (
+		<span className="flex h-9 px-px sm:px-[1.5px]">
+			<span
+				className={`w-full rounded-[2px] transition-opacity duration-200 group-hover:opacity-60 sm:rounded-[3px] ${look(fill, isDown)}`}
+			/>
+		</span>
+	);
+}
+
+type Event = {
+	id: string;
+	name: string;
+	status: string;
+	fill: Fill;
+	isDown: boolean;
+};
+
+/** 50 of them, with a link and a tooltip each. Only a changed one is drawn again. */
+const One = memo(function One(
+	props: Event & { hint: ReturnType<typeof makeHint> },
+) {
+	const { hint, id, name, status, fill, isDown } = props;
+	return (
+		<li className="popping origin-bottom">
+			<Hinted
+				hint={hint}
+				text={{ name, status: capital(status) }}
+				render={
+					<Link
+						to="/events/$id"
+						params={{ id }}
+						tabIndex={-1}
+						className="group block"
+					>
+						<Bar fill={fill} isDown={isDown} />
+					</Link>
+				}
+			/>
+		</li>
+	);
+});
+
+/**
+ * Events as thin bars, oldest first. The same events are in lists below, so the
+ * keyboard and screen readers skip these.
+ */
+export function Strip({ bars }: { bars: Event[] }) {
+	const [hint] = useState(makeHint);
+	return (
+		<div aria-hidden="true">
+			<ol className={ROW}>
+				{bars.map(({ id, name, status, fill, isDown }) => (
+					<One key={id} {...{ hint, id, name, status, fill, isDown }} />
+				))}
+			</ol>
+			<Hint hint={hint} />
+		</div>
+	);
+}
+
+/** The latest events of one app. */
+export const Bars = memo(function Bars(props: {
+	app: string;
+	events: EventRow[];
+	isDown: boolean;
+}) {
+	const bars = props.events
+		.flatMap((event): Event[] => {
+			const delivery = event.deliveries.find((one) => one.app === props.app);
+			if (!delivery) return [];
+			return [
+				{
+					id: event.id,
+					name: who(event),
+					status: deliveryStatus(delivery),
+					fill: delivery.status === "delivered" ? "delivered" : "waiting",
+					isDown: props.isDown,
+				},
+			];
+		})
+		.reverse();
+	if (bars.length === 0) return null;
+	const delivered = bars.filter((one) => one.fill === "delivered");
+	return (
+		<div>
+			<p className="sr-only">
+				{delivered.length} of the latest {count(bars.length, "event")}{" "}
+				delivered.
+			</p>
+			<Strip bars={bars} />
+		</div>
+	);
+});
+
+/** One small bar, next to words that say the same. */
+export function Mark({ fill, isDown }: { fill: Fill; isDown: boolean }) {
+	return (
+		<span aria-hidden="true" className="flex h-4 w-2 shrink-0">
+			<span className={`w-full rounded-[2px] ${look(fill, isDown)}`} />
+		</span>
+	);
+}
+
+/** Says what the bars mean, next to where they are first seen. */
+export function BarKey(props: {
+	isDown: boolean;
+	/** Some of the outlined ones, which we stopped retrying. */
+	needsYou?: boolean;
+	/** Some still go out by themselves. */
+	waiting?: boolean;
+	hasUnsent?: boolean;
+}) {
+	const { needsYou = false, waiting = !needsYou } = props;
+	return (
+		<p className="text-soft flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
+			<span>Each bar is an event.</span>
+			<span className="flex items-center gap-2">
+				<Mark fill="delivered" isDown={false} />
+				Delivered
+			</span>
+			<span className="flex items-center gap-2">
+				<Mark fill="waiting" isDown={props.isDown} />
+				{!needsYou ? "Waiting" : waiting ? "Waiting or needs you" : "Needs you"}
+			</span>
+			{props.hasUnsent && (
+				<span className="flex items-center gap-2">
+					<Mark fill="unsent" isDown={false} />
+					Not sent on
+				</span>
+			)}
+		</p>
+	);
+}

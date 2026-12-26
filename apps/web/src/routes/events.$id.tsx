@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { memo, useState } from "react";
 
 import { Button, Copy, Page, Problem, Section } from "@/components/basics";
 import { who } from "@/components/event-line";
 import { SendAgain } from "@/components/send-again";
+import { type Moment, Timeline } from "@/components/timeline";
 import { count, duration, kind, money, size, time, useNow } from "@/lib/format";
 import { type client, orpc } from "@/lib/orpc";
 import { type App, isDown, useOverview } from "@/lib/overview";
@@ -36,7 +37,7 @@ function EventPage() {
 		return error ? (
 			<Page name="Event" title="We can't show this event">
 				<Problem error={error} />
-				<Link className="underline" to="/events">
+				<Link className="link" to="/events">
 					See all events
 				</Link>
 			</Page>
@@ -54,28 +55,42 @@ function EventPage() {
 	return (
 		<Page
 			name={who(event)}
+			above={[who(event), kind(event.type), money(event.amount, event.currency)]
+				.filter(Boolean)
+				.join(" · ")}
 			title={sentence(event, deliveries, overview?.apps ?? [], nameOf)}
 		>
-			<Facts event={event} />
-			{deliveries.map((delivery) => (
-				<Section key={delivery.app_id} title={nameOf(delivery.app_id)}>
-					<Tries
-						delivery={delivery}
-						tries={event.attempts.filter((a) => a.app_id === delivery.app_id)}
-						now={now}
-					/>
-				</Section>
-			))}
-			{event.verified_at && overview && (
-				<Section title="Send it again">
-					<SendAgain
-						which={{ events: [event.id] }}
-						apps={overview.apps}
-						to={appsWith("needs_you")}
-						waitingFor={appsWith("waiting")}
-					/>
-				</Section>
-			)}
+			<div
+				className={
+					event.verified_at
+						? "grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16"
+						: "max-w-2xl"
+				}
+			>
+				<div className="min-w-0 space-y-10 sm:space-y-12">
+					{deliveries.map((delivery) => (
+						<Section key={delivery.app_id} title={nameOf(delivery.app_id)}>
+							<History
+								event={event}
+								delivery={delivery}
+								app={overview?.apps.find((one) => one.id === delivery.app_id)}
+								now={now}
+							/>
+						</Section>
+					))}
+					{event.verified_at && overview && (
+						<Section title="Send it again">
+							<SendAgain
+								which={{ events: [event.id] }}
+								apps={overview.apps}
+								to={appsWith("needs_you")}
+								waitingFor={appsWith("waiting")}
+							/>
+						</Section>
+					)}
+				</div>
+				<Facts event={event} />
+			</div>
 			<Content event={event} />
 		</Page>
 	);
@@ -152,7 +167,7 @@ function outcome(one: Try, finishedAt: number) {
 	return `Failed: ${one.error ?? "no reply"} after ${took}`;
 }
 
-function Facts({ event }: { event: Event }) {
+const Facts = memo(function Facts({ event }: { event: Event }) {
 	const facts = [
 		["What", kind(event.type)],
 		["Customer", event.name],
@@ -174,10 +189,10 @@ function Facts({ event }: { event: Event }) {
 		(fact): fact is [string, string] => fact !== false && fact[1] !== null,
 	);
 	return (
-		<dl className="grid grid-cols-[6.5rem_1fr] gap-x-4 gap-y-1">
+		<dl className="divide-line border-line divide-y self-start border-y">
 			{facts.map(([name, value]) => (
-				<div key={name} className="contents">
-					<dt className="text-neutral-600">{name}</dt>
+				<div key={name} className="grid grid-cols-[6.5rem_1fr] gap-x-4 py-2">
+					<dt className="text-soft">{name}</dt>
 					<dd dir="auto" className="min-w-0 break-words">
 						{value}
 					</dd>
@@ -185,77 +200,120 @@ function Facts({ event }: { event: Event }) {
 			))}
 		</dl>
 	);
-}
+});
 
-function Tries(props: { delivery: Delivery; tries: Try[]; now: number }) {
-	const { delivery, tries, now } = props;
-	const { data } = useOverview();
-	const paused = data?.apps.find(
-		(app) => app.id === delivery.app_id,
-	)?.paused_at;
-	const wait = delivery.due_at - now;
-	return (
-		<>
-			<ol className="divide-y divide-neutral-200">
-				{tries.map((one) => (
-					<li key={one.number} className="py-2">
-						<p>
-							{one.finished_at
-								? outcome(one, one.finished_at)
-								: now - one.started_at < 60_000
-									? "Waiting for its answer…"
-									: "We stopped before it answered, so we try again"}
-						</p>
-						<p className="text-sm text-neutral-600">
-							{time(one.started_at, true)}
-							{one.replay_id && " · you sent it again"}
-						</p>
+/** With more tries than this, the ones in the middle say nothing new. */
+const MOST_TRIES = 6;
+
+/** What happened to the event at one app, from saved to the next try. */
+function History(props: {
+	event: Event;
+	delivery: Delivery;
+	/** Not there once it was removed. */
+	app: App | undefined;
+	now: number;
+}) {
+	const { event, delivery, app, now } = props;
+	const [all, setAll] = useState(false);
+	const down = Boolean(app && isDown(app));
+	const tries = event.attempts
+		.filter((one) => one.app_id === delivery.app_id)
+		.map(
+			(one): Moment => ({
+				key: `${one.number}-${one.started_at}`,
+				at: one.started_at,
+				fill: gotIt(one) ? "delivered" : "waiting",
+				isDown: down,
+				title: one.finished_at
+					? outcome(one, one.finished_at)
+					: now - one.started_at < 60_000
+						? "Waiting for its answer…"
+						: "We stopped before it answered, so we try again",
+				children: (
+					<>
+						{one.replay_id && (
+							<p className="text-soft text-sm">You sent it again</p>
+						)}
 						{one.reply && (
 							<p className="font-mono text-sm break-all">{one.reply}</p>
 						)}
-					</li>
-				))}
-			</ol>
-			{delivery.status === "waiting" && (
-				<p className="text-sm">
-					{paused
-						? "Nothing to do: it is sent as soon as this app works again."
-						: wait > 0
-							? `Next try in ${duration(wait)}.`
-							: "About to be sent."}
-				</p>
-			)}
-			{delivery.status === "removed" && (
-				<p className="text-sm">
-					You removed this app, so we stopped sending to it.
-				</p>
+					</>
+				),
+			}),
+		);
+	const isLong = tries.length > MOST_TRIES;
+	const saved: Moment = {
+		key: "saved",
+		at: event.received_at,
+		fill: "waiting",
+		title: "Saved",
+	};
+	const next = whatIsNext(delivery, app, now);
+	const end: Moment[] = next
+		? [{ key: "next", fill: "unsent", title: next }]
+		: [];
+	const hidden: Moment = {
+		key: "hidden",
+		fill: "waiting",
+		isDown: down,
+		title: `${count(tries.length - 4, "more try", "more tries")}`,
+	};
+	return (
+		<div className="panel space-y-4 p-5 sm:p-7">
+			<Timeline
+				exact
+				moments={
+					isLong && !all
+						? [saved, ...tries.slice(0, 2), hidden, ...tries.slice(-2), ...end]
+						: [saved, ...tries, ...end]
+				}
+			/>
+			{isLong && (
+				<Button aria-expanded={all} onClick={() => setAll(!all)}>
+					{all ? "Show less" : `Show all ${tries.length} tries`}
+				</Button>
 			)}
 			{delivery.status === "needs_you" && (
-				<p className="text-sm">
+				<p>
 					We kept trying for{" "}
 					{duration((delivery.stopped_at ?? now) - delivery.created_at)} and
 					stopped. Fix the app, then send it again.
 				</p>
 			)}
-		</>
+		</div>
 	);
+}
+
+const gotIt = ({ http_status }: Try) =>
+	http_status !== null && http_status >= 200 && http_status < 300;
+
+function whatIsNext(delivery: Delivery, app: App | undefined, now: number) {
+	if (delivery.status === "removed") {
+		return "You removed this app, so we stopped sending to it.";
+	}
+	if (delivery.status !== "waiting") return null;
+	if (app?.paused_at) {
+		return "Nothing to do: it is sent as soon as this app works again.";
+	}
+	const wait = delivery.due_at - now;
+	return wait > 0 ? `Next try in ${duration(wait)}.` : "About to be sent.";
 }
 
 /** A very long one would push everything else away and slow the page down. */
 const SHOWN = 1500;
 
-function Content({ event }: { event: Event }) {
+const Content = memo(function Content({ event }: { event: Event }) {
 	const [whole, setWhole] = useState(false);
 	const text = readable(event.body);
 	return (
 		<Section title="What arrived">
 			<div className="flex flex-wrap items-center gap-3">
 				<Copy text={event.body} label="Copy the event" />
-				<span className="text-sm">
+				<span className="text-soft text-sm">
 					{size(new TextEncoder().encode(event.body).length)}
 				</span>
 			</div>
-			<pre className="max-h-[70vh] overflow-auto rounded border border-neutral-300 p-3 text-sm break-words whitespace-pre-wrap">
+			<pre className="panel max-h-[70vh] overflow-auto p-5 text-sm break-words whitespace-pre-wrap">
 				{whole ? text : text.slice(0, SHOWN)}
 				{!whole && text.length > SHOWN && "…"}
 			</pre>
@@ -266,7 +324,7 @@ function Content({ event }: { event: Event }) {
 			)}
 		</Section>
 	);
-}
+});
 
 function readable(body: string) {
 	try {

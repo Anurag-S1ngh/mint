@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-
+import { Bar, BarKey, ROW } from "@/components/bars";
 import { Page, Problem, Section } from "@/components/basics";
-import { count, time, useNow } from "@/lib/format";
+import { Happened } from "@/components/happened";
+import { count, time } from "@/lib/format";
 import { type client, orpc } from "@/lib/orpc";
 import { useOverview } from "@/lib/overview";
-import { whatHappened } from "@/lib/status";
 
 export const Route = createFileRoute("/outages/")({ component: OutagesPage });
 
@@ -16,7 +16,6 @@ function OutagesPage() {
 	const { data, error } = useQuery(
 		orpc.outages.queryOptions({ refetchInterval: interval }),
 	);
-	const now = useNow();
 	const open = data?.filter((outage) => !isOver(outage)) ?? [];
 	const past = data?.filter(isOver) ?? [];
 	return (
@@ -26,20 +25,28 @@ function OutagesPage() {
 			{data?.length === 0 && (
 				<p>
 					None yet. Make an app fail on the{" "}
-					<Link className="underline" to="/test">
+					<Link className="link" to="/test">
 						test bench
 					</Link>{" "}
 					and send 10 events to see one.
 				</p>
 			)}
+			{data?.some((outage) => outage.events > 0) && (
+				<BarKey
+					isDown={open.some(isAppDown)}
+					needsYou={data.some((outage) => outage.needs_you > 0)}
+					waiting={data.some((outage) => outage.waiting > 0)}
+					hasUnsent={data.some((outage) => outage.removed > 0)}
+				/>
+			)}
 			{open.length > 0 && (
 				<Section title="Going on now">
-					<List outages={open} now={now} />
+					<List outages={open} />
 				</Section>
 			)}
 			{past.length > 0 && (
 				<Section title="Over">
-					<List outages={past} now={now} />
+					<List outages={past} />
 				</Section>
 			)}
 		</Page>
@@ -49,22 +56,28 @@ function OutagesPage() {
 const isOver = (outage: Outage) =>
 	Boolean(outage.recovered_at ?? outage.settled_at);
 
-function List({ outages, now }: { outages: Outage[]; now: number }) {
+const isAppDown = (outage: Outage) =>
+	outage.kind === "app_down" && !isOver(outage);
+
+function List({ outages }: { outages: Outage[] }) {
 	return (
-		<ul className="divide-y divide-neutral-200">
+		<ul className="panel divide-line divide-y">
 			{outages.map((outage) => (
-				<li key={outage.id} className="py-3">
-					<Link
-						to="/outages/$id"
-						params={{ id: outage.id }}
-						className="flex min-h-8 items-center hover:underline"
-					>
-						{whatHappened(outage, now)}
-					</Link>
-					<p className="text-sm text-neutral-600">
-						From {time(outage.started_at)}
-						{outage.sped_up === 1 && " · Test with time sped up"}
-					</p>
+				<li key={outage.id} className="space-y-3 p-5 sm:p-7">
+					<div className="flex flex-wrap items-baseline justify-between gap-x-6">
+						<Link
+							to="/outages/$id"
+							params={{ id: outage.id }}
+							className={`heading flex min-h-8 items-center text-xl hover:underline ${isAppDown(outage) ? "text-down" : "hover:text-blue"}`}
+						>
+							<Happened outage={outage} />
+						</Link>
+						<p className="text-soft text-sm">
+							From {time(outage.started_at)}
+							{outage.sped_up === 1 && " · Test with time sped up"}
+						</p>
+					</div>
+					<HeldUp outage={outage} />
 					<p className="text-sm">
 						{[
 							count(outage.events, "event"),
@@ -81,5 +94,37 @@ function List({ outages, now }: { outages: Outage[]; now: number }) {
 				</li>
 			))}
 		</ul>
+	);
+}
+
+/** Delivered first, then what still can be, then what never will. */
+function fillAt({ delivered, events, removed }: Outage, index: number) {
+	if (index < delivered) return "delivered";
+	return index < events - removed ? "waiting" : "unsent";
+}
+
+/** One row. The numbers below say the rest. */
+const MOST = 50;
+
+/** A bar for each event the outage held up. */
+function HeldUp({ outage }: { outage: Outage }) {
+	if (outage.events === 0) return null;
+	return (
+		<div aria-hidden="true" className="space-y-1">
+			<div className={ROW}>
+				{Array.from({ length: Math.min(outage.events, MOST) }, (_, index) => (
+					<Bar
+						key={index}
+						fill={fillAt(outage, index)}
+						isDown={isAppDown(outage)}
+					/>
+				))}
+			</div>
+			{outage.events > MOST && (
+				<p className="text-soft text-sm">
+					and {(outage.events - MOST).toLocaleString()} more
+				</p>
+			)}
+		</div>
 	);
 }

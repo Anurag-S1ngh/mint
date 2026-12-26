@@ -5,6 +5,9 @@ const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
+export const capital = (text: string) =>
+	(text[0]?.toUpperCase() ?? "") + text.slice(1);
+
 /** Such as "1 event" and "1,200 events". */
 export function count(number: number, one: string, many = `${one}s`) {
 	return `${number.toLocaleString()} ${number === 1 ? one : many}`;
@@ -33,6 +36,30 @@ export function time(at: number, exact = false) {
 		hour: "2-digit",
 		minute: "2-digit",
 		second: "2-digit",
+	});
+}
+
+/** The time alone, for lists that already say which day it was. */
+export function clock(at: number) {
+	return new Date(at).toLocaleTimeString(undefined, {
+		hour: "2-digit",
+		minute: "2-digit",
+		second: "2-digit",
+	});
+}
+
+export function day(at: number, now: number) {
+	const date = new Date(at);
+	const today = new Date(now);
+	const yesterday = new Date(now);
+	yesterday.setDate(today.getDate() - 1);
+	if (date.toDateString() === today.toDateString()) return "Today";
+	if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+	return date.toLocaleDateString(undefined, {
+		weekday: "long",
+		day: "numeric",
+		month: "long",
+		...(date.getFullYear() === today.getFullYear() ? {} : { year: "numeric" }),
 	});
 }
 

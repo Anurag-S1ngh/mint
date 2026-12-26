@@ -17,18 +17,42 @@ const isBusy = (overview: Overview | null | undefined) =>
 
 /** The apps, addresses and limits of this sandbox. Every page uses it. */
 export function useOverview() {
-	const query = useQuery(
+	// Only what is used. With `...query` every page would draw itself again each
+	// time we look, even when nothing changed.
+	const { data, error, isPending } = useQuery(
 		orpc.overview.queryOptions({
 			refetchInterval: ({ state }) => (isBusy(state.data) ? BUSY : QUIET),
 		}),
 	);
 	return {
-		...query,
+		data,
+		error,
+		isPending,
 		/** How often the other parts of a page should look. */
-		interval: isBusy(query.data) ? BUSY : QUIET,
+		interval: isBusy(data) ? BUSY : QUIET,
 		nameOf: (id: string) =>
-			[...(query.data?.apps ?? []), ...(query.data?.removedApps ?? [])].find(
+			[...(data?.apps ?? []), ...(data?.removedApps ?? [])].find(
 				(app) => app.id === id,
 			)?.name ?? "Removed app",
 	};
+}
+
+type Event = Awaited<ReturnType<typeof client.events>>[number];
+
+/** The overview can be done first. Then a list is still a step behind. */
+export const isAnyWaiting = (events: Event[] | undefined) =>
+	events?.some(({ deliveries }) =>
+		deliveries.some((one) => one.status === "waiting"),
+	) ?? false;
+
+/** The latest events. Every part of a page shares this one answer. */
+export function useLatest() {
+	const { interval } = useOverview();
+	return useQuery(
+		orpc.events.queryOptions({
+			input: {},
+			refetchInterval: ({ state }) =>
+				isAnyWaiting(state.data) ? BUSY : interval,
+		}),
+	);
 }

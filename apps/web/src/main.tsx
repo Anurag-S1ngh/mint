@@ -3,10 +3,20 @@ import { createRouter, RouterProvider } from "@tanstack/react-router";
 import ReactDOM from "react-dom/client";
 
 import "./index.css";
-import { queryClient } from "./lib/orpc";
+import inter from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+import { preload } from "react-dom";
+import { orpc, queryClient } from "./lib/orpc";
 import { routeTree } from "./routeTree.gen";
 
-const router = createRouter({ routeTree });
+// All at the same time, instead of one after the other.
+preload(inter, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
+// Opening a private link is what makes the sandbox there.
+if (location.pathname !== "/open") {
+	queryClient.prefetchQuery(orpc.overview.queryOptions());
+}
+
+// A page's code is there before the click.
+const router = createRouter({ routeTree, defaultPreload: "intent" });
 
 declare module "@tanstack/react-router" {
 	interface Register {
