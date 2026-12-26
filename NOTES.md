@@ -865,12 +865,14 @@ Deployed commit `be45b35`. Only `mint-web` changed.
 | 8 pages during the outage, 9 after, laptop and phone | All open, nothing sideways, right fonts, no unexpected errors  |
 | Afterwards                                           | Nothing waiting, no alert unsent, the older 6,465 tries intact |
 
-**Two faults that only WebKit shows,** found by comparing screenshots. Fixed and tested locally, **not deployed yet:**
+**Two faults that only WebKit shows,** found by comparing screenshots. Fixed, and live since 12:22 UTC:
 
 - Numbers in the headline of Now and of an outage sat higher than the words. WebKit lines up a box with `overflow: clip` differently, so the digits are clipped with `clip-path` now.
 - On Test bench and Setup, 6 kinds of buttons jumped up 14 to 16 pixels when their text changed, for example to "Sending…". WebKit drops the space above an inline button then, so buttons are blocks now. Checked by changing the text of 136 buttons on 42 pages.
 
-**Known limit:** a private link that was cut off when copying says "Input validation failed" instead of explaining it.
+**A private link that was cut off** now says "This link isn't complete. Copy the whole link and open it again." It said "Input validation failed" before.
+
+**Checked again after that deploy** (commit `f8a160c`, only `mint-web` changed): Now, Test bench, Setup, an outage and a cut-off link, on laptop and phone, in Chrome and WebKit. Headline numbers sit on their line, no button moves when its text changes, nothing is sideways. The live pages were shown example data from a local copy, so this check sent no live events.
 
 **Before publishing `/ai/sessions`:** the test intake key appears in the raw session logs, so
 replace `INTAKE_KEY` and `STRIPE_WEBHOOK_SECRET` first.
