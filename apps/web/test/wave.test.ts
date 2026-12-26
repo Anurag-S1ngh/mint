@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
-import { type Bar, follow, LONGEST, show, still } from "../src/lib/wave";
+import {
+	type Bar,
+	follow,
+	LONGEST,
+	LONGEST_ENTER,
+	show,
+	still,
+} from "../src/lib/wave";
 
 const bar = (id: number, fill: Bar["fill"], isDown = false): Bar => ({
 	id: String(id),
@@ -86,6 +93,16 @@ describe("nothing turns one by one", () => {
 		expect(wave.turns.size).toBe(0);
 	});
 
+	test("again when an app is back and nothing arrived yet", () => {
+		const wentDown = follow(
+			still(row(10, "waiting")),
+			row(10, "waiting", true),
+			true,
+		);
+		const back = show(follow(wentDown, row(10, "waiting"), true));
+		expect(back.turns.size).toBe(0);
+	});
+
 	test("while the app stays down", () => {
 		const wave = follow(down, row(12, "waiting", true), true);
 		expect(wave.isHeld).toBe(false);
@@ -96,5 +113,53 @@ describe("nothing turns one by one", () => {
 		const wave = follow(down, row(10, "failed", true), true);
 		expect(wave.isHeld).toBe(false);
 		expect(wave.turns.size).toBe(0);
+	});
+});
+
+describe("when an app goes down", () => {
+	test("what waits turns from left to right, at once and without a hold", () => {
+		const now = [
+			bar(0, "delivered", true),
+			...row(10, "waiting", true).slice(1),
+		];
+		const before = [bar(0, "delivered"), ...row(10, "waiting").slice(1)];
+		const wave = follow(still(before), now, true);
+		expect(wave.isHeld).toBe(false);
+		expect([...wave.turns.keys()]).toEqual([..."123456789"]);
+		expect(wave.turns.get("1")).toBe(0);
+		expect(Math.max(...wave.turns.values())).toBeLessThanOrEqual(LONGEST);
+	});
+
+	test("a later look that changes nothing leaves the turns alone", () => {
+		const wave = follow(
+			still(row(10, "waiting")),
+			row(10, "waiting", true),
+			true,
+		);
+		const later = follow(wave, row(10, "waiting", true), true);
+		expect([...later.turns]).toEqual([...wave.turns]);
+	});
+});
+
+describe("new bars", () => {
+	test("those from the start are just there", () => {
+		expect(still(row(10, "delivered")).enters.size).toBe(0);
+	});
+
+	test("drop in one after the other, also in an empty row", () => {
+		const wave = follow(still<Bar>([]), row(10, "waiting"), true);
+		const times = [...wave.enters.values()];
+		expect(times).toHaveLength(10);
+		expect(new Set(times).size).toBe(10);
+		expect(Math.max(...times)).toBeLessThanOrEqual(LONGEST_ENTER);
+	});
+
+	test("keep their moment when more come", () => {
+		const some = follow(still<Bar>([]), row(3, "waiting"), true);
+		const more = follow(some, row(5, "waiting"), true);
+		for (const id of "012") {
+			expect(more.enters.get(id)).toBe(some.enters.get(id));
+		}
+		expect(more.enters.get("3")).toBe(0);
 	});
 });

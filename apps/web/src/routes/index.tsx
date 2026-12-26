@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { memo } from "react";
+import { memo, useState } from "react";
 
 import { BarKey, Bars } from "@/components/bars";
 import {
@@ -11,7 +11,7 @@ import {
 	Section,
 	Title,
 } from "@/components/basics";
-import { EventCells, type EventRow, EventTable } from "@/components/event-line";
+import { EventCells, EventTable } from "@/components/event-line";
 import { FirstSteps } from "@/components/first-steps";
 import { Icon } from "@/components/icon";
 import { pillsOf } from "@/components/pills";
@@ -97,9 +97,6 @@ function Now() {
 	);
 }
 
-/** Always the same one, so the bars see that nothing changed. */
-const NONE: EventRow[] = [];
-
 /** An app, how it is doing, and its latest events as bars. */
 function AppLine(props: { app: App; overview: Overview; now: number }) {
 	const { app, overview, now } = props;
@@ -113,7 +110,9 @@ function AppLine(props: { app: App; overview: Overview; now: number }) {
 					{state}
 				</p>
 			</div>
-			<Bars app={app.id} events={events.data ?? NONE} isDown={isDown(app)} />
+			{events.data && (
+				<Bars app={app.id} events={events.data} isDown={isDown(app)} />
+			)}
 		</>
 	);
 }
@@ -236,6 +235,11 @@ const LastOutage = memo(function LastOutage() {
 const Latest = memo(function Latest() {
 	const { data, nameOf } = useOverview();
 	const events = useLatest();
+	// Those that come later slide in.
+	const [first, setFirst] = useState<ReadonlySet<string>>();
+	if (!first && events.data) {
+		setFirst(new Set(events.data.map((event) => event.id)));
+	}
 	const downApps = new Set(data?.apps.filter(isDown).map((app) => app.id));
 	return (
 		<Section title="Latest events">
@@ -260,7 +264,10 @@ const Latest = memo(function Latest() {
 					}
 				>
 					{events.data.slice(0, 5).map((event) => (
-						<li key={event.id} className="relative flex px-4 sm:px-6">
+						<li
+							key={event.id}
+							className={`relative flex px-4 sm:px-6 ${first && !first.has(event.id) ? "dropping" : ""}`}
+						>
 							<EventCells
 								event={event}
 								pills={pillsOf(statusParts(event, nameOf), downApps)}

@@ -47,10 +47,10 @@ export function fillFor(
 export const ROW =
 	"grid grid-cols-[repeat(25,minmax(0,1fr))] gap-y-2 sm:grid-cols-[repeat(50,minmax(0,1fr))]";
 
-/** One of a row. With `turn` it becomes blue that many milliseconds later. */
+/** One of a row. With `turn` it gets its new colour that many milliseconds later. */
 export function Bar(props: { fill: Fill; isDown: boolean; turn?: number }) {
 	const { fill, isDown, turn } = props;
-	const turns = turn !== undefined && fill === "delivered";
+	const turns = turn !== undefined;
 	return (
 		<span className="flex h-9 px-px sm:px-[1.5px]">
 			<span
@@ -68,15 +68,24 @@ type Event = {
 	fill: Fill;
 	isDown: boolean;
 	turn?: number;
+	/** New in the row: after how many milliseconds it drops in. */
+	enter?: number;
 };
 
 /** One of many, with a link and a tooltip each. Only a changed one is drawn again. */
 const One = memo(function One(
 	props: Event & { hint: ReturnType<typeof makeHint> },
 ) {
-	const { hint, id, name, status, fill, isDown, turn } = props;
+	const { hint, id, name, status, fill, isDown, turn, enter } = props;
 	return (
-		<li className="popping origin-bottom">
+		<li
+			className={enter === undefined ? "popping origin-bottom" : "dropping"}
+			style={
+				enter === undefined
+					? undefined
+					: ({ "--delay": `${enter}ms` } as CSSProperties)
+			}
+		>
 			<Hinted
 				hint={hint}
 				text={{ name, status: capital(status) }}
@@ -117,7 +126,7 @@ export function Strip({ bars }: { bars: Event[] }) {
 const LOOK_AFTER = 600;
 const LOOKS = 2;
 
-/** The bars, but those of an app that is back turn blue one after the other. */
+/** The bars, but new ones and those of an app that is down or back go one by one. */
 function useWave(bars: Event[]) {
 	const isReduced = useReducedMotion();
 	const [wave, setWave] = useState(() => still(bars));
@@ -149,7 +158,11 @@ function useWave(bars: Event[]) {
 			isGone = true;
 		};
 	}, [isHeld]);
-	return next.shown.map((bar) => ({ ...bar, turn: next.turns.get(bar.id) }));
+	return next.shown.map((bar) => ({
+		...bar,
+		turn: next.turns.get(bar.id),
+		enter: next.enters.get(bar.id),
+	}));
 }
 
 /** The latest events of one app. */

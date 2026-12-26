@@ -6,14 +6,17 @@ export type Bar = { id: string; fill: Fill; isDown: boolean };
  * A row of bars, and how it turns blue when an app is back. Then the first event
  * arrives alone and the others right after it. So the row waits for the next
  * look, unless all are there, and what was delivered turns blue from left to right.
+ * What waits turns orange the same way when an app goes down.
  */
 export type Wave<One extends Bar> = {
 	/** What is drawn. */
 	shown: One[];
 	/** What we know. The same, except while the row waits. */
 	latest: One[];
-	/** When each bar turns blue, in milliseconds. The others do so at once. */
+	/** When a bar gets the colour it has now, in milliseconds. The others: at once. */
 	turns: ReadonlyMap<string, number>;
+	/** When a bar that came later drops in. Those from the start are just there. */
+	enters: ReadonlyMap<string, number>;
 	/** Those that waited for an app that is back, and still do. */
 	left: ReadonlySet<string>;
 	isHeld: boolean;
@@ -23,13 +26,24 @@ export type Wave<One extends Bar> = {
 export const LONGEST = 1000;
 const STEP = 100;
 
+/** The same for new bars. They are what someone waits for, so quicker. */
+export const LONGEST_ENTER = 300;
+const STEP_ENTER = 35;
+
 export const still = <One extends Bar>(bars: One[]): Wave<One> => ({
 	shown: bars,
 	latest: bars,
 	turns: new Map(),
+	enters: new Map(),
 	left: new Set(),
 	isHeld: false,
 });
+
+/** One after the other, but all of them within `longest`. */
+function inTurn(bars: Bar[], step: number, longest: number) {
+	const apart = Math.min(step, longest / Math.max(1, bars.length - 1));
+	return bars.map(({ id }, place) => [id, place * apart] as const);
+}
 
 const isWaiting = (bar: Bar) => bar.fill === "waiting";
 
@@ -69,17 +83,34 @@ export function show<One extends Bar>(wave: Wave<One>): Wave<One> {
 	const arrived = latest.filter(
 		(bar) => bar.fill === "delivered" && waited.has(bar.id),
 	);
-	const step = Math.min(STEP, LONGEST / Math.max(1, arrived.length - 1));
+	const before = new Map(shown.map((bar) => [bar.id, bar]));
+	const isNew = (bar: Bar) => !before.has(bar.id);
+	const wentDown = latest.filter((bar) => {
+		const old = before.get(bar.id);
+		return old && isWaiting(old) && !old.isDown && isWaiting(bar) && bar.isDown;
+	});
+	// Whatever changed since then does so at once, or has a new turn below.
+	const unchanged = latest.filter((bar) => {
+		const old = before.get(bar.id);
+		return (
+			old?.fill === bar.fill && (old.isDown === bar.isDown || !isWaiting(bar))
+		);
+	});
 	return {
 		shown: latest,
 		latest,
-		turns:
-			arrived.length === 0
-				? wave.turns
-				: new Map([
-						...wave.turns,
-						...arrived.map(({ id }, place) => [id, place * step] as const),
-					]),
+		turns: new Map([
+			...unchanged.flatMap(({ id }) => {
+				const turn = wave.turns.get(id);
+				return turn === undefined ? [] : [[id, turn] as const];
+			}),
+			...inTurn(arrived, STEP, LONGEST),
+			...inTurn(wentDown, STEP, LONGEST),
+		]),
+		enters: new Map([
+			...wave.enters,
+			...inTurn(latest.filter(isNew), STEP_ENTER, LONGEST_ENTER),
+		]),
 		left: new Set(
 			latest
 				.filter((bar) => isWaiting(bar) && !bar.isDown && waited.has(bar.id))

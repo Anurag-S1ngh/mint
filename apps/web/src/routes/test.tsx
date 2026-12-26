@@ -140,7 +140,9 @@ function TestApp({ app }: { app: App }) {
 					))}
 				</div>
 			</div>
-			<Bars app={app.id} events={events.data ?? []} isDown={isDown(app)} />
+			{events.data && (
+				<Bars app={app.id} events={events.data} isDown={isDown(app)} />
+			)}
 			<WhatNow app={app} />
 			<Problem error={problem} />
 		</fieldset>
