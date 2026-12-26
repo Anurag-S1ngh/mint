@@ -122,39 +122,85 @@
 	@apply bg-cream text-ink hover:bg-cream-dark;
 }
 
-/* Upright slats, lit from both sides. Change the colour here. */
+/*
+ * Upright slats, lit from both sides. What is between them is painted over the
+ * light, so the light can move without being cut out again each time.
+ */
 @utility slats {
 	--slat: max(10.4%, 4.5rem);
-	background-color: var(--color-blue);
+	/* The light from the left. The one from the right has its own. */
+	--at: 14.3% 51.4%;
+	--light: 0.3;
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	overflow: hidden;
 
-	&::before {
+	/* Bigger than the screen, so it can drift without showing its edges. */
+	&::before,
+	&::after {
 		content: "";
 		position: absolute;
-		inset: 0;
-		z-index: -1;
-		background:
-			radial-gradient(
-				75% 62% at 0% 52%,
-				rgb(255 255 255 / 0.3),
-				rgb(255 255 255 / 0.12) 45%,
-				transparent
-			),
-			radial-gradient(
-				75% 62% at 100% 46%,
-				rgb(255 255 255 / 0.25),
-				rgb(255 255 255 / 0.1) 45%,
-				transparent
-			);
+		inset: -20%;
+		background: radial-gradient(
+			53.6% 44.3% at var(--at),
+			rgb(255 255 255 / var(--light)),
+			rgb(255 255 255 / calc(var(--light) * 0.4)) 45%,
+			transparent
+		);
+		animation: drifting 14s ease-in-out infinite alternate;
 		/* On a phone the words reach into the light, and have to stay readable. */
 		@media (width < 48rem) {
 			opacity: 0.8;
 		}
+	}
 
-		mask-image: repeating-linear-gradient(
+	&::after {
+		--at: 85.7% 47.1%;
+		--light: 0.25;
+		--way: -1;
+	}
+
+	&[data-resting="true"]::before,
+	&[data-resting="true"]::after {
+		animation-play-state: paused;
+	}
+
+	/* One slat: its gap, and a cover that goes up. */
+	& > span {
+		position: absolute;
+		z-index: 1;
+		top: 0;
+		bottom: 0;
+		left: calc(var(--slat) * var(--place));
+		width: var(--slat);
+		background: linear-gradient(
 			to right,
-			#000 0 calc(var(--slat) * 0.856),
-			transparent calc(var(--slat) * 0.856 + 0.5px) var(--slat)
+			transparent 85.6%,
+			var(--color-blue) calc(85.6% + 0.5px)
 		);
+
+		&::before {
+			content: "";
+			position: absolute;
+			inset: 0 -1px 0 0;
+			background-color: var(--color-blue);
+			translate: 0 -101%;
+			animation: uncovering 500ms cubic-bezier(0.3, 0.7, 0.2, 1)
+				calc(var(--place) * 45ms) backwards;
+		}
+	}
+}
+
+@keyframes drifting {
+	to {
+		translate: calc(var(--way, 1) * 9%) calc(var(--way, 1) * -10%);
+	}
+}
+
+@keyframes uncovering {
+	from {
+		translate: 0 0;
 	}
 }
 
@@ -260,10 +306,6 @@
 
 	/* Two blocks, then as much room as two blocks take. */
 	&::before {
-		content: "";
-		position: absolute;
-		inset: 0;
-		z-index: -1;
 		--column: linear-gradient(
 			rgb(255 255 255 / 0.1) var(--tall),
 			transparent 0 calc(var(--tall) + var(--gap)),
@@ -279,6 +321,13 @@
 			left calc(var(--cut) - var(--wide)) top calc(var(--pair) * -0.6),
 			right var(--cut) top calc(var(--pair) * -0.6),
 			right calc(var(--cut) - var(--wide)) top calc(var(--pair) * 0.4);
+	}
+
+	&::before {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: -1;
 		/* From the bottom up, always by whole pairs of blocks. */
 		--covered: 0;
 		clip-path: inset(

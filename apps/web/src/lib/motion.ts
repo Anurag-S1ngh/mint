@@ -25,19 +25,19 @@ export function useSeen<T extends Element>(margin = "0px 0px 15% 0px") {
 	return { ref, "data-seen": seen };
 }
 
-/** Whether an element is on the screen right now. */
-export function useInView<T extends Element>() {
+/** Whether that much of an element is on the screen right now. */
+export function useInView<T extends Element>(threshold = 0.35) {
 	const ref = useRef<T>(null);
 	const [isInView, setIsInView] = useState(false);
 	useEffect(() => {
 		if (!ref.current) return;
 		const observer = new IntersectionObserver(
 			([entry]) => setIsInView(entry?.isIntersecting ?? false),
-			{ threshold: 0.35 },
+			{ threshold },
 		);
 		observer.observe(ref.current);
 		return () => observer.disconnect();
-	}, []);
+	}, [threshold]);
 	return [ref, isInView] as const;
 }
 
