@@ -32,3 +32,11 @@ export function useOverview() {
 			)?.name ?? "Removed app",
 	};
 }
+
+/** The latest events. Every part of a page shares this one answer. */
+export function useLatest() {
+	const { interval } = useOverview();
+	return useQuery(
+		orpc.events.queryOptions({ input: {}, refetchInterval: interval }),
+	);
+}

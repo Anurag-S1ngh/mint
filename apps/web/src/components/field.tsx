@@ -13,7 +13,7 @@ export function Input({ label, hint, onChange, ...input }: InputProps) {
 	return (
 		<label className="block">
 			<span className="font-medium">{label}</span>
-			<span className="block text-sm">{hint}</span>
+			<span className="text-soft block text-sm">{hint}</span>
 			<input
 				required
 				type="text"
@@ -21,7 +21,7 @@ export function Input({ label, hint, onChange, ...input }: InputProps) {
 				autoComplete="off"
 				autoCapitalize="off"
 				spellCheck={false}
-				className="mt-1 min-h-11 w-full rounded border border-neutral-400 px-3 font-mono text-base"
+				className="field mt-1 w-full font-mono text-base"
 				onChange={(event) => onChange(event.target.value)}
 				{...input}
 			/>
@@ -41,7 +41,7 @@ export function Form(props: {
 		props.onSubmit();
 	};
 	return (
-		<form onSubmit={submit} className="space-y-2">
+		<form onSubmit={submit} className="space-y-3">
 			{props.children}
 			<Button type="submit" disabled={props.disabled}>
 				{props.button}

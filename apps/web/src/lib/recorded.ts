@@ -1,0 +1,113 @@
+/**
+ * What the start page shows: one real outage of the test app "Orders", recorded on
+ * 26 December 2026 at normal speed. The orders are made up, the times are not.
+ */
+export const OUTAGE = {
+	app: "Orders",
+	kind: "app_down",
+	started_at: 1798241422260,
+	recovered_at: 1798242143678,
+	settled_at: 1798242143890,
+	events: 20,
+	delivered: 20,
+	waiting: 0,
+	needs_you: 0,
+	removed: 0,
+	customers: 9,
+	began: 1798241331697,
+} as const;
+
+/** Four of the paid orders in its report. */
+export const ROWS = [
+	{
+		id: "15b31da0-c85b-43fa-86b8-13a0a4ffa89b",
+		received_at: 1798241457281,
+		type: "checkout.session.completed",
+		name: "Grace Okafor",
+		email: "grace.okafor@example.com",
+		order_number: "order_97334",
+		amount: 31750,
+		currency: "eur",
+		test: 0,
+		delivered_at: 1798242143792,
+	},
+	{
+		id: "132da11d-3154-4ee9-b64c-4ff346e1e730",
+		received_at: 1798241562378,
+		type: "checkout.session.completed",
+		name: "김민준",
+		email: "minjun.kim@example.com",
+		order_number: "order_93296",
+		amount: 34443,
+		currency: "eur",
+		test: 0,
+		delivered_at: 1798242143763,
+	},
+	{
+		id: "8f6ca6f5-ee6c-422d-8bed-34f8e26a3e9a",
+		received_at: 1798241597424,
+		type: "checkout.session.completed",
+		name: "Samuel Adeyemi",
+		email: "sam.adeyemi@example.com",
+		order_number: "order_63254",
+		amount: 1798,
+		currency: "eur",
+		test: 0,
+		delivered_at: 1798242143795,
+	},
+	{
+		id: "797fdaba-9b77-4ae3-9ca3-70c8fffffa0f",
+		received_at: 1798241702942,
+		type: "checkout.session.completed",
+		name: "Priya Nair",
+		email: "priya+shop@example.com",
+		order_number: "order_21675",
+		amount: 6900,
+		currency: "jpy",
+		test: 0,
+		delivered_at: 1798242143807,
+	},
+];
+
+/** Every event of the recording, in milliseconds since the first one arrived. */
+export const EVENTS = [
+	{ arrived: 0, delivered: 42 },
+	{ arrived: 9029, delivered: 9051 },
+	{ arrived: 18074, delivered: 18096 },
+	{ arrived: 27100, delivered: 27117 },
+	{ arrived: 36135, delivered: 36161 },
+	{ arrived: 45181, delivered: 45206 },
+	{ arrived: 54306, delivered: 54343 },
+	{ arrived: 63379, delivered: 63410 },
+	{ arrived: 72434, delivered: 72455 },
+	{ arrived: 81472, delivered: 81500 },
+	{ arrived: 90539, delivered: 812094 },
+	{ arrived: 125584, delivered: 812095 },
+	{ arrived: 160624, delivered: 812056 },
+	{ arrived: 195652, delivered: 812040 },
+	{ arrived: 230681, delivered: 812066 },
+	{ arrived: 265727, delivered: 812098 },
+	{ arrived: 300768, delivered: 812102 },
+	{ arrived: 335794, delivered: 812105 },
+	{ arrived: 371245, delivered: 812110 },
+	{ arrived: 406309, delivered: 812122 },
+	{ arrived: 441350, delivered: 812152 },
+	{ arrived: 476409, delivered: 812161 },
+	{ arrived: 511454, delivered: 812169 },
+	{ arrived: 546488, delivered: 812188 },
+	{ arrived: 581515, delivered: 811981 },
+	{ arrived: 616575, delivered: 812154 },
+	{ arrived: 651649, delivered: 812157 },
+	{ arrived: 686700, delivered: 812172 },
+	{ arrived: 721748, delivered: 812181 },
+	{ arrived: 756823, delivered: 812189 },
+	{ arrived: 837005, delivered: 837045 },
+	{ arrived: 845065, delivered: 845096 },
+	{ arrived: 853094, delivered: 853139 },
+	{ arrived: 861127, delivered: 861151 },
+	{ arrived: 869164, delivered: 869184 },
+	{ arrived: 877193, delivered: 877220 },
+];
+
+/** The event that was tried most. */
+export const TRIES = { count: 5, took: 721546 };

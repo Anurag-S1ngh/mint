@@ -36,6 +36,30 @@ export function time(at: number, exact = false) {
 	});
 }
 
+/** The time alone, for lists that already say which day it was. */
+export function clock(at: number) {
+	return new Date(at).toLocaleTimeString(undefined, {
+		hour: "2-digit",
+		minute: "2-digit",
+		second: "2-digit",
+	});
+}
+
+export function day(at: number, now: number) {
+	const date = new Date(at);
+	const today = new Date(now);
+	const yesterday = new Date(now);
+	yesterday.setDate(today.getDate() - 1);
+	if (date.toDateString() === today.toDateString()) return "Today";
+	if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+	return date.toLocaleDateString(undefined, {
+		weekday: "long",
+		day: "numeric",
+		month: "long",
+		...(date.getFullYear() === today.getFullYear() ? {} : { year: "numeric" }),
+	});
+}
+
 /** Stripe counts in the smallest unit: cents, but whole yen. */
 export function money(amount: number | null, currency: string | null) {
 	if (typeof amount !== "number") return null;

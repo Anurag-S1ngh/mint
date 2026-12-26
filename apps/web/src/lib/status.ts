@@ -6,6 +6,21 @@ type Delivery = {
 	attempts: number;
 };
 
+type Outage = {
+	app: string;
+	kind: "app_down" | "stuck_events";
+	started_at: number;
+	recovered_at: number | null;
+	settled_at: number | null;
+	events: number;
+	customers: number;
+};
+
+type Counts = Record<
+	"events" | "delivered" | "waiting" | "needs_you" | "removed",
+	number
+>;
+
 export const HELD_REASONS: Record<string, string> = {
 	signature_missing: "it has no signature",
 	signature_wrong: "its signature doesn't match your secret",
@@ -44,13 +59,7 @@ export function statusOf(
 }
 
 export function whatHappened(
-	outage: {
-		app: string;
-		kind: "app_down" | "stuck_events";
-		started_at: number;
-		recovered_at: number | null;
-		settled_at: number | null;
-	},
+	outage: Omit<Outage, "events" | "customers">,
 	now: number,
 ) {
 	const { app, kind, recovered_at, settled_at, started_at } = outage;
@@ -85,4 +94,40 @@ export function whyFailing(app: string, lastFailure: string | null) {
 							? "It sends us to another address, and we don't follow"
 							: "It doesn't accept what we send";
 	return `${app} answers with error ${code}. ${meaning}.`;
+}
+
+/** The title of an outage report. */
+export function outageTitle({
+	kind,
+	customers,
+	events,
+	app,
+	...outage
+}: Outage) {
+	if (kind === "stuck_events") {
+		return `${count(events, "event")} kept failing at ${app}.`;
+	}
+	const over = outage.recovered_at ?? outage.settled_at;
+	const down = over ? "was down" : "is down";
+	return customers > 0
+		? `${count(customers, "customer")} paid while ${app} ${down}.`
+		: `${count(events, "event")} held up while ${app} ${down}.`;
+}
+
+export function outageProgress({
+	events,
+	delivered,
+	waiting,
+	needs_you,
+	removed,
+}: Counts) {
+	if (events > 0 && delivered === events) {
+		return `All ${count(events, "event")} are delivered now.`;
+	}
+	const rest = [
+		waiting > 0 && `${waiting} waiting`,
+		needs_you > 0 && `${needs_you} ${needs_you === 1 ? "needs" : "need"} you`,
+		removed > 0 && `${removed} not, because you removed the app`,
+	].filter(Boolean);
+	return `${delivered} of ${count(events, "event")} delivered${rest.length > 0 ? `, ${rest.join(", ")}` : ""}.`;
 }

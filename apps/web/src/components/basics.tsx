@@ -6,11 +6,15 @@ import {
 	useState,
 } from "react";
 
-export function Button(props: ComponentProps<"button">) {
+/** `primary` is for the one thing to do on a page. */
+export function Button({
+	primary,
+	...props
+}: ComponentProps<"button"> & { primary?: boolean }) {
 	return (
 		<button
 			type="button"
-			className="min-h-11 rounded border border-neutral-400 px-4 hover:bg-neutral-100 disabled:opacity-50"
+			className={`pill disabled:opacity-50 ${primary ? "pill-dark" : "pill-cream in-[.panel]:hover:bg-cream-dark in-[.panel]:bg-white"}`}
 			{...props}
 		/>
 	);
@@ -19,7 +23,7 @@ export function Button(props: ComponentProps<"button">) {
 /** Read out by screen readers when it appears. */
 export function Problem({ error }: { error: Error | null }) {
 	return error ? (
-		<p role="alert" className="text-red-700">
+		<p role="alert" className="font-medium">
 			{error.message}
 		</p>
 	) : null;
@@ -27,10 +31,10 @@ export function Problem({ error }: { error: Error | null }) {
 
 let isFirstPage = true;
 
-/** `title` is what matters most on the page, `name` is for the browser tab. */
-export function Page(props: {
-	title: ReactNode;
+/** What matters most on a page. `name` is for the browser tab. */
+export function Title(props: {
 	name: string;
+	className: string;
 	children: ReactNode;
 }) {
 	const heading = useRef<HTMLHeadingElement>(null);
@@ -43,14 +47,48 @@ export function Page(props: {
 		isFirstPage = false;
 	}, []);
 	return (
-		<div className="space-y-8">
-			<h1
-				ref={heading}
-				tabIndex={-1}
-				className="text-xl font-semibold break-words outline-none"
-			>
-				{props.title}
-			</h1>
+		<h1
+			ref={heading}
+			tabIndex={-1}
+			className={`break-words outline-none ${props.className}`}
+		>
+			{props.children}
+		</h1>
+	);
+}
+
+/** Opens a part of the start page. */
+export function Heading({ children }: { children: string }) {
+	return (
+		<h2 className="font-round text-night max-w-xl text-[2.25rem] leading-[1.08] font-semibold tracking-[-0.045em] text-balance md:text-[3.25rem]">
+			{children}
+		</h2>
+	);
+}
+
+/** The size of the one sentence a page opens with. */
+export const HEADLINE =
+	"heading max-w-3xl text-[1.75rem] leading-[1.15] text-balance sm:text-[2.75rem] sm:leading-[1.1]";
+
+export function Page(props: {
+	title: ReactNode;
+	name: string;
+	/** What the page is about, when the title only says how it is doing. */
+	above?: string;
+	children: ReactNode;
+}) {
+	return (
+		<div className="space-y-10">
+			<div className="space-y-2">
+				{props.above && (
+					<p dir="auto" className="text-soft break-words">
+						{props.above}
+					</p>
+				)}
+				<Title name={props.name} className={HEADLINE}>
+					{props.title}
+				</Title>
+			</div>
 			{props.children}
 		</div>
 	);
@@ -59,9 +97,35 @@ export function Page(props: {
 export function Section(props: { title: string; children: ReactNode }) {
 	return (
 		<section className="space-y-3">
-			<h2 className="font-semibold">{props.title}</h2>
+			<h2 className="heading text-xl">{props.title}</h2>
 			{props.children}
 		</section>
+	);
+}
+
+/** A part of a long page: what it is for on the left, what to do on the right. */
+export function Setting(props: {
+	title: string;
+	about: ReactNode;
+	children: ReactNode;
+}) {
+	return (
+		<section className="border-line grid gap-4 border-t pt-8 md:grid-cols-[2fr_3fr] md:gap-16">
+			<div className="max-w-md space-y-2">
+				<h2 className="heading text-xl">{props.title}</h2>
+				<div className="text-soft space-y-2 text-sm">{props.about}</div>
+			</div>
+			<div className="min-w-0 space-y-4">{props.children}</div>
+		</section>
+	);
+}
+
+/** Something to copy by hand or with its button: an address, a secret, a command. */
+export function Code({ children }: { children: string }) {
+	return (
+		<pre className="panel px-4 py-3 font-mono text-sm break-all whitespace-pre-wrap select-all">
+			{children}
+		</pre>
 	);
 }
 
