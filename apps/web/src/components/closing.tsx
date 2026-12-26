@@ -13,6 +13,10 @@ export function Closing(props: {
 			data-seen={props.isUncovered}
 			className="blocks grain relative isolate flex min-h-lvh flex-col overflow-hidden text-white"
 		>
+			{/* A window with soft edges that runs down over brighter blocks. */}
+			<div aria-hidden="true" className="wave">
+				<div />
+			</div>
 			<section className="mx-auto flex max-w-4xl flex-1 flex-col items-center justify-center px-10 py-10 text-center">
 				<Heading isLast>Break an app and watch nothing get lost</Heading>
 				<p className="mt-4 max-w-md text-base leading-relaxed text-pretty">

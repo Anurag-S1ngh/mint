@@ -318,7 +318,8 @@
 	}
 
 	/* Two blocks, then as much room as two blocks take. */
-	&::before {
+	&::before,
+	& > .wave > * {
 		--column: linear-gradient(
 			rgb(255 255 255 / 0.1) var(--tall),
 			transparent 0 calc(var(--tall) + var(--gap)),
@@ -352,6 +353,45 @@
 
 	&[data-seen="false"]::before {
 		--covered: 1;
+	}
+
+	/* The window goes down and what is in it goes up, so the blocks stay in place. */
+	& > .wave {
+		position: absolute;
+		inset: 0 0 auto;
+		z-index: -1;
+		height: 50%;
+		overflow: hidden;
+		mask-image: linear-gradient(transparent, #000, transparent);
+		translate: 0 -100%;
+
+		& > * {
+			height: 200%;
+			translate: 0 50%;
+		}
+	}
+
+	&[data-seen="true"] > .wave {
+		&,
+		& > * {
+			animation: waving 1.3s linear 200ms 3;
+		}
+
+		& > * {
+			animation-name: waving-inside;
+		}
+	}
+}
+
+@keyframes waving {
+	to {
+		translate: 0 200%;
+	}
+}
+
+@keyframes waving-inside {
+	to {
+		translate: 0 -100%;
 	}
 }
 
