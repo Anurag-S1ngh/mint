@@ -67,14 +67,15 @@ export function EventLine({
 						kind(event.type),
 						event.order_number,
 						event.name && event.email,
-						when,
+						// Never "05:00:57" on one line and "AM" on the next.
+						when.replaceAll(" ", "\u00a0"),
 						event.test && "Test",
 					]
 						.filter(Boolean)
 						.join(" · ")}
 				</p>
 				<p className="col-span-2 flex items-baseline gap-2 text-sm @3xl:col-span-1 @3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1 @3xl:self-center">
-					{mark}
+					{mark && <span className="relative top-[3px] flex">{mark}</span>}
 					<span className="min-w-0 break-words">{status}</span>
 				</p>
 			</div>
