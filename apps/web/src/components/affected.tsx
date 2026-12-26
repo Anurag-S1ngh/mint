@@ -74,7 +74,7 @@ export function Affected() {
 				<Card index={1} name="Status" text={outageProgress(OUTAGE)}>
 					<div aria-hidden="true" className="m-auto">
 						<p className="ringing flex items-center gap-2.5 rounded-full bg-[#0aa96a] py-2 pr-6 pl-3 text-2xl font-semibold tracking-tight text-white">
-							<Tick className="size-7 fill-white stroke-[#0aa96a]" />
+							<Tick className="size-7 bg-white text-[#0aa96a]" />
 							Delivered
 						</p>
 					</div>
@@ -100,7 +100,7 @@ export function Affected() {
 								key={text}
 								className="relative flex items-center gap-3 not-first:before:absolute not-first:before:top-[-0.9rem] not-first:before:left-[9px] not-first:before:h-7 not-first:before:w-0.5 not-first:before:bg-current"
 							>
-								<Tick className="fill-blue relative size-5 shrink-0 stroke-white" />
+								<Tick className="bg-blue relative size-5 text-white" />
 								<span
 									className={`flex flex-1 justify-between gap-4 py-2.5 whitespace-nowrap ${index > 0 ? "border-line border-t" : ""}`}
 								>
