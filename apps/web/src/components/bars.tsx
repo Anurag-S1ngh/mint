@@ -36,7 +36,7 @@ export function Bar({ fill, isDown }: { fill: Fill; isDown: boolean }) {
 	return (
 		<span className="flex h-9 items-end justify-center">
 			<span
-				className={`w-[3px] rounded-full transition-[height,background-color,opacity] duration-200 group-hover:opacity-60 sm:w-[5px] ${look(fill, isDown)}`}
+				className={`w-1 rounded-full transition-[height,background-color,opacity] duration-200 group-hover:opacity-60 sm:w-2 lg:w-3 ${look(fill, isDown)}`}
 			/>
 		</span>
 	);
@@ -120,7 +120,7 @@ export function Bars(props: {
 /** One small bar, next to words that say the same. */
 export function Mark({ fill, isDown }: { fill: Fill; isDown: boolean }) {
 	return (
-		<span aria-hidden="true" className="flex h-4 w-1 shrink-0 items-end">
+		<span aria-hidden="true" className="flex h-4 w-1.5 shrink-0 items-end">
 			<span className={`w-full rounded-full ${look(fill, isDown)}`} />
 		</span>
 	);
