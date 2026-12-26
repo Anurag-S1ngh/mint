@@ -16,6 +16,7 @@ import { FirstSteps } from "@/components/first-steps";
 import { Icon } from "@/components/icon";
 import { Roll } from "@/components/roll";
 import { count, duration, time, useNow } from "@/lib/format";
+import { appState, headline, whatNext } from "@/lib/now";
 import { orpc, queryClient } from "@/lib/orpc";
 import {
 	type App,
@@ -95,7 +96,7 @@ const NONE: EventRow[] = [];
 function AppLine(props: { app: App; overview: Overview; now: number }) {
 	const { app, overview, now } = props;
 	const events = useLatest();
-	const state = appState(app, overview.waits.probeEvery, now);
+	const state = appState(app, overview, now);
 	return (
 		<>
 			<div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
@@ -107,50 +108,6 @@ function AppLine(props: { app: App; overview: Overview; now: number }) {
 			<Bars app={app.id} events={events.data ?? NONE} isDown={isDown(app)} />
 		</>
 	);
-}
-
-/** The one thing to know, in a sentence. */
-function headline({ apps, stripe }: Overview, now: number) {
-	const failing = apps.filter((app) => app.failing_since);
-	const [first] = failing;
-	const sum = (of: App[], what: "waiting" | "needs_you") =>
-		of.reduce((total, app) => total + app[what], 0);
-	const waiting = sum(failing, "waiting");
-	const saved =
-		waiting > 0
-			? `${count(waiting, "event")} ${waiting === 1 ? "is" : "are"} saved and waiting.`
-			: "Nothing is waiting for it.";
-	if (first && failing.length === 1) {
-		return `${first.name} has been failing for ${duration(now - failingSince(first, now))}. ${saved}`;
-	}
-	if (first) return `${failing.length} apps are failing. ${saved}`;
-	const needsYou = sum(apps, "needs_you");
-	if (needsYou > 0) {
-		return `${count(needsYou, "event")} ${needsYou === 1 ? "needs" : "need"} you.`;
-	}
-	const stuck = apps.find((app) => app.stuck);
-	if (stuck) return `Some events keep failing at ${stuck.name}.`;
-	if (stripe.held > 0) {
-		return `${count(stripe.held, "event")} from Stripe ${stripe.held === 1 ? "is" : "are"} held.`;
-	}
-	return "Nothing needs you.";
-}
-
-const failingSince = (app: App, now: number) =>
-	app.outage?.started_at ?? app.failing_since ?? now;
-
-function appState(app: App, probeEvery: number, now: number) {
-	if (app.paused_at && app.waiting === 0) {
-		return "Down. We try it again with the next event.";
-	}
-	if (app.paused_at) {
-		const next = (app.next_probe_at ?? now) - now;
-		return `Down. We try it every ${duration(probeEvery)}, ${next > 0 ? `next in ${duration(next)}` : "right now"}.`;
-	}
-	if (app.failing_since) return "The last tries failed. We keep trying.";
-	if (app.waiting > 0)
-		return `Working. Sending ${count(app.waiting, "event")}.`;
-	return "Working. It has everything we sent it.";
 }
 
 function Trouble(props: { app: App; overview: Overview; now: number }) {
@@ -166,11 +123,7 @@ function Trouble(props: { app: App; overview: Overview; now: number }) {
 			{app.failing_since && (
 				<>
 					<p>{whyFailing(app.name, app.last_failure)}</p>
-					<p>
-						{app.waiting > 0
-							? "Nothing is lost. The waiting events send by themselves as soon as it works again, so you don't need to do anything here."
-							: "We find out whether it works again when the next event goes to it."}
-					</p>
+					<p>{whatNext(app, overview)}</p>
 					<p className="text-soft text-sm">{alertState(app, overview, now)}</p>
 				</>
 			)}

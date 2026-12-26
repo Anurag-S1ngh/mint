@@ -5,7 +5,8 @@
 	"type": "module",
 	"scripts": {
 		"build": "tsc -b ../../packages/api && vite build",
-		"check-types": "tsc -b ../../packages/api && vite build && tsc --noEmit"
+		"check-types": "tsc -b ../../packages/api && vite build && tsc --noEmit",
+		"test": "bun test"
 	},
 	"dependencies": {
 		"@base-ui/react": "1.10.0",
