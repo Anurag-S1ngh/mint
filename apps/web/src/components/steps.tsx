@@ -18,7 +18,7 @@ export function Steps() {
 	return (
 		<section id="how" className="mx-auto max-w-6xl px-5 py-24 md:py-36">
 			<div className="flex justify-center text-center">
-				<Heading>Mint keeps trying until your app has it</Heading>
+				<Heading isWide>Mint keeps trying until your app has it</Heading>
 			</div>
 			<div className="mt-10 md:mt-12">
 				<Carousel
