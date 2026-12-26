@@ -19,7 +19,7 @@ export function Details() {
 						For when you try it, and for the day something breaks.
 					</p>
 				</div>
-				<ul {...seen} className="space-y-12 md:space-y-16">
+				<ul {...seen} className="space-y-10 md:space-y-12">
 					<Detail
 						index={0}
 						name="See a whole outage in a minute"

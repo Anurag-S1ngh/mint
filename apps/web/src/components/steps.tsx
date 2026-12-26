@@ -15,14 +15,11 @@ const ARRIVED = EVENTS.filter((event) => event.arrived < UNTIL);
 export function Steps() {
 	const seen = useSeen<HTMLOListElement>();
 	return (
-		<section
-			id="how"
-			className="mx-auto max-w-6xl px-5 pt-12 pb-24 md:pt-20 md:pb-36"
-		>
+		<section id="how" className="mx-auto max-w-6xl px-5 py-16 md:py-24">
 			<Heading>Mint keeps trying until your app has it</Heading>
 			<ol
 				{...seen}
-				className="mt-10 grid grid-cols-1 gap-12 md:mt-14 md:grid-cols-3 md:gap-5 lg:gap-8"
+				className="mt-10 grid grid-cols-1 gap-12 md:mt-12 md:grid-cols-3 md:gap-5 lg:gap-6"
 			>
 				<Step
 					index={0}

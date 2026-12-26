@@ -25,11 +25,11 @@ export function Affected() {
 	const chosen = turn % ROWS.length;
 	const row = ROWS[chosen];
 	return (
-		<section className="mx-auto max-w-6xl px-5 pt-16 pb-12 md:pt-28 md:pb-16">
+		<section className="mx-auto max-w-6xl px-5 pt-16 md:pt-24">
 			<h2 className="sr-only">Who is affected</h2>
 			<ul
 				{...seen}
-				className="grid grid-cols-1 gap-5 md:auto-rows-fr md:grid-cols-2 lg:grid-cols-3 lg:gap-8"
+				className="grid grid-cols-1 gap-5 md:auto-rows-fr md:grid-cols-2 lg:grid-cols-3 lg:gap-6"
 			>
 				<Card
 					index={0}
