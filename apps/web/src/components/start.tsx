@@ -63,7 +63,7 @@ function Menu({ demo }: { demo: Demo }) {
 
 function Hero({ demo }: { demo: Demo }) {
 	return (
-		<section className="slats relative isolate grid min-h-svh grid-rows-[1fr_auto_1fr] text-white">
+		<section className="slats grain relative isolate grid min-h-svh grid-rows-[1fr_auto_1fr] text-white">
 			<Menu demo={demo} />
 			<div className="mx-auto flex max-w-md flex-col items-center px-5 py-6 text-center md:max-w-3xl">
 				<Title
