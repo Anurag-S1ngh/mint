@@ -67,7 +67,7 @@ export function Heading(props: {
 }) {
 	return (
 		<h2
-			className={`font-round leading-[1.08] font-semibold tracking-[-0.045em] text-balance ${props.isLast ? "text-[2.625rem] text-white md:text-[3.75rem] xl:text-[4.5rem]" : "text-night max-w-xl text-[2.25rem] md:text-[3.25rem]"} ${props.isWide ? "lg:max-w-none" : ""}`}
+			className={`leading-[1.08] font-semibold tracking-[-0.045em] text-balance ${props.isLast ? "text-[2.625rem] text-white md:text-[3.75rem] xl:text-[4.5rem]" : "text-night max-w-xl text-[2.25rem] md:text-[3.25rem]"} ${props.isWide ? "lg:max-w-none" : ""}`}
 		>
 			{props.children}
 		</h2>

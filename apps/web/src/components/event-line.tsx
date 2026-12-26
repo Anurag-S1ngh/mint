@@ -118,10 +118,10 @@ function EventColumns(props: {
 			</div>
 			<div>{props.status}</div>
 			<div className="text-soft whitespace-nowrap">
-				<p className="tabular-nums">{clock(event.received_at)}</p>
+				<p className="font-figures">{clock(event.received_at)}</p>
 				{props.day && <p className="mt-0.5 text-sm">{props.day}</p>}
 			</div>
-			<p className="text-right font-medium tabular-nums">
+			<p className="font-figures text-right font-medium">
 				{money(event.amount, event.currency)}
 			</p>
 		</div>
@@ -153,7 +153,7 @@ export function EventLine({
 						{who(event)}
 					</span>
 				</Link>
-				<p className="text-right font-medium tabular-nums @3xl:col-start-3">
+				<p className="font-figures text-right font-medium @3xl:col-start-3">
 					{money(event.amount, event.currency)}
 				</p>
 				<p className="text-soft col-span-2 text-sm break-words @3xl:col-span-1">

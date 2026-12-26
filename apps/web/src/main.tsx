@@ -3,13 +3,13 @@ import { createRouter, RouterProvider } from "@tanstack/react-router";
 import ReactDOM from "react-dom/client";
 
 import "./index.css";
-import inter from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+import dmSans from "@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2?url";
 import { preload } from "react-dom";
 import { orpc, queryClient } from "./lib/orpc";
 import { routeTree } from "./routeTree.gen";
 
 // All at the same time, instead of one after the other.
-preload(inter, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
+preload(dmSans, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
 // Opening a private link is what makes the sandbox there.
 if (location.pathname !== "/open") {
 	queryClient.prefetchQuery(orpc.overview.queryOptions());

@@ -1,10 +1,21 @@
 @import "tailwindcss";
-@import "@fontsource-variable/inter";
 @import "@fontsource-variable/dm-sans";
 
+/*
+ * The digits of DM Sans, moved apart so that all are 0.64em wide. DM Sans has no
+ * such digits itself, and its 1 is half as wide as its 0.
+ */
+@font-face {
+	font-family: "DM Sans Figures";
+	src: url("./fonts/dm-sans-figures.woff2") format("woff2");
+	font-weight: 100 1000;
+	font-display: swap;
+	unicode-range: U+30-39;
+}
+
 @theme {
-	--font-sans: "Inter Variable", system-ui, sans-serif;
-	--font-round: "DM Sans Variable", "Inter Variable", system-ui, sans-serif;
+	--font-sans: "DM Sans Variable", system-ui, sans-serif;
+	--font-figures: "DM Sans Figures", var(--font-sans);
 	--color-cream: #f7f6f3;
 	--color-cream-light: #fbfaf8;
 	--color-cream-dark: #ebe7de;
@@ -85,7 +96,7 @@
 }
 
 @utility heading {
-	@apply font-round font-medium tracking-[-0.02em];
+	@apply font-medium tracking-[-0.02em];
 }
 
 /* A button, or a link that looks like one. It gives a little when pressed. */
@@ -177,17 +188,6 @@
 	}
 }
 
-/* Blue paper, with light blocks down both edges like a woven border. */
-@utility blocks {
-	/* Narrow on a phone, and never as far in as the text. */
-	--wide: clamp(1.25rem, 50vw - 21.5rem, 7.875rem);
-	--tall: 1.75rem;
-	--gap: 0.375rem;
-	/* The outer ones are cut off by the edge of the page. */
-	--cut: calc(var(--wide) * 0.22);
-	--pair: calc(var(--tall) * 2 + var(--gap));
-	background-color: var(--color-blue);
-
 /* The grain of paper: dark specks out of noise, over all that is behind the text. */
 @utility grain {
 	&::after {
@@ -198,6 +198,17 @@
 		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='a' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.2 .14' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 .2 .12 0 0 0 -.045'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23a)'/%3E%3C/svg%3E");
 	}
 }
+
+/* Blue paper, with light blocks down both edges like a woven border. */
+@utility blocks {
+	/* Narrow on a phone, and never as far in as the text. */
+	--wide: clamp(1.25rem, 50vw - 21.5rem, 7.875rem);
+	--tall: 1.75rem;
+	--gap: 0.375rem;
+	/* The outer ones are cut off by the edge of the page. */
+	--cut: calc(var(--wide) * 0.22);
+	--pair: calc(var(--tall) * 2 + var(--gap));
+	background-color: var(--color-blue);
 
 	@media (width >= 48rem) {
 		--tall: 2.625rem;
@@ -247,7 +258,6 @@
 	/* Not overflow: that lifts the digit above its line in Safari. */
 	clip-path: inset(0);
 	height: 1lh;
-	font-variant-numeric: tabular-nums;
 	-webkit-text-fill-color: transparent;
 
 	&::before {

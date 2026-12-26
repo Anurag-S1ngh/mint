@@ -118,7 +118,7 @@ function Moment(props: { fill: Fill; title: string; at: number }) {
 			<Dot fill={props.fill} className="mt-[5px] size-3" />
 			<span className="flex flex-1 flex-wrap justify-between gap-x-3">
 				<span className="font-medium">{props.title}</span>
-				<span className="text-soft tabular-nums">{clock(props.at)}</span>
+				<span className="text-soft font-figures">{clock(props.at)}</span>
 			</span>
 		</p>
 	);

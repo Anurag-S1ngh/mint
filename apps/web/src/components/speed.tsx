@@ -54,7 +54,7 @@ export function SpeedSwitch({ overview }: { overview: Overview }) {
 				</p>
 			}
 		>
-			<table className="w-full text-left text-sm tabular-nums">
+			<table className="font-figures w-full text-left text-sm">
 				<thead>
 					<tr>
 						<th className="text-soft py-2.5 font-medium">What</th>
