@@ -1,12 +1,28 @@
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-import { Button, Copy, Page, Problem, Section } from "@/components/basics";
+import {
+	Button,
+	Code,
+	Copy,
+	Page,
+	Problem,
+	Section,
+	Setting,
+} from "@/components/basics";
+import { BlockKey, Blocks } from "@/components/blocks";
 import { FirstSteps } from "@/components/first-steps";
+import { Icon } from "@/components/icon";
 import { SpeedSwitch } from "@/components/speed";
 import { count, duration } from "@/lib/format";
 import { client, orpc, queryClient } from "@/lib/orpc";
-import { type App, type Overview, useOverview } from "@/lib/overview";
+import {
+	type App,
+	isDown,
+	type Overview,
+	useLatest,
+	useOverview,
+} from "@/lib/overview";
 
 export const Route = createFileRoute("/test")({ component: TestBench });
 
@@ -14,7 +30,9 @@ const refresh = () => queryClient.invalidateQueries();
 
 function TestBench() {
 	const { data } = useOverview();
+	const events = useLatest();
 	if (!data) return null;
+	const testApps = data.apps.filter((app) => app.test_mode);
 	return (
 		<Page
 			name="Test bench"
@@ -22,20 +40,29 @@ function TestBench() {
 		>
 			<FirstSteps />
 			<Section title="Your test apps">
-				{data.apps
-					.filter((app) => app.test_mode)
-					.map((app) => (
+				{(events.data?.length ?? 0) > 0 && (
+					<BlockKey
+						isDown={testApps.some(isDown)}
+						needsYou={testApps.some((app) => app.needs_you > 0)}
+						waiting={testApps.some((app) => app.waiting > 0)}
+					/>
+				)}
+				<div className="panel divide-line divide-y">
+					{testApps.map((app) => (
 						<TestApp key={app.id} app={app} />
 					))}
-				<p className="text-sm">
-					Too slow counts as a failure: the app takes 12 seconds to answer, and
-					we only wait {duration(data.waits.replyWithin)}. We can't know whether
-					it got the event, so we send it again.
-				</p>
-				<p className="text-sm">
-					A change counts from the very next event. After 2 hours an app goes
-					back to succeed.
-				</p>
+				</div>
+				<div className="text-soft grid gap-x-10 gap-y-2 text-sm sm:grid-cols-2">
+					<p>
+						Too slow counts as a failure: the app takes 12 seconds to answer,
+						and we only wait {duration(data.waits.replyWithin)}. We can't know
+						whether it got the event, so we send it again.
+					</p>
+					<p>
+						A change counts from the very next event. After 2 hours an app goes
+						back to succeed.
+					</p>
+				</div>
 			</Section>
 			<Send today={data.today} />
 			<SpeedSwitch overview={data} />
@@ -54,29 +81,45 @@ function TestApp({ app }: { app: App }) {
 	const setMode = useMutation(
 		orpc.setMode.mutationOptions({ onSettled: refresh }),
 	);
+	const events = useLatest();
 	const mode = setMode.isPending ? setMode.variables.mode : app.test_mode;
 	return (
-		<fieldset className="rounded border border-neutral-300 p-3">
-			<legend className="px-1 font-medium">{app.name}</legend>
-			<p className="text-sm" aria-live="polite">
-				{app.paused_at ? "Down" : app.failing_since ? "Failing" : "Working"}.{" "}
-				{app.waiting} waiting
-				{app.failing_since && app.waiting > 0 && ", sent as soon as it works"}
-				{app.needs_you > 0 && `, ${app.needs_you} need you`}.
-			</p>
-			<div className="mt-1 flex flex-wrap gap-x-5">
-				{MODES.map(([value, label]) => (
-					<label key={value} className="flex min-h-11 items-center gap-2">
-						<input
-							type="radio"
-							name={app.id}
-							checked={mode === value}
-							onChange={() => setMode.mutate({ app: app.id, mode: value })}
-						/>
-						{label}
-					</label>
-				))}
+		<fieldset className="min-w-0 space-y-4 p-5 sm:p-7">
+			<legend className="sr-only">{app.name}</legend>
+			<div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+				<div>
+					<h3 className="heading text-xl">{app.name}</h3>
+					<p
+						className={`text-sm ${isDown(app) ? "text-down font-medium" : "text-soft"}`}
+						aria-live="polite"
+					>
+						{app.paused_at ? "Down" : app.failing_since ? "Failing" : "Working"}
+						. {app.waiting} waiting
+						{app.failing_since &&
+							app.waiting > 0 &&
+							", sent as soon as it works"}
+						{app.needs_you > 0 && `, ${app.needs_you} need you`}.
+					</p>
+				</div>
+				<div className="flex rounded-full bg-white p-1">
+					{MODES.map(([value, label]) => (
+						<label
+							key={value}
+							className="has-checked:bg-night has-focus-visible:outline-blue text-soft flex min-h-11 cursor-pointer items-center rounded-full px-3 font-medium whitespace-nowrap has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 sm:px-4"
+						>
+							<input
+								type="radio"
+								className="sr-only"
+								name={app.id}
+								checked={mode === value}
+								onChange={() => setMode.mutate({ app: app.id, mode: value })}
+							/>
+							{label}
+						</label>
+					))}
+				</div>
 			</div>
+			<Blocks app={app.id} events={events.data ?? []} isDown={isDown(app)} />
 			<Problem error={setMode.error} />
 		</fieldset>
 	);
@@ -99,37 +142,44 @@ async function sendEvents(number: number) {
 function Send({ today }: { today: Overview["today"] }) {
 	const send = useMutation({ mutationFn: sendEvents, onSettled: refresh });
 	return (
-		<Section title="Send made-up orders">
+		<Setting
+			title="Send made-up orders"
+			about={
+				<p>
+					Signed like real Stripe events, from different customers. About one in
+					six is messy: no name, no customer, or very long. {today.events} of{" "}
+					{today.most} events used today.
+				</p>
+			}
+		>
 			<div className="flex flex-wrap gap-2">
 				{[1, 10, 100].map((number) => (
 					<Button
 						key={number}
+						// What the steps above ask for.
+						primary={number === 10}
 						disabled={send.isPending}
 						onClick={() => send.mutate(number)}
 					>
+						{number === 10 && <Icon name="send" />}
 						Send {number}
 					</Button>
 				))}
 			</div>
-			<p aria-live="polite">
+			<p aria-live="polite" className="empty:sr-only">
 				{send.isPending && "Sending…"}
 				{send.data && (
 					<>
 						{count(send.data.saved, "event")} saved in{" "}
 						{send.data.took.toLocaleString()} ms.{" "}
-						<Link to="/events" className="underline">
+						<Link to="/events" className="link">
 							See them
 						</Link>
 					</>
 				)}
 			</p>
 			<Problem error={send.error} />
-			<p className="text-sm">
-				Signed like real Stripe events, from different customers. About one in
-				six is messy: no name, no customer, or very long. {today.events} of{" "}
-				{today.most} events used today.
-			</p>
-		</Section>
+		</Setting>
 	);
 }
 
@@ -137,19 +187,27 @@ function Curl({ address }: { address: string }) {
 	const one = `curl -X POST '${address}'`;
 	const hundred = `curl -s -Z --parallel-max 10 -X POST -o /dev/null -w '%{http_code} ' '${address}?n=[1-100]'`;
 	return (
-		<Section title="Send from your terminal">
-			<p className="text-sm">
-				No signature needed. These are marked as tests and only go to your test
-				apps. Anyone with this address can send to it.
-			</p>
+		<Setting
+			title="Send from your terminal"
+			about={
+				<>
+					<p>
+						No signature needed. These are marked as tests and only go to your
+						test apps. Anyone with this address can send to it.
+					</p>
+					<p>
+						To send your own event, add{" "}
+						<code className="break-all">
+							-d '{'{"id":"evt_1","any":"JSON"}'}'
+						</code>{" "}
+						to the first one.
+					</p>
+				</>
+			}
+		>
 			<Command title="One made-up order" text={one} />
 			<Command title="100 at once, each answered with 200" text={hundred} />
-			<p className="text-sm">
-				To send your own event, add{" "}
-				<code className="break-all">-d '{'{"id":"evt_1","any":"JSON"}'}'</code>{" "}
-				to the first one.
-			</p>
-		</Section>
+		</Setting>
 	);
 }
 
@@ -157,9 +215,7 @@ function Command({ title, text }: { title: string; text: string }) {
 	return (
 		<div className="space-y-2">
 			<p className="font-medium">{title}</p>
-			<pre className="rounded border border-neutral-300 p-3 text-sm break-all whitespace-pre-wrap select-all">
-				{text}
-			</pre>
+			<Code>{text}</Code>
 			<Copy text={text} />
 		</div>
 	);

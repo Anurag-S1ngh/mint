@@ -3,7 +3,7 @@ import { useState } from "react";
 import { count } from "@/lib/format";
 import { type client, orpc, queryClient } from "@/lib/orpc";
 import type { App } from "@/lib/overview";
-import { Button, Copy, Problem, Section } from "./basics";
+import { Button, Code, Copy, Problem, Setting } from "./basics";
 import { Form, Input } from "./field";
 
 type SetupData = Awaited<ReturnType<typeof client.setup>>;
@@ -32,14 +32,18 @@ export function OwnApps({ setup, apps }: { setup: SetupData; apps: App[] }) {
 		add.mutate(app);
 	};
 	return (
-		<Section title="Your own apps">
-			<p className="text-sm">
-				Add an app that should get your Stripe events. First we send it a code,
-				so nobody can point events at an app that isn't theirs.
-			</p>
+		<Setting
+			title="Your own apps"
+			about={
+				<p>
+					Add an app that should get your Stripe events. First we send it a
+					code, so nobody can point events at an app that isn't theirs.
+				</p>
+			}
+		>
 			{ownApps.map((app) => (
-				<div key={app.id} className="space-y-2">
-					<p className="font-medium">{app.name}</p>
+				<div key={app.id} className="panel space-y-3 p-5 sm:p-7">
+					<h3 className="heading text-xl">{app.name}</h3>
 					<p className="font-mono text-sm break-all">{app.url}</p>
 					<Secret app={app} />
 					<Remove
@@ -48,7 +52,7 @@ export function OwnApps({ setup, apps }: { setup: SetupData; apps: App[] }) {
 					/>
 				</div>
 			))}
-			<p aria-live="polite">
+			<p aria-live="polite" className="empty:sr-only">
 				{confirm.data && !newApp && "Added. It gets every new Stripe event."}
 			</p>
 			{newApp && !other ? (
@@ -67,7 +71,7 @@ export function OwnApps({ setup, apps }: { setup: SetupData; apps: App[] }) {
 				<p className="text-sm">A demo can have {mostOwnApps} of these.</p>
 			)}
 			<Problem error={add.error ?? confirm.error} />
-		</Section>
+		</Setting>
 	);
 }
 
@@ -82,7 +86,7 @@ function Remove(props: { app: OwnApp & { id: string }; waiting: number }) {
 		return <Button onClick={() => setAsked(true)}>Remove {app.name}</Button>;
 	}
 	return (
-		<div className="space-y-2 rounded border border-neutral-300 p-3">
+		<div className="border-line space-y-3 border-t pt-4">
 			<p role="status">
 				{app.name} gets no more events.{" "}
 				{waiting > 0 &&
@@ -211,7 +215,7 @@ function Secret({ app }: { app: OwnApp }) {
 				Mint signs what it sends to {app.name} the way Stripe does, with this
 				secret. Use it there instead of the one from Stripe:
 			</p>
-			<p className="font-mono text-sm break-all select-all">{app.secret}</p>
+			<Code>{app.secret}</Code>
 			<Copy text={app.secret} />
 		</div>
 	);

@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { orpc } from "@/lib/orpc";
 import { useOverview } from "@/lib/overview";
 import { Section } from "./basics";
+import { Icon } from "./icon";
 
 /** For new visitors, until they have seen one outage come and go. */
 export function FirstSteps() {
@@ -29,22 +30,35 @@ export function FirstSteps() {
 		{ text: `Set ${app.name} back to Succeed. They all arrive.`, done: false },
 	];
 	return (
-		<Section title="Try it in 3 steps">
-			<ol className="list-decimal space-y-1 pl-5">
-				{steps.map(({ text, done }) => (
-					<li key={text} className={done ? "text-neutral-600" : undefined}>
-						{text}
-						{done && " Done."}
-					</li>
-				))}
-			</ol>
-			<Link
-				to="/test"
-				activeProps={{ className: "hidden" }}
-				className="flex min-h-11 items-center underline"
-			>
-				Go to the test bench
-			</Link>
-		</Section>
+		<div className="@container">
+			<Section title="Try it in 3 steps">
+				<ol className="grid gap-3 @xl:grid-cols-3">
+					{steps.map(({ text, done }, index) => (
+						<li
+							key={text}
+							className={`panel flex items-start gap-3 p-4 ${done ? "text-soft" : ""}`}
+						>
+							<span
+								className={`flex size-6 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${done ? "bg-cream-dark text-ink" : "bg-blue text-white"}`}
+							>
+								{index + 1}
+							</span>
+							<span>
+								{text}
+								{done && " Done."}
+							</span>
+						</li>
+					))}
+				</ol>
+				<Link
+					to="/test"
+					activeProps={{ className: "hidden" }}
+					className="pill pill-dark"
+				>
+					<Icon name="arrow" />
+					Go to the test bench
+				</Link>
+			</Section>
+		</div>
 	);
 }

@@ -1,12 +1,22 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-import { Button, Page, Problem, Section } from "@/components/basics";
+import { Button, HEADLINE, Problem, Section, Title } from "@/components/basics";
+import { BlockKey, Blocks } from "@/components/blocks";
+import { Mascot } from "@/components/characters";
 import { EventLine } from "@/components/event-line";
 import { FirstSteps } from "@/components/first-steps";
+import { Icon } from "@/components/icon";
+import { Roll } from "@/components/roll";
 import { count, duration, time, useNow } from "@/lib/format";
 import { orpc, queryClient } from "@/lib/orpc";
-import { type App, type Overview, useOverview } from "@/lib/overview";
+import {
+	type App,
+	isDown,
+	type Overview,
+	useLatest,
+	useOverview,
+} from "@/lib/overview";
 import { statusOf, whyFailing } from "@/lib/status";
 
 export const Route = createFileRoute("/")({ component: Now });
@@ -14,45 +24,89 @@ export const Route = createFileRoute("/")({ component: Now });
 function Now() {
 	const { data } = useOverview();
 	const now = useNow();
+	const events = useLatest();
 	if (!data) return null;
-	const troubled = data.apps.filter(
-		(app) => app.failing_since || app.needs_you > 0 || app.stuck,
+	const isTroubled = (app: App) =>
+		Boolean(app.failing_since || app.needs_you > 0 || app.stuck);
+	const somethingDown = data.apps.some(isDown);
+	const title = headline(data, now);
+	// What needs a look comes first. The others keep their order.
+	const apps = data.apps.toSorted(
+		(a, b) => Number(isTroubled(b)) - Number(isTroubled(a)),
 	);
 	return (
-		<Page name="Now" title={headline(data, now)}>
-			<FirstSteps />
-			{troubled.map((app) => (
-				<Trouble key={app.id} app={app} overview={data} now={now} />
-			))}
-			{data.stripe.held > 0 && (
-				<Section title="Held">
-					<p>
-						We couldn't confirm that {count(data.stripe.held, "event")} came
-						from Stripe. We saved {data.stripe.held === 1 ? "it" : "them"} but
-						sent nothing on.
-					</p>
-					<More to="/events" search={{ status: "held" }}>
-						See what is held
-					</More>
-				</Section>
-			)}
+		<div className="space-y-10">
+			<div className="flex items-center justify-between gap-4">
+				<Title name="Now" className={HEADLINE}>
+					<Roll>{title}</Roll>
+				</Title>
+				<Mascot
+					mood={title === ALL_WELL ? "calm" : "worried"}
+					isDown={somethingDown}
+				/>
+			</div>
+			{!somethingDown && <FirstSteps />}
 			<Section title="Apps">
-				<ul className="divide-y divide-neutral-200">
-					{data.apps.map((app) => (
-						<li key={app.id} className="py-2">
-							<p className="font-medium">{app.name}</p>
-							<p className="text-sm">
-								{appState(app, data.waits.probeEvery, now)}
-							</p>
+				{(events.data?.length ?? 0) > 0 && (
+					<BlockKey
+						isDown={somethingDown}
+						needsYou={apps.some((app) => app.needs_you > 0)}
+						waiting={apps.some((app) => app.waiting > 0)}
+					/>
+				)}
+				<ul className="panel divide-line divide-y">
+					{apps.map((app) => (
+						<li key={app.id} className="space-y-4 p-5 sm:p-7">
+							<AppLine app={app} overview={data} now={now} />
+							{isTroubled(app) && (
+								<Trouble app={app} overview={data} now={now} />
+							)}
 						</li>
 					))}
 				</ul>
 			</Section>
-			<LastOutage />
-			<Latest />
-		</Page>
+			<div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
+				<Latest />
+				<div className="space-y-10">
+					{somethingDown && <FirstSteps />}
+					<LastOutage />
+					{data.stripe.held > 0 && (
+						<Section title="Held">
+							<p>
+								We couldn't confirm that {count(data.stripe.held, "event")} came
+								from Stripe. We saved {data.stripe.held === 1 ? "it" : "them"}{" "}
+								but sent nothing on.
+							</p>
+							<More to="/events" search={{ status: "held" }}>
+								See what is held
+							</More>
+						</Section>
+					)}
+				</div>
+			</div>
+		</div>
 	);
 }
+
+/** An app, how it is doing, and its latest events as blocks. */
+function AppLine(props: { app: App; overview: Overview; now: number }) {
+	const { app, overview, now } = props;
+	const events = useLatest();
+	const state = appState(app, overview.waits.probeEvery, now);
+	return (
+		<>
+			<div className="flex flex-wrap items-baseline justify-between gap-x-6">
+				<h3 className="heading text-xl">{app.name}</h3>
+				<p className={isDown(app) ? "text-down font-medium" : "text-soft"}>
+					{state}
+				</p>
+			</div>
+			<Blocks app={app.id} events={events.data ?? []} isDown={isDown(app)} />
+		</>
+	);
+}
+
+const ALL_WELL = "Nothing needs you.";
 
 /** The one thing to know, in a sentence. */
 function headline({ apps, stripe }: Overview, now: number) {
@@ -78,7 +132,7 @@ function headline({ apps, stripe }: Overview, now: number) {
 	if (stripe.held > 0) {
 		return `${count(stripe.held, "event")} from Stripe ${stripe.held === 1 ? "is" : "are"} held.`;
 	}
-	return "Nothing needs you.";
+	return ALL_WELL;
 }
 
 const failingSince = (app: App, now: number) =>
@@ -107,7 +161,7 @@ function Trouble(props: { app: App; overview: Overview; now: number }) {
 	);
 	const outage = app.outage ?? app.stuck;
 	return (
-		<Section title={app.name}>
+		<div className="max-w-2xl space-y-3">
 			{app.failing_since && (
 				<>
 					<p>{whyFailing(app.name, app.last_failure)}</p>
@@ -116,7 +170,7 @@ function Trouble(props: { app: App; overview: Overview; now: number }) {
 							? "Nothing is lost. The waiting events send by themselves as soon as it works again, so you don't need to do anything here."
 							: "We find out whether it works again when the next event goes to it."}
 					</p>
-					<p className="text-sm">{alertState(app, overview, now)}</p>
+					<p className="text-soft text-sm">{alertState(app, overview, now)}</p>
 				</>
 			)}
 			{app.needs_you > 0 && (
@@ -132,9 +186,11 @@ function Trouble(props: { app: App; overview: Overview; now: number }) {
 			<div className="flex flex-wrap items-center gap-x-5 gap-y-2">
 				{app.failing_since && app.waiting > 0 && (
 					<Button
+						primary
 						disabled={tryNow.isPending}
 						onClick={() => tryNow.mutate({ app: app.id })}
 					>
+						<Icon name="again" />
 						{tryNow.isPending ? "Trying…" : "Try it now"}
 					</Button>
 				)}
@@ -152,14 +208,14 @@ function Trouble(props: { app: App; overview: Overview; now: number }) {
 					<Link
 						to="/outages/$id"
 						params={{ id: outage.id }}
-						className="flex min-h-11 items-center underline"
+						className="text-blue flex min-h-11 items-center font-medium underline underline-offset-4"
 					>
 						Who is affected
 					</Link>
 				)}
 			</div>
 			<Problem error={tryNow.error} />
-		</Section>
+		</div>
 	);
 }
 
@@ -192,7 +248,7 @@ function LastOutage() {
 			<Link
 				to="/outages/$id"
 				params={{ id: last.id }}
-				className="flex min-h-11 items-center underline"
+				className="text-blue flex min-h-11 items-center font-medium underline underline-offset-4"
 			>
 				See its report
 			</Link>
@@ -201,10 +257,8 @@ function LastOutage() {
 }
 
 function Latest() {
-	const { interval, nameOf } = useOverview();
-	const events = useQuery(
-		orpc.events.queryOptions({ input: {}, refetchInterval: interval }),
-	);
+	const { nameOf } = useOverview();
+	const events = useLatest();
 	return (
 		<Section title="Latest events">
 			<Problem error={events.error} />
@@ -212,12 +266,12 @@ function Latest() {
 			{events.data?.length === 0 && (
 				<p>
 					None yet.{" "}
-					<Link className="underline" to="/test">
+					<Link className="text-blue underline" to="/test">
 						Send some from the test bench
 					</Link>
 				</p>
 			)}
-			<ul className="divide-y divide-neutral-200">
+			<ul className="divide-line divide-y">
 				{events.data?.slice(0, 5).map((event) => (
 					<li key={event.id}>
 						<EventLine event={event} status={statusOf(event, nameOf)} />
@@ -239,7 +293,10 @@ function More(props: {
 	children: string;
 }) {
 	return (
-		<Link {...props} className="flex min-h-11 items-center underline">
+		<Link
+			{...props}
+			className="text-blue flex min-h-11 items-center font-medium underline underline-offset-4"
+		>
 			{props.children}
 		</Link>
 	);

@@ -2,7 +2,8 @@ import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 
-import { Button, Problem } from "@/components/basics";
+import { Button, HEADLINE, Problem, Title } from "@/components/basics";
+import { Icon } from "@/components/icon";
 import { orpc, queryClient } from "@/lib/orpc";
 
 export const Route = createFileRoute("/open")({ component: OpenLink });
@@ -33,7 +34,7 @@ function OpenLink() {
 		return (
 			<>
 				<Problem error={error} />
-				<a className="underline" href="/">
+				<a className="link inline-flex min-h-11 items-center" href="/">
 					Go to the start
 				</a>
 			</>
@@ -41,13 +42,17 @@ function OpenLink() {
 	}
 	if (data?.opened === false) {
 		return (
-			<section className="space-y-4">
-				<p>
-					This link opens another sandbox. This browser already has one, and you
-					can only get back to it with its own private link.
+			<section className="space-y-6 pt-10">
+				<Title name="Open a sandbox" className={HEADLINE}>
+					This link opens another sandbox.
+				</Title>
+				<p className="max-w-2xl">
+					This browser already has one, and you can only get back to it with its
+					own private link.
 				</p>
 				<div className="flex flex-wrap gap-2">
-					<Button disabled={isPending} onClick={() => open(true)}>
+					<Button primary disabled={isPending} onClick={() => open(true)}>
+						<Icon name="arrow" />
 						Open the other sandbox
 					</Button>
 					<Button onClick={() => navigate({ to: "/", replace: true })}>

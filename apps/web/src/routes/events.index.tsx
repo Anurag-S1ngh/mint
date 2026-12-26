@@ -4,14 +4,16 @@ import {
 	useMutation,
 } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button, Page, Problem } from "@/components/basics";
-import { EventLine, who } from "@/components/event-line";
+import { BlockKey, fillOf, Mark, Strip } from "@/components/blocks";
+import { EventLine, type EventRow, who } from "@/components/event-line";
+import { Icon } from "@/components/icon";
 import { SendAgain } from "@/components/send-again";
-import { count } from "@/lib/format";
+import { clock, count, day } from "@/lib/format";
 import { client, orpc } from "@/lib/orpc";
-import { useOverview } from "@/lib/overview";
+import { isDown, useOverview } from "@/lib/overview";
 import { statusOf } from "@/lib/status";
 
 const STATUSES = {
@@ -34,6 +36,8 @@ type Filters = {
 };
 
 const PAGE = 50;
+/** The most blocks above the list. More say less. */
+const BLOCKS = 100;
 
 export const Route = createFileRoute("/events/")({
 	component: Events,
@@ -84,14 +88,17 @@ function Search({ filters }: { filters: Filters }) {
 					type="search"
 					aria-label="Search by customer, email, order or event ID"
 					placeholder="Customer, email, order or event ID"
-					className="min-h-11 min-w-0 flex-1 rounded border border-neutral-400 px-3"
+					className="field flex-1"
 					value={text}
 					maxLength={200}
 					onChange={(event) => setText(event.target.value)}
 				/>
-				<Button type="submit">Search</Button>
+				<Button primary type="submit">
+					<Icon name="search" />
+					Search
+				</Button>
 			</div>
-			<div className="grid gap-2 sm:grid-cols-3">
+			<div className="grid gap-2 sm:grid-cols-3 sm:gap-6">
 				<Choose
 					label="App"
 					value={filters.app}
@@ -134,7 +141,7 @@ function Choose(props: {
 		<label className="flex items-center gap-2 text-sm">
 			<span className="w-14 sm:w-auto">{props.label}</span>
 			<select
-				className="min-h-11 min-w-0 flex-1 rounded border border-neutral-400 px-2"
+				className="field arrowed flex-1"
 				value={props.value ?? ""}
 				onChange={(event) => props.onChange(event.target.value || undefined)}
 			>
@@ -161,6 +168,7 @@ function List({ filters }: { filters: Filters }) {
 		}),
 		[text, app, status, within],
 	);
+	const panel = useRef<HTMLDivElement>(null);
 	const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
 	const events = useInfiniteQuery(
 		orpc.events.infiniteOptions({
@@ -189,6 +197,28 @@ function List({ filters }: { filters: Filters }) {
 		shown
 			.find((one) => one.id === event)
 			?.deliveries.some((one) => one.app === app && one.status === "waiting");
+	const downApps = new Set(
+		overview?.apps.filter(isDown).map((one) => one.id) ?? [],
+	);
+	const some = (status: "waiting" | "needs_you") =>
+		shown.some((event) =>
+			event.deliveries.some((one) => one.status === status),
+		);
+	const waitsForDown = (event: EventRow) =>
+		event.deliveries.some(
+			(one) =>
+				(one.status === "waiting" || one.status === "needs_you") &&
+				downApps.has(one.app),
+		);
+	const blocks = shown
+		.slice(0, BLOCKS)
+		.map((event) => ({
+			event,
+			fill: fillOf(event),
+			isDown: waitsForDown(event),
+			status: statusOf(event, nameOf),
+		}))
+		.reverse();
 	const toggle = (id: string) => {
 		const next = new Set(chosen);
 		if (!next.delete(id)) next.add(id);
@@ -208,57 +238,79 @@ function List({ filters }: { filters: Filters }) {
 		);
 	}
 	return (
-		<section aria-label="Events found" className="space-y-3">
+		<section aria-label="Events found" className="space-y-6">
 			<Problem error={events.error} />
-			<div className="flex flex-wrap items-center gap-2">
+			<div className="space-y-3">
+				<BlockKey
+					isDown={downApps.size > 0}
+					needsYou={some("needs_you")}
+					waiting={some("waiting")}
+					hasUnsent={blocks.some((one) => one.fill === "unsent")}
+				/>
+				<Strip blocks={blocks} />
+				{some("waiting") && (
+					<p className="text-soft text-sm">
+						Waiting events send by themselves as soon as the app works. You
+						don't need to send them again.
+					</p>
+				)}
+			</div>
+			<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
 				<Button disabled={all.isPending} onClick={() => all.mutate()}>
 					{filtered ? "Choose all matches" : "Choose all"}
 				</Button>
-				{chosen.size > 0 && (
-					<Button onClick={() => setChosen(new Set())}>Choose none</Button>
+				{chosen.size === 1000 && (
+					<p className="text-sm">That is the most at a time: the newest.</p>
 				)}
-				<p aria-live="polite" className="text-sm">
-					{chosen.size > 0 && `${count(chosen.size, "event")} chosen.`}
-					{chosen.size === 1000 && " That is the most at a time: the newest."}
-				</p>
 			</div>
 			<Problem error={all.error} />
 			{chosen.size > 0 && overview && (
-				<SendAgain
-					which={{ events: [...chosen] }}
-					apps={overview.apps}
-					to={app ? [app] : overview.apps.map((one) => one.id)}
-					waitingFor={overview.apps
-						.map((one) => one.id)
-						.filter((id) => [...chosen].every((event) => isWaiting(event, id)))}
-				/>
+				<div ref={panel} tabIndex={-1} className="scroll-mt-4">
+					<SendAgain
+						which={{ events: [...chosen] }}
+						apps={overview.apps}
+						to={app ? [app] : overview.apps.map((one) => one.id)}
+						waitingFor={overview.apps
+							.map((one) => one.id)
+							.filter((id) =>
+								[...chosen].every((event) => isWaiting(event, id)),
+							)}
+					/>
+				</div>
 			)}
-			{shown.some((event) =>
-				event.deliveries.some((one) => one.status === "waiting"),
-			) && (
-				<p className="text-sm">
-					Waiting events send by themselves as soon as the app works. You don't
-					need to send them again.
-				</p>
-			)}
-			<ul className="divide-y divide-neutral-200">
-				{shown.map((event) => (
-					<li key={event.id} className="flex items-start gap-1">
-						<label className="flex size-11 shrink-0 items-center justify-center">
-							<input
-								type="checkbox"
-								className="size-4"
-								aria-label={`Choose ${who(event)}`}
-								// We can't prove who sent it, so it can't be sent on.
-								disabled={event.held === 1}
-								checked={chosen.has(event.id)}
-								onChange={() => toggle(event.id)}
-							/>
-						</label>
-						<EventLine event={event} status={statusOf(event, nameOf)} />
-					</li>
-				))}
-			</ul>
+			{byDay(shown).map(({ name, events }) => (
+				<section key={name} className="space-y-3">
+					<h2 className="heading text-xl">{name}</h2>
+					<ul className="panel divide-line divide-y overflow-hidden">
+						{events.map((event) => (
+							<li
+								key={event.id}
+								className="has-checked:bg-blue/8 flex items-start gap-1 pr-4 pl-1 sm:pr-6 sm:pl-3"
+							>
+								<label className="flex size-11 shrink-0 items-center justify-center">
+									<input
+										type="checkbox"
+										className="accent-blue size-4"
+										aria-label={`Choose ${who(event)}`}
+										// We can't prove who sent it, so it can't be sent on.
+										disabled={event.held === 1}
+										checked={chosen.has(event.id)}
+										onChange={() => toggle(event.id)}
+									/>
+								</label>
+								<EventLine
+									event={event}
+									status={statusOf(event, nameOf)}
+									when={clock(event.received_at)}
+									mark={
+										<Mark fill={fillOf(event)} isDown={waitsForDown(event)} />
+									}
+								/>
+							</li>
+						))}
+					</ul>
+				</section>
+			))}
 			{events.hasNextPage && (
 				<Button
 					disabled={events.isFetchingNextPage}
@@ -272,13 +324,47 @@ function List({ filters }: { filters: Filters }) {
 					New events don't appear while you look further back.{" "}
 					<button
 						type="button"
-						className="min-h-11 underline"
+						className="link min-h-11"
 						onClick={() => events.refetch()}
 					>
 						Look again
 					</button>
 				</p>
 			)}
+			{/* Always in reach, however far down the list someone chooses. */}
+			<div aria-live="polite" className="sticky bottom-3 z-10">
+				{chosen.size > 0 && (
+					<div className="shadow-soft border-line flex flex-wrap items-center gap-2 rounded-3xl border bg-white p-3 sm:rounded-full sm:pl-6">
+						<p className="mr-auto w-full font-medium sm:w-auto">
+							{count(chosen.size, "event")} chosen.
+						</p>
+						<Button onClick={() => setChosen(new Set())}>Choose none</Button>
+						<Button
+							primary
+							onClick={() => {
+								panel.current?.scrollIntoView({ block: "start" });
+								panel.current?.focus({ preventScroll: true });
+							}}
+						>
+							<Icon name="send" />
+							Send again
+						</Button>
+					</div>
+				)}
+			</div>
 		</section>
 	);
+}
+
+/** The list is newest first already, so each day is one run of events. */
+function byDay(events: EventRow[]) {
+	const now = Date.now();
+	const days: { name: string; events: EventRow[] }[] = [];
+	for (const event of events) {
+		const name = day(event.received_at, now);
+		const last = days.at(-1);
+		if (last?.name === name) last.events.push(event);
+		else days.push({ name, events: [event] });
+	}
+	return days;
 }

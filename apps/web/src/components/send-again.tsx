@@ -5,6 +5,7 @@ import { count, duration } from "@/lib/format";
 import { client, orpc, queryClient } from "@/lib/orpc";
 import type { App } from "@/lib/overview";
 import { Button, Problem } from "./basics";
+import { Icon } from "./icon";
 
 type Which = { events: string[] } | { outage: string };
 type Preview = Awaited<ReturnType<typeof client.previewReplay>>;
@@ -51,7 +52,7 @@ export function SendAgain(props: {
 	const plan = apps.length > 0 ? preview.data : undefined;
 
 	return (
-		<div className="space-y-3 rounded border border-neutral-300 p-3">
+		<div className="panel space-y-3 p-5 sm:p-7">
 			{waiting.length > 0 && (
 				<p className="text-sm">
 					Still waiting for {waiting.map((app) => app.name).join(" and ")}. That
@@ -95,9 +96,11 @@ export function SendAgain(props: {
 			{plan && <Plan plan={plan} />}
 			{plan && plan.total > 0 && !plan.tooMany && (
 				<Button
+					primary
 					disabled={start.isPending || preview.isPlaceholderData}
 					onClick={() => start.mutate(plan.total)}
 				>
+					<Icon name="send" />
 					{start.isPending
 						? "Starting…"
 						: `Send ${count(plan.total, "event")} again`}
@@ -123,6 +126,7 @@ function Check(props: {
 		<label className="flex min-h-11 items-center gap-2">
 			<input
 				type="checkbox"
+				className="accent-blue size-4"
 				checked={props.checked}
 				onChange={(event) => props.onChange(event.target.checked)}
 			/>
@@ -157,7 +161,7 @@ function Plan({ plan }: { plan: Preview }) {
 				})}
 			</ul>
 			{plan.tooMany ? (
-				<p className="text-red-700">
+				<p className="font-medium">
 					That is {count(plan.total, "send")}. You can still send{" "}
 					{plan.most.toLocaleString()}{" "}
 					{plan.most < 1000 ? "today" : "at a time"}. Choose fewer.
