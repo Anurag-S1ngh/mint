@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { BarKey, Strip } from "@/components/bars";
+import { BarKey, fillFor, Strip } from "@/components/bars";
 import { Button, PARTS, Page, Problem, Section } from "@/components/basics";
 import { EventLine, who } from "@/components/event-line";
 import { Happened } from "@/components/happened";
@@ -186,12 +186,7 @@ function HeldUp({ outage }: { outage: Outage }) {
 			id: row.id,
 			name: who(row),
 			status: deliveryStatus(row),
-			fill:
-				row.status === "delivered"
-					? ("delivered" as const)
-					: row.status === "removed"
-						? ("unsent" as const)
-						: ("waiting" as const),
+			fill: fillFor(row.status),
 			isDown: isDownNow(outage),
 		}));
 	return <Strip bars={bars} />;

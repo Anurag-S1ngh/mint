@@ -8,7 +8,7 @@ import { Hint, Hinted, makeHint } from "./hint";
 
 /**
  * "unsent" is held, came twice, or goes to no app: nothing waits for it.
- * "failed" is one try, not an event: that still waits.
+ * "failed" is a try, or an event we stopped retrying.
  */
 export type Fill = "delivered" | "waiting" | "failed" | "unsent";
 
@@ -25,11 +25,18 @@ export function fillOf(event: EventRow): Fill {
 	const { deliveries, held, duplicate } = event;
 	if (held || duplicate || deliveries.length === 0) return "unsent";
 	if (deliveries.every((one) => one.status === "delivered")) return "delivered";
-	return deliveries.some(
-		(one) => one.status === "waiting" || one.status === "needs_you",
-	)
-		? "waiting"
-		: "unsent";
+	const some = (status: string) =>
+		deliveries.some((one) => one.status === status);
+	if (some("needs_you")) return "failed";
+	return some("waiting") ? "waiting" : "unsent";
+}
+
+/** An event at one app. */
+export function fillFor(
+	status: EventRow["deliveries"][number]["status"],
+): Fill {
+	if (status === "needs_you") return "failed";
+	return status === "removed" ? "unsent" : status;
 }
 
 /** 50 to a row, or 25 on a phone, where they would be too thin to tell apart. */
@@ -41,7 +48,7 @@ export function Bar({ fill, isDown }: { fill: Fill; isDown: boolean }) {
 	return (
 		<span className="flex h-9 px-px sm:px-[1.5px]">
 			<span
-				className={`w-full rounded-[2px] transition-opacity duration-200 group-hover:opacity-60 sm:rounded-[3px] ${look(fill, isDown)}`}
+				className={`w-full rounded-[3px] transition-opacity duration-200 group-hover:opacity-60 sm:rounded-[3.5px] lg:rounded-[5px] ${look(fill, isDown)}`}
 			/>
 		</span>
 	);
@@ -113,7 +120,7 @@ export const Bars = memo(function Bars(props: {
 					id: event.id,
 					name: who(event),
 					status: deliveryStatus(delivery),
-					fill: delivery.status === "delivered" ? "delivered" : "waiting",
+					fill: fillFor(delivery.status),
 					isDown: props.isDown,
 				},
 			];
@@ -136,7 +143,7 @@ export const Bars = memo(function Bars(props: {
 export function Mark({ fill, isDown }: { fill: Fill; isDown: boolean }) {
 	return (
 		<span aria-hidden="true" className="flex h-4 w-2 shrink-0">
-			<span className={`w-full rounded-[2px] ${look(fill, isDown)}`} />
+			<span className={`w-full rounded-[3px] ${look(fill, isDown)}`} />
 		</span>
 	);
 }
@@ -144,7 +151,7 @@ export function Mark({ fill, isDown }: { fill: Fill; isDown: boolean }) {
 /** Says what the bars mean, next to where they are first seen. */
 export function BarKey(props: {
 	isDown: boolean;
-	/** Some of the light ones, which we stopped retrying. */
+	/** There are some we stopped retrying. */
 	needsYou?: boolean;
 	/** Some still go out by themselves. */
 	waiting?: boolean;
@@ -158,10 +165,18 @@ export function BarKey(props: {
 				<Mark fill="delivered" isDown={false} />
 				Delivered
 			</span>
-			<span className="flex items-center gap-2">
-				<Mark fill="waiting" isDown={props.isDown} />
-				{!needsYou ? "Waiting" : waiting ? "Waiting or needs you" : "Needs you"}
-			</span>
+			{(waiting || !needsYou) && (
+				<span className="flex items-center gap-2">
+					<Mark fill="waiting" isDown={props.isDown} />
+					Waiting
+				</span>
+			)}
+			{needsYou && (
+				<span className="flex items-center gap-2">
+					<Mark fill="failed" isDown={false} />
+					Needs you
+				</span>
+			)}
 			{props.hasUnsent && (
 				<span className="flex items-center gap-2">
 					<Mark fill="unsent" isDown={false} />

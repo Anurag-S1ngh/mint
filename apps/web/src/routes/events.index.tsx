@@ -216,9 +216,7 @@ function List({ filters }: { filters: Filters }) {
 		);
 	const waitsForDown = (event: EventRow) =>
 		event.deliveries.some(
-			(one) =>
-				(one.status === "waiting" || one.status === "needs_you") &&
-				downApps.has(one.app),
+			(one) => one.status === "waiting" && downApps.has(one.app),
 		);
 	const bars = shown
 		.slice(0, BARS)

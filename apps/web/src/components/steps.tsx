@@ -118,7 +118,7 @@ function Moment(props: {
 		>
 			<span className="bg-cream-dark absolute top-[1.7em] bottom-0 left-[0.2em] w-[0.13em] group-last:hidden" />
 			<span className="mt-[0.2em] h-[1.07em] w-[0.53em] shrink-0">
-				<span className={`block rounded-[0.14em] ${look(props.fill, false)}`} />
+				<span className={`block rounded-[0.2em] ${look(props.fill, false)}`} />
 			</span>
 			<span>
 				<span className="block font-medium">{props.title}</span>

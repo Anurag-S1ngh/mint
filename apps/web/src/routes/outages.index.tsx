@@ -98,9 +98,11 @@ function List({ outages }: { outages: Outage[] }) {
 }
 
 /** Delivered first, then what still can be, then what never will. */
-function fillAt({ delivered, events, removed }: Outage, index: number) {
+function fillAt(outage: Outage, index: number) {
+	const { delivered, events, needs_you, removed } = outage;
 	if (index < delivered) return "delivered";
-	return index < events - removed ? "waiting" : "unsent";
+	if (index < events - removed - needs_you) return "waiting";
+	return index < events - removed ? "failed" : "unsent";
 }
 
 /** One row, or two on a phone. The numbers below say the rest. */

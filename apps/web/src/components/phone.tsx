@@ -75,7 +75,7 @@ export function PhoneBars({ fill, isDown }: { fill: Fill; isDown: boolean }) {
 					key={index}
 					className="h-[2.4em] px-[0.07em]"
 				>
-					<span className={`block rounded-[0.14em] ${look(fill, isDown)}`} />
+					<span className={`block rounded-[0.2em] ${look(fill, isDown)}`} />
 				</span>
 			))}
 		</div>

@@ -16,7 +16,8 @@
 	--color-blue: #2d36d5;
 	--color-blue-dark: #2129ad;
 	--color-blue-light: #b4b9f6;
-	/** Only for an app that is down right now, and for tries that failed. */
+	/** Only for an app that is down right now, for tries that failed, and for
+	events that need you. */
 	--color-down: #c43000;
 	--color-down-light: #f8b797;
 	--shadow-soft:
