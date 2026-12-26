@@ -78,7 +78,7 @@ this, anyone could use Mint to flood someone else's website.
 2. Riya reads the code in her app's logs and enters it in Mint.
 3. Only then are events delivered. Changing the address needs a new code.
 
-- The code expires after 10 minutes and allows 5 tries.
+- The code expires after 30 minutes and allows 5 tries.
 - Limit sends per sandbox **and** per target address, because sandboxes are free to make.
 - **Never show the reply to the code request.** Some sites echo back what they receive,
   which would reveal the code to someone who doesn't own the address.
