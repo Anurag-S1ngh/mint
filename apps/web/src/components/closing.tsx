@@ -31,7 +31,6 @@ export function Closing(props: {
 						<p className="text-[2.5rem] leading-none font-bold tracking-tight">
 							Mint
 						</p>
-						<p className="mt-2">No event is lost while your server is down.</p>
 					</div>
 					<nav
 						aria-label="Start page"
