@@ -21,6 +21,79 @@ type Event = {
 export const who = (event: Pick<Event, "name" | "email">) =>
 	event.name || event.email || "No customer in this event";
 
+/** The columns of the list of all events, once there is room for them. */
+const COLUMNS =
+	"hidden min-w-0 flex-1 grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.3fr)_6rem_6rem] items-baseline gap-x-5 @4xl:grid";
+
+/** What the columns are, for the eye: each row says it all by itself. */
+export function EventHead() {
+	return (
+		<div
+			aria-hidden="true"
+			className="border-line text-soft hidden border-b pr-6 pl-15 text-sm @4xl:block"
+		>
+			<div className={`${COLUMNS} py-3`}>
+				<p>Customer</p>
+				<p>Type</p>
+				<p>Status</p>
+				<p>Time</p>
+				<p className="text-right">Amount</p>
+			</div>
+		</div>
+	);
+}
+
+/** One event under those columns. */
+export function EventColumns(props: {
+	event: Event;
+	status: string;
+	when: string;
+	mark: ReactNode;
+}) {
+	const { event } = props;
+	return (
+		<div className={`${COLUMNS} py-3.5`}>
+			<div>
+				<Link
+					to="/events/$id"
+					params={{ id: event.id }}
+					className="hover:text-blue -my-1 flex items-center py-1 font-medium hover:underline"
+				>
+					<span className="line-clamp-2 min-w-0 break-words" dir="auto">
+						{who(event)}
+					</span>
+				</Link>
+				{event.name && event.email && (
+					<p className="text-soft mt-0.5 truncate text-sm">{event.email}</p>
+				)}
+			</div>
+			<div>
+				<p className="break-words">
+					{kind(event.type)}
+					{event.test === 1 && " · Test"}
+				</p>
+				<p className="text-soft mt-0.5 text-sm break-words">
+					{event.order_number}
+				</p>
+			</div>
+			<div className="flex items-baseline gap-2">
+				<span className="relative top-[3px] flex">{props.mark}</span>
+				<p className="min-w-0 break-words">
+					{props.status.split(" · ").map((part) => (
+						<span key={part} className="block">
+							{part}
+						</span>
+					))}
+				</p>
+			</div>
+			<p className="text-soft whitespace-nowrap tabular-nums">{props.when}</p>
+			<p className="text-right font-medium tabular-nums">
+				{money(event.amount, event.currency)}
+			</p>
+		</div>
+	);
+}
+
 /**
  * One event in a list: who and how much first, then what we did with it. In a
  * wide list these are columns.

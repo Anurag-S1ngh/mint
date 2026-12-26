@@ -1,4 +1,4 @@
-import { count, duration } from "./format";
+import { capital, count, duration } from "./format";
 
 type Delivery = {
 	app: string;
@@ -51,7 +51,25 @@ export function statusOf(
 		return `Held: ${HELD_REASONS[event.held_reason ?? ""] ?? "not confirmed"}`;
 	}
 	if (event.deliveries.length === 0) return "Saved. No app wants it";
-	return event.deliveries
+	return byApp(event.deliveries, nameOf);
+}
+
+/** The same, but the apps have no name when it is the same at all of them. */
+export function shortStatusOf(
+	event: Parameters<typeof statusOf>[0],
+	nameOf: (app: string) => string,
+) {
+	const [first, ...others] = event.deliveries.map(deliveryStatus);
+	return !event.duplicate &&
+		!event.held &&
+		first &&
+		others.every((one) => one === first)
+		? capital(first)
+		: statusOf(event, nameOf);
+}
+
+function byApp(deliveries: Delivery[], nameOf: (app: string) => string) {
+	return deliveries
 		.map((one) => ({ name: nameOf(one.app), text: deliveryStatus(one) }))
 		.sort((a, b) => a.name.localeCompare(b.name))
 		.map(({ name, text }) => `${name}: ${text}`)
