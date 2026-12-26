@@ -1,8 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-
+import { BarKey, Bars } from "@/components/bars";
 import { Button, HEADLINE, Problem, Section, Title } from "@/components/basics";
-import { BlockKey, Blocks } from "@/components/blocks";
 import { EventLine } from "@/components/event-line";
 import { FirstSteps } from "@/components/first-steps";
 import { Icon } from "@/components/icon";
@@ -40,7 +39,7 @@ function Now() {
 			{!somethingDown && <FirstSteps />}
 			<Section title="Apps">
 				{(events.data?.length ?? 0) > 0 && (
-					<BlockKey
+					<BarKey
 						isDown={somethingDown}
 						needsYou={apps.some((app) => app.needs_you > 0)}
 						waiting={apps.some((app) => app.waiting > 0)}
@@ -80,7 +79,7 @@ function Now() {
 	);
 }
 
-/** An app, how it is doing, and its latest events as blocks. */
+/** An app, how it is doing, and its latest events as bars. */
 function AppLine(props: { app: App; overview: Overview; now: number }) {
 	const { app, overview, now } = props;
 	const events = useLatest();
@@ -93,7 +92,7 @@ function AppLine(props: { app: App; overview: Overview; now: number }) {
 					{state}
 				</p>
 			</div>
-			<Blocks app={app.id} events={events.data ?? []} isDown={isDown(app)} />
+			<Bars app={app.id} events={events.data ?? []} isDown={isDown(app)} />
 		</>
 	);
 }

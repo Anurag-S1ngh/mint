@@ -5,9 +5,8 @@ import {
 } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-
+import { BarKey, fillOf, Mark, Strip } from "@/components/bars";
 import { Button, Page, Problem } from "@/components/basics";
-import { BlockKey, fillOf, Mark, Strip } from "@/components/blocks";
 import { Choose } from "@/components/choose";
 import { EventLine, type EventRow, who } from "@/components/event-line";
 import { Checkbox } from "@/components/field";
@@ -38,8 +37,8 @@ type Filters = {
 };
 
 const PAGE = 50;
-/** The most blocks above the list. More say less. */
-const BLOCKS = 100;
+/** The most bars above the list. More say less. */
+const BARS = 100;
 
 export const Route = createFileRoute("/events/")({
 	component: Events,
@@ -187,10 +186,11 @@ function List({ filters }: { filters: Filters }) {
 				(one.status === "waiting" || one.status === "needs_you") &&
 				downApps.has(one.app),
 		);
-	const blocks = shown
-		.slice(0, BLOCKS)
+	const bars = shown
+		.slice(0, BARS)
 		.map((event) => ({
-			event,
+			id: event.id,
+			name: who(event),
 			fill: fillOf(event),
 			isDown: waitsForDown(event),
 			status: statusOf(event, nameOf),
@@ -218,13 +218,13 @@ function List({ filters }: { filters: Filters }) {
 		<section aria-label="Events found" className="space-y-6">
 			<Problem error={events.error} />
 			<div className="space-y-3">
-				<BlockKey
+				<BarKey
 					isDown={downApps.size > 0}
 					needsYou={some("needs_you")}
 					waiting={some("waiting")}
-					hasUnsent={blocks.some((one) => one.fill === "unsent")}
+					hasUnsent={bars.some((one) => one.fill === "unsent")}
 				/>
-				<Strip blocks={blocks} />
+				<Strip bars={bars} />
 				{some("waiting") && (
 					<p className="text-soft text-sm">
 						Waiting events send by themselves as soon as the app works. You

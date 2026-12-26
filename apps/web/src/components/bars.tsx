@@ -7,10 +7,11 @@ import { type EventRow, who } from "./event-line";
 /** "unsent" is held, came twice, or goes to no app: nothing waits for it. */
 export type Fill = "delivered" | "waiting" | "unsent";
 
-export function look(fill: Fill, isDown: boolean) {
-	if (fill === "delivered") return "border-blue bg-blue";
-	if (fill === "unsent") return "border-soft/60 border-dashed";
-	return isDown ? "border-down" : "border-blue";
+/** How tall a bar is says the same as its colour. */
+function look(fill: Fill, isDown: boolean) {
+	if (fill === "delivered") return "h-full bg-blue";
+	if (fill === "unsent") return "h-1/4 bg-soft/50";
+	return `h-1/2 ${isDown ? "bg-down" : "bg-blue/45"}`;
 }
 
 /** An event as a whole: delivered once every app that wants it has it. */
@@ -25,33 +26,46 @@ export function fillOf(event: EventRow): Fill {
 		: "unsent";
 }
 
-type Block = { event: EventRow; fill: Fill; isDown: boolean; status: string };
+/** 50 to a row, on every screen. */
+export const ROW = "grid grid-cols-[repeat(50,minmax(0,1fr))] gap-y-2";
+
+/** One of a row. */
+export function Bar({ fill, isDown }: { fill: Fill; isDown: boolean }) {
+	return (
+		<span className="flex h-9 items-end justify-center">
+			<span
+				className={`w-[45%] max-w-1.5 min-w-[2px] rounded-full transition-[height,background-color,opacity] duration-500 group-hover:opacity-60 ${look(fill, isDown)}`}
+			/>
+		</span>
+	);
+}
+
+type Event = {
+	id: string;
+	name: string;
+	status: string;
+	fill: Fill;
+	isDown: boolean;
+};
 
 /**
- * Events as blocks, oldest first. The same events are in lists below, so the
+ * Events as thin bars, oldest first. The same events are in lists below, so the
  * keyboard and screen readers skip these.
  */
-export function Strip({ blocks }: { blocks: Block[] }) {
+export function Strip({ bars }: { bars: Event[] }) {
 	return (
-		<ol
-			aria-hidden="true"
-			className="grid grid-cols-10 gap-1.5 sm:grid-cols-[repeat(25,minmax(0,1fr))]"
-		>
-			{blocks.map(({ event, fill, isDown, status }) => (
-				<li key={event.id} className="popping">
+		<ol aria-hidden="true" className={ROW}>
+			{bars.map(({ id, name, status, fill, isDown }) => (
+				<li key={id} className="popping origin-bottom">
 					<Link
 						to="/events/$id"
-						params={{ id: event.id }}
+						params={{ id }}
 						tabIndex={-1}
-						title={`${who(event)}: ${status}`}
-						className={`block h-7 rounded-lg border-2 transition-colors duration-500 ${look(fill, isDown)} ${
-							fill === "delivered"
-								? "hover:border-blue-dark hover:bg-blue-dark"
-								: isDown
-									? "hover:bg-down/15"
-									: "hover:bg-blue/15"
-						}`}
-					/>
+						title={`${name}: ${status}`}
+						className="group block"
+					>
+						<Bar fill={fill} isDown={isDown} />
+					</Link>
 				</li>
 			))}
 		</ol>
@@ -59,51 +73,52 @@ export function Strip({ blocks }: { blocks: Block[] }) {
 }
 
 /** The latest events of one app. */
-export function Blocks(props: {
+export function Bars(props: {
 	app: string;
 	events: EventRow[];
 	isDown: boolean;
 }) {
-	const blocks = props.events
-		.flatMap((event): Block[] => {
+	const bars = props.events
+		.flatMap((event): Event[] => {
 			const delivery = event.deliveries.find((one) => one.app === props.app);
 			if (!delivery) return [];
 			return [
 				{
-					event,
+					id: event.id,
+					name: who(event),
+					status: deliveryStatus(delivery),
 					fill: delivery.status === "delivered" ? "delivered" : "waiting",
 					isDown: props.isDown,
-					status: deliveryStatus(delivery),
 				},
 			];
 		})
 		.reverse();
-	if (blocks.length === 0) return null;
-	const filled = blocks.filter((one) => one.fill === "delivered");
+	if (bars.length === 0) return null;
+	const delivered = bars.filter((one) => one.fill === "delivered");
 	return (
 		<div>
 			<p className="sr-only">
-				{filled.length} of the latest {count(blocks.length, "event")} delivered.
+				{delivered.length} of the latest {count(bars.length, "event")}{" "}
+				delivered.
 			</p>
-			<Strip blocks={blocks} />
+			<Strip bars={bars} />
 		</div>
 	);
 }
 
-/** One small block, next to words that say the same. */
+/** One small bar, next to words that say the same. */
 export function Mark({ fill, isDown }: { fill: Fill; isDown: boolean }) {
 	return (
-		<span
-			aria-hidden="true"
-			className={`inline-block h-3.5 w-5 shrink-0 rounded-[5px] border-2 ${look(fill, isDown)}`}
-		/>
+		<span aria-hidden="true" className="flex h-4 w-1 shrink-0 items-end">
+			<span className={`w-full rounded-full ${look(fill, isDown)}`} />
+		</span>
 	);
 }
 
-/** Says what the blocks mean, next to where they are first seen. */
-export function BlockKey(props: {
+/** Says what the bars mean, next to where they are first seen. */
+export function BarKey(props: {
 	isDown: boolean;
-	/** Some of the outlined ones, which we stopped retrying. */
+	/** Some of the short ones, which we stopped retrying. */
 	needsYou?: boolean;
 	/** Some still go out by themselves. */
 	waiting?: boolean;
@@ -112,7 +127,7 @@ export function BlockKey(props: {
 	const { needsYou = false, waiting = !needsYou } = props;
 	return (
 		<p className="text-soft flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
-			<span>Each block is an event.</span>
+			<span>Each bar is an event.</span>
 			<span className="flex items-center gap-2">
 				<Mark fill="delivered" isDown={false} />
 				Delivered

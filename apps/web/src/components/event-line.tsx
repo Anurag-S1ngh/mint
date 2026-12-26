@@ -34,7 +34,7 @@ export function EventLine({
 	event: Event;
 	status: string;
 	when?: string;
-	/** Its block, where the list has no other. */
+	/** Its bar, where the list has no other. */
 	mark?: ReactNode;
 }) {
 	return (

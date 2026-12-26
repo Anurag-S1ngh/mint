@@ -195,7 +195,7 @@
 	transition: transform 500ms var(--ease-spring);
 }
 
-/* A new block, once. */
+/* A new bar, once. */
 @utility popping {
 	animation: popping 700ms var(--ease-spring);
 }

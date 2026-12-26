@@ -31,10 +31,7 @@ export function Steps() {
 						<p className="mt-[0.2em] text-[#ff8a5c]">
 							Down. {OUTAGE.events} waiting, sent as soon as it works.
 						</p>
-						<Events
-							filled={ARRIVED.map((event) => event.delivered < UNTIL)}
-							waiting="border-[#ff8a5c]"
-						/>
+						<Events filled={ARRIVED.map((event) => event.delivered < UNTIL)} />
 					</Phone>
 				</Step>
 				<Step
@@ -74,7 +71,6 @@ export function Steps() {
 						</div>
 						<Events
 							filled={Array.from({ length: OUTAGE.delivered }, () => true)}
-							waiting=""
 						/>
 					</Phone>
 				</Step>
@@ -165,16 +161,16 @@ function Bar({ at }: { at: number }) {
 	);
 }
 
-/** One block for each event, as in the app. */
-function Events({ filled, waiting }: { filled: boolean[]; waiting: string }) {
+/** One bar for each event, as in the app. */
+function Events({ filled }: { filled: boolean[] }) {
 	return (
-		<div className="mt-[1em] grid grid-cols-5 gap-[0.5em]">
+		<div className="mt-[1.2em] grid grid-cols-10 gap-y-[0.9em]">
 			{filled.map((isFilled, index) => (
 				<span
 					// biome-ignore lint/suspicious/noArrayIndexKey: nothing else tells them apart
 					key={index}
 					style={{ "--delay": `${400 + index * 45}ms` } as CSSProperties}
-					className={`pop h-[2.3em] rounded-[0.7em] border-[0.17em] ${isFilled ? "border-[#4d57ff] bg-[#4d57ff]" : waiting}`}
+					className={`pop mx-auto w-[0.55em] origin-bottom self-end rounded-full ${isFilled ? "h-[3.4em] bg-[#4d57ff]" : "h-[1.7em] bg-[#ff8a5c]"}`}
 				/>
 			))}
 		</div>

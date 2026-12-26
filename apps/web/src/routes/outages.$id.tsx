@@ -1,8 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-
+import { BarKey, Strip } from "@/components/bars";
 import { Button, Page, Problem, Section } from "@/components/basics";
-import { BlockKey, look } from "@/components/blocks";
 import { EventLine, who } from "@/components/event-line";
 import { Roll } from "@/components/roll";
 import { SendAgain } from "@/components/send-again";
@@ -68,7 +67,7 @@ function Report() {
 			</div>
 			{outage.rows.length > 0 && (
 				<div className="space-y-3">
-					<BlockKey
+					<BarKey
 						isDown={isDownNow(outage)}
 						needsYou={outage.needs_you > 0}
 						waiting={outage.waiting > 0}
@@ -179,31 +178,26 @@ function moments(outage: Outage) {
 	return all;
 }
 
-/** The most blocks above the list. */
-const BLOCKS = 100;
+/** The most bars above the list. */
+const BARS = 100;
 
 function HeldUp({ outage }: { outage: Outage }) {
-	const rows = outage.rows
-		.slice(0, BLOCKS)
-		.toSorted((a, b) => a.received_at - b.received_at);
-	return (
-		<ol
-			aria-hidden="true"
-			className="grid grid-cols-10 gap-1.5 sm:grid-cols-[repeat(25,minmax(0,1fr))]"
-		>
-			{rows.map((row) => (
-				<li key={row.id}>
-					<Link
-						to="/events/$id"
-						params={{ id: row.id }}
-						tabIndex={-1}
-						title={`${who(row)}: ${deliveryStatus(row)}`}
-						className={`block h-7 rounded-lg border-2 transition-colors duration-500 ${look(row.status === "delivered" ? "delivered" : row.status === "removed" ? "unsent" : "waiting", isDownNow(outage))}`}
-					/>
-				</li>
-			))}
-		</ol>
-	);
+	const bars = outage.rows
+		.slice(0, BARS)
+		.toSorted((a, b) => a.received_at - b.received_at)
+		.map((row) => ({
+			id: row.id,
+			name: who(row),
+			status: deliveryStatus(row),
+			fill:
+				row.status === "delivered"
+					? ("delivered" as const)
+					: row.status === "removed"
+						? ("unsent" as const)
+						: ("waiting" as const),
+			isDown: isDownNow(outage),
+		}));
+	return <Strip bars={bars} />;
 }
 
 function rowStatus(row: Outage["rows"][number]) {

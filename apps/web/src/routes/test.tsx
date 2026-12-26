@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-
+import { BarKey, Bars } from "@/components/bars";
 import {
 	Button,
 	Code,
@@ -10,7 +10,6 @@ import {
 	Section,
 	Setting,
 } from "@/components/basics";
-import { BlockKey, Blocks } from "@/components/blocks";
 import { FirstSteps } from "@/components/first-steps";
 import { Icon } from "@/components/icon";
 import { SpeedSwitch } from "@/components/speed";
@@ -41,7 +40,7 @@ function TestBench() {
 			<FirstSteps />
 			<Section title="Your test apps">
 				{(events.data?.length ?? 0) > 0 && (
-					<BlockKey
+					<BarKey
 						isDown={testApps.some(isDown)}
 						needsYou={testApps.some((app) => app.needs_you > 0)}
 						waiting={testApps.some((app) => app.waiting > 0)}
@@ -119,7 +118,7 @@ function TestApp({ app }: { app: App }) {
 					))}
 				</div>
 			</div>
-			<Blocks app={app.id} events={events.data ?? []} isDown={isDown(app)} />
+			<Bars app={app.id} events={events.data ?? []} isDown={isDown(app)} />
 			<Problem error={setMode.error} />
 		</fieldset>
 	);

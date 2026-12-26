@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { duration, time } from "@/lib/format";
-import { type Fill, look } from "./blocks";
+import { type Fill, Mark } from "./bars";
 
 export type Moment = {
 	key: string;
@@ -29,13 +29,12 @@ export function Timeline(props: { moments: Moment[]; exact?: boolean }) {
 						{next && (
 							<span
 								aria-hidden="true"
-								className="bg-cream-dark absolute top-6 bottom-0 left-[11px] w-0.5"
+								className="bg-cream-dark absolute top-6 -bottom-0.5 left-px w-0.5"
 							/>
 						)}
-						<span
-							aria-hidden="true"
-							className={`mt-0.5 h-5 w-6 shrink-0 rounded-md border-2 ${look(fill, isDown ?? false)}`}
-						/>
+						<span className="relative mt-1 self-start bg-white">
+							<Mark fill={fill} isDown={isDown ?? false} />
+						</span>
 						<div className="min-w-0 flex-1">
 							<p className="font-medium break-words">{title}</p>
 							{at && <p className="text-soft text-sm">{time(at, exact)}</p>}

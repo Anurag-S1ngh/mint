@@ -1,8 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-
+import { Bar, BarKey, ROW } from "@/components/bars";
 import { Page, Problem, Section } from "@/components/basics";
-import { BlockKey, look } from "@/components/blocks";
 import { count, time, useNow } from "@/lib/format";
 import { type client, orpc } from "@/lib/orpc";
 import { useOverview } from "@/lib/overview";
@@ -34,7 +33,7 @@ function OutagesPage() {
 				</p>
 			)}
 			{data?.some((outage) => outage.events > 0) && (
-				<BlockKey
+				<BarKey
 					isDown={open.some(isAppDown)}
 					needsYou={data.some((outage) => outage.needs_you > 0)}
 					waiting={data.some((outage) => outage.waiting > 0)}
@@ -105,19 +104,20 @@ function fillAt({ delivered, events, removed }: Outage, index: number) {
 	return index < events - removed ? "waiting" : "unsent";
 }
 
-/** Two rows on a laptop. The numbers below say the rest. */
+/** One row. The numbers below say the rest. */
 const MOST = 50;
 
-/** A block for each event the outage held up. */
+/** A bar for each event the outage held up. */
 function HeldUp({ outage }: { outage: Outage }) {
 	if (outage.events === 0) return null;
 	return (
 		<div aria-hidden="true" className="space-y-1">
-			<div className="grid grid-cols-10 gap-1.5 sm:grid-cols-[repeat(25,minmax(0,1fr))]">
+			<div className={ROW}>
 				{Array.from({ length: Math.min(outage.events, MOST) }, (_, index) => (
-					<span
+					<Bar
 						key={index}
-						className={`h-7 rounded-lg border-2 ${look(fillAt(outage, index), isAppDown(outage))}`}
+						fill={fillAt(outage, index)}
+						isDown={isAppDown(outage)}
 					/>
 				))}
 			</div>
