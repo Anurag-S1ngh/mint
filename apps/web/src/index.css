@@ -51,7 +51,8 @@
 }
 
 @layer base {
-	html {
+	/* The menu of the start page. Not when changing pages. */
+	html:has(#questions) {
 		@media (prefers-reduced-motion: no-preference) {
 			scroll-behavior: smooth;
 		}

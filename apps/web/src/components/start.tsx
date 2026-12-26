@@ -1,6 +1,7 @@
 import { Affected } from "./affected";
 import { Problem, Title } from "./basics";
 import { type Demo, DemoButton, useDemo } from "./demo";
+import { Features } from "./features";
 import { Promises } from "./promises";
 import { Steps } from "./steps";
 
@@ -13,6 +14,7 @@ export function Start() {
 			<Affected />
 			<Steps />
 			<Promises />
+			<Features />
 		</main>
 	);
 }

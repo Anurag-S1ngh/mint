@@ -16,7 +16,7 @@ const PROMISES = [
 	],
 	[
 		"Easy on a struggling app",
-		`When different events keep failing, Mint pauses your app and tries it every ${duration(NORMAL.probeEvery)}. Once it works, the waiting events go out a few at a time.`,
+		"When different events keep failing, Mint pauses your app and tries it once a minute. Once it works, the waiting events go out a few at a time.",
 	],
 	[
 		"Signed for your app",
