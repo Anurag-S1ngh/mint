@@ -111,11 +111,13 @@ export function Setting(props: {
 }) {
 	return (
 		<section className="border-line grid gap-4 border-t pt-10 sm:pt-12 md:grid-cols-[2fr_3fr] md:gap-16">
-			<div className="max-w-md space-y-2">
+			<div className="max-w-md space-y-2 [text-box:trim-start_cap_alphabetic]">
 				<h2 className="heading text-xl">{props.title}</h2>
 				<div className="text-soft space-y-2 text-sm">{props.about}</div>
 			</div>
-			<div className="min-w-0 space-y-4">{props.children}</div>
+			<div className="min-w-0 space-y-4 [text-box:trim-start_cap_alphabetic]">
+				{props.children}
+			</div>
 		</section>
 	);
 }
