@@ -15,10 +15,39 @@ export function Start() {
 	);
 }
 
+const PARTS = [
+	["#how", "How it works"],
+	["#alerts", "Alerts"],
+	["#questions", "Questions"],
+] as const;
+
+function Menu({ demo }: { demo: Demo }) {
+	return (
+		<header className="mx-auto flex w-full max-w-6xl items-center gap-8 px-5 py-4">
+			<p className="text-xl font-bold tracking-tight">Mint</p>
+			<nav aria-label="On this page" className="hidden gap-7 sm:flex">
+				{PARTS.map(([to, name]) => (
+					<a
+						key={to}
+						href={to}
+						className="flex min-h-10 items-center font-medium hover:opacity-75 focus-visible:outline-white"
+					>
+						{name}
+					</a>
+				))}
+			</nav>
+			<DemoButton
+				demo={demo}
+				className="pill text-ink ml-auto bg-white hover:bg-white/90 focus-visible:outline-white"
+			/>
+		</header>
+	);
+}
+
 function Hero({ demo }: { demo: Demo }) {
 	return (
 		<section className="slats relative isolate flex min-h-[max(38rem,calc(100svh-4rem))] flex-col text-white">
-			<p className="py-5 text-center text-xl font-bold tracking-tight">Mint</p>
+			<Menu demo={demo} />
 			<div className="mx-auto flex max-w-md flex-1 flex-col items-center justify-center px-5 pb-16 text-center md:max-w-3xl md:pb-24">
 				<Title
 					name="Start"

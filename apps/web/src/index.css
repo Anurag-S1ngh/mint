@@ -51,6 +51,12 @@
 }
 
 @layer base {
+	html {
+		@media (prefers-reduced-motion: no-preference) {
+			scroll-behavior: smooth;
+		}
+	}
+
 	body {
 		@apply text-ink bg-white text-[15px] leading-normal antialiased;
 	}
