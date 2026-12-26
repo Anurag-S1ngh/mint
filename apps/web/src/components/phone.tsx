@@ -72,11 +72,11 @@ export function PhoneBars({ fills }: { fills: Fill[] }) {
 				<span
 					// biome-ignore lint/suspicious/noArrayIndexKey: nothing else tells them apart
 					key={index}
-					className="flex h-[2.4em] items-end justify-center"
+					className="h-[2.4em] px-[0.08em]"
 				>
 					<span
 						style={{ "--delay": `${index * 8}ms` } as CSSProperties}
-						className={`pop w-[70%] origin-bottom rounded-full ${look(fill, true)}`}
+						className={`pop block origin-bottom rounded-[0.2em] ${look(fill, true)}`}
 					/>
 				</span>
 			))}

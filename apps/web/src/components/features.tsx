@@ -117,7 +117,7 @@ function Waits() {
 					>
 						<span className="flex min-h-0 flex-1 items-end">
 							<span
-								className="pop bg-blue w-[7cqw] origin-bottom rounded-[2.4cqw]"
+								className="pop bg-blue w-[9cqw] origin-bottom rounded-[1cqw]"
 								style={
 									{
 										height: `${((index + 1) / retryAfter.length) * 100}%`,
@@ -191,7 +191,7 @@ function Finder() {
 							key={row.id}
 							className="border-line flex items-center gap-[0.8em] py-[0.7em] not-first:border-t"
 						>
-							<span className="bg-blue h-[2.4em] w-[0.5em] rounded-full" />
+							<span className="bg-blue h-[2.4em] w-[0.5em] rounded-[0.15em]" />
 							<span className="min-w-0 flex-1">
 								<span className="flex justify-between gap-[0.6em] font-medium">
 									<span className="truncate">{row.name}</span>

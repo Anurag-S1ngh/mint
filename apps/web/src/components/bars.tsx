@@ -34,9 +34,9 @@ export const ROW = "grid grid-cols-[repeat(50,minmax(0,1fr))] gap-y-2";
 /** One of a row. */
 export function Bar({ fill, isDown }: { fill: Fill; isDown: boolean }) {
 	return (
-		<span className="flex h-9 items-end justify-center">
+		<span className="flex h-9 px-px sm:px-[1.5px]">
 			<span
-				className={`w-1 rounded-full transition-[height,background-color,opacity] duration-200 group-hover:opacity-60 sm:w-2 lg:w-3 ${look(fill, isDown)}`}
+				className={`w-full rounded-[2px] transition-opacity duration-200 group-hover:opacity-60 sm:rounded-[3px] ${look(fill, isDown)}`}
 			/>
 		</span>
 	);
@@ -121,7 +121,7 @@ export function Bars(props: {
 export function Mark({ fill, isDown }: { fill: Fill; isDown: boolean }) {
 	return (
 		<span aria-hidden="true" className="flex h-4 w-1.5 shrink-0 items-end">
-			<span className={`w-full rounded-full ${look(fill, isDown)}`} />
+			<span className={`w-full rounded-[2px] ${look(fill, isDown)}`} />
 		</span>
 	);
 }
