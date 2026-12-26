@@ -292,7 +292,6 @@ function History(props: {
 		<div className="panel space-y-4 p-5 sm:p-7">
 			<Timeline
 				exact
-				hasDots
 				moments={
 					isLong && !all
 						? [saved, ...tries.slice(0, 2), hidden, ...tries.slice(-2), ...end]

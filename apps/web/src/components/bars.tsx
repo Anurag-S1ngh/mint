@@ -140,7 +140,7 @@ export const Bars = memo(function Bars(props: {
 });
 
 /** One small bar, next to words that say the same. */
-export function Mark({ fill, isDown }: { fill: Fill; isDown: boolean }) {
+function Mark({ fill, isDown }: { fill: Fill; isDown: boolean }) {
 	return (
 		<span aria-hidden="true" className="flex h-4 w-2 shrink-0">
 			<span className={`w-full rounded-[3px] ${look(fill, isDown)}`} />
