@@ -140,7 +140,7 @@ function Step(props: {
 		<>
 			<span
 				aria-hidden="true"
-				className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-semibold transition-colors duration-300 ${colors}`}
+				className={`grid size-7 shrink-0 place-items-center rounded-[8px] text-sm font-semibold transition-colors duration-300 ${colors}`}
 			>
 				{isDone ? (
 					<Check
