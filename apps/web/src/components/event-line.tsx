@@ -88,7 +88,9 @@ export function EventLine({
 						{status.split(" · ").map((part, index) => (
 							<span key={part}>
 								{index > 0 && " · "}
-								<span className="inline-block max-w-full align-top">{part}</span>
+								<span className="inline-block max-w-full align-top">
+									{part}
+								</span>
 							</span>
 						))}
 					</span>

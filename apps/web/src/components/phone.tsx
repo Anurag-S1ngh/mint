@@ -1,6 +1,7 @@
 import { ChevronLeft } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 
+import { OUTAGE } from "@/lib/recorded";
 import { type Fill, look } from "./bars";
 
 const PAGES = ["Now", "Events", "Outages"];
@@ -17,12 +18,12 @@ export function Phone(props: {
 	children: ReactNode;
 }) {
 	return (
-		<div className="relative mt-[7cqw] h-[40em] w-[19.5em] shrink-0 leading-[1.45] text-[length:var(--em,3.6cqw)]">
-			<span className="bg-night absolute top-[7em] -left-[0.15em] h-[1.6em] w-[1em] rounded-[0.2em]" />
-			<span className="bg-night absolute top-[10em] -left-[0.15em] h-[3em] w-[1em] rounded-[0.2em]" />
-			<span className="bg-night absolute top-[11em] -right-[0.15em] h-[4.6em] w-[1em] rounded-[0.2em]" />
-			<div className="bg-night shadow-soft relative h-full rounded-[3.2em] p-[0.45em]">
-				<div className="text-ink h-full rounded-[2.8em] bg-white px-[1.2em] py-[0.8em]">
+		<div className="relative h-[40em] w-[19.5em] shrink-0 leading-[1.45] text-[length:var(--em,3.6cqw)]">
+			<span className="bg-night absolute top-[7em] -left-[0.12em] h-[1.6em] w-[1em] rounded-[0.2em]" />
+			<span className="bg-night absolute top-[10em] -left-[0.12em] h-[3em] w-[1em] rounded-[0.2em]" />
+			<span className="bg-night absolute top-[11em] -right-[0.12em] h-[4.6em] w-[1em] rounded-[0.2em]" />
+			<div className="bg-night relative h-full rounded-[2.9em] p-[0.2em] shadow-[0_1.2em_3em_rgb(52_52_51/0.14)]">
+				<div className="text-ink h-full rounded-[2.7em] bg-white px-[1.45em] py-[1em]">
 					<Bar at={props.at} />
 					<p className="mt-[1.2em] flex items-center gap-[1em] font-medium">
 						<span className="heading flex flex-1 items-center text-[1.25em] font-bold">
@@ -64,28 +65,18 @@ export function Panel({ children }: { children: ReactNode }) {
 	);
 }
 
-/** The events of an app, 15 to a row. */
-export function PhoneBars({ fills }: { fills: Fill[] }) {
+/** 20 to a row, as wide as on a real phone. */
+export function PhoneBars({ fill, isDown }: { fill: Fill; isDown: boolean }) {
 	return (
-		<div className="mt-[0.9em] space-y-[0.6em]">
-			{Array.from({ length: Math.ceil(fills.length / 15) }, (_, row) => (
-				// A row moves as one. Each bar on its own made scrolling slow.
-				<div
-					// biome-ignore lint/suspicious/noArrayIndexKey: its place is what it is
-					key={row}
-					style={{ "--delay": `${row * 80}ms` } as CSSProperties}
-					className="pop grid origin-bottom grid-cols-[repeat(15,minmax(0,1fr))]"
+		<div className="grid grid-cols-[repeat(20,minmax(0,1fr))]">
+			{Array.from({ length: OUTAGE.events }, (_, index) => (
+				<span
+					// biome-ignore lint/suspicious/noArrayIndexKey: they are all the same
+					key={index}
+					className="h-[2.4em] px-[0.07em]"
 				>
-					{fills.slice(row * 15, row * 15 + 15).map((fill, index) => (
-						<span
-							// biome-ignore lint/suspicious/noArrayIndexKey: nothing else tells them apart
-							key={index}
-							className="h-[2.4em] px-[0.08em]"
-						>
-							<span className={`block rounded-[0.2em] ${look(fill, true)}`} />
-						</span>
-					))}
-				</div>
+					<span className={`block rounded-[0.14em] ${look(fill, isDown)}`} />
+				</span>
 			))}
 		</div>
 	);

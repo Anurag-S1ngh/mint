@@ -3,6 +3,8 @@ import {
 	ArrowRight,
 	ArrowUp,
 	Check,
+	Pause,
+	Play,
 	RotateCw,
 	Search,
 } from "lucide-react";
@@ -14,6 +16,8 @@ const ICONS = {
 	send: ArrowUp,
 	save: ArrowDown,
 	tick: Check,
+	pause: Pause,
+	play: Play,
 };
 
 /** Next to words that say the same. */

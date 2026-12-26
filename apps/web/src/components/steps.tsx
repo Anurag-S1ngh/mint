@@ -1,175 +1,180 @@
 import type { CSSProperties, ReactNode } from "react";
 
-import { count, duration, time } from "@/lib/format";
-import { useSeen } from "@/lib/motion";
-import { EVENTS, OUTAGE, TRIES } from "@/lib/recorded";
+import { clock, count, duration, money } from "@/lib/format";
+import { EVENTS, OUTAGE, ROWS, TRIES } from "@/lib/recorded";
+import { type Fill, look } from "./bars";
 import { Heading } from "./basics";
-import { Icon } from "./icon";
+import { Carousel } from "./carousel";
 import { Panel, Phone, PhoneBars } from "./phone";
 
-/** Up to when it worked again: what had arrived, and what the app had. */
-const UNTIL = OUTAGE.recovered_at - OUTAGE.began;
+const { app, events } = OUTAGE;
 const LASTED = duration(OUTAGE.recovered_at - OUTAGE.started_at);
-const ARRIVED = EVENTS.filter((event) => event.arrived < UNTIL);
 
+/** The first event that had to wait, so also the one that was tried most. */
+const FIRST = EVENTS.find((event) => event.delivered - event.arrived > 60_000);
+
+/** One outage in three phones: 20 events wait, one gets through, all arrive. */
 export function Steps() {
-	const seen = useSeen<HTMLOListElement>();
 	return (
 		<section id="how" className="mx-auto max-w-6xl px-5 py-16 md:py-24">
 			<Heading>Mint keeps trying until your app has it</Heading>
-			<ol
-				{...seen}
-				className="mt-10 grid grid-cols-1 gap-12 md:mt-12 md:grid-cols-3 md:gap-5 lg:gap-6"
-			>
-				<Step
-					index={0}
-					name="Saved"
-					icon="save"
-					color="text-blue"
-					text="Mint saves every webhook before it sends it on."
-				>
-					<Phone
-						page="Now"
-						at={OUTAGE.recovered_at}
-						title={`${OUTAGE.app} has been failing for ${LASTED}. ${count(OUTAGE.events, "event")} are saved and waiting.`}
-					>
-						<Panel>
-							<p className="heading text-[1.25em]">{OUTAGE.app}</p>
-							<p className="text-down font-medium">
-								Down. {OUTAGE.events} waiting, sent as soon as it works.
-							</p>
-							<PhoneBars
-								fills={ARRIVED.map((event) =>
-									event.delivered < UNTIL ? "delivered" : "waiting",
-								)}
-							/>
-						</Panel>
-					</Phone>
-				</Step>
-				<Step
-					index={1}
-					name="Retried"
-					icon="again"
-					color="text-soft"
-					text={`This event took ${count(TRIES.count, "try", "tries")} over ${duration(TRIES.took)}, until ${OUTAGE.app} had it.`}
-				>
-					<Phone
-						page="Events"
-						at={OUTAGE.settled_at}
-						title={`${OUTAGE.app} got it.`}
-					>
-						<Panel>
-							<Tries />
-							<p className="mt-[1.1em] flex justify-between font-medium">
-								Got it
-								<span className="text-soft font-normal">
-									{time(OUTAGE.settled_at)}
-								</span>
-							</p>
-						</Panel>
-					</Phone>
-				</Step>
-				<Step
-					index={2}
-					name="Delivered"
-					icon="tick"
-					color="text-[#087a4c]"
-					text="The waiting events send by themselves as soon as it works again."
-				>
-					<Phone page="Now" at={OUTAGE.settled_at} title="Nothing needs you.">
-						<Panel>
-							<p className="heading text-[1.25em]">{OUTAGE.app}</p>
-							<p className="text-soft">
-								Working. It has everything we sent it.
-							</p>
-							<PhoneBars fills={ARRIVED.map(() => "delivered")} />
-						</Panel>
-						<p className="heading mt-[1.1em] text-[1.25em]">Last outage</p>
-						<p className="mt-[0.3em]">
-							{OUTAGE.app} was down for {LASTED}. {OUTAGE.delivered} of{" "}
-							{count(OUTAGE.events, "event")} delivered.
-						</p>
-					</Phone>
-				</Step>
-			</ol>
+			<div className="mt-10 md:mt-12">
+				<Carousel
+					slides={[
+						{
+							name: "Saved",
+							text: "Mint saves every webhook before it sends it on.",
+							phone: <Saved />,
+						},
+						{
+							name: "Retried",
+							text: `This event took ${count(TRIES.count, "try", "tries")} over ${duration(TRIES.took)}, until ${app} had it.`,
+							phone: <Retried />,
+						},
+						{
+							name: "Delivered",
+							text: "The waiting events send by themselves as soon as it works again.",
+							phone: <Delivered />,
+						},
+					]}
+				/>
+			</div>
 		</section>
 	);
 }
 
-function Step(props: {
+function Saved() {
+	return (
+		<Phone
+			page="Now"
+			at={OUTAGE.recovered_at}
+			title={`${app} is down. ${count(events, "event")} are saved and waiting.`}
+		>
+			<Panel>
+				<p className="heading text-[1.3em]">{app}</p>
+				<p className="text-down mt-[0.2em] font-medium">Down for {LASTED}.</p>
+				{/* One after the other, as they arrive. */}
+				<div
+					className="sweep mt-[1.1em]"
+					style={
+						{
+							"--time": "1800ms",
+							"--ease": `steps(${events})`,
+						} as CSSProperties
+					}
+				>
+					<PhoneBars fill="waiting" isDown />
+				</div>
+				<p className="mt-[1.1em]">
+					Nothing is lost. The waiting events send by themselves as soon as it
+					works again.
+				</p>
+			</Panel>
+			<Latest status="Waiting" />
+		</Phone>
+	);
+}
+
+function Retried() {
+	const saved = OUTAGE.began + (FIRST?.arrived ?? 0);
+	const gotIt = OUTAGE.began + (FIRST?.delivered ?? 0);
+	return (
+		<Phone page="Events" at={OUTAGE.settled_at} title={`${app} is back.`}>
+			<p className="text-soft mt-[0.5em]">
+				One of the {count(events, "event")} that waited.
+			</p>
+			<Panel>
+				<ol>
+					<Moment index={0} fill="waiting" title="Saved">
+						{clock(saved)}
+					</Moment>
+					<Moment index={1} fill="waiting" title="Failed: 500">
+						{clock(OUTAGE.started_at)}
+					</Moment>
+					{/* Without the first try and the one that got through. */}
+					<Moment index={2} fill="waiting" title="Tried again">
+						{count(TRIES.count - 2, "more time")}, still 500
+					</Moment>
+					<Moment index={3} fill="delivered" title="Got it: 200">
+						{clock(gotIt)}
+					</Moment>
+				</ol>
+			</Panel>
+		</Phone>
+	);
+}
+
+/** One line of an event's history, as on its page. */
+function Moment(props: {
 	index: number;
-	name: string;
-	icon: "save" | "again" | "tick";
-	color: string;
-	text: string;
+	fill: Fill;
+	title: string;
 	children: ReactNode;
 }) {
 	return (
 		<li
-			className="pop"
-			style={{ "--delay": `${props.index * 50}ms` } as CSSProperties}
+			className={`group relative flex gap-[1em] pb-[1.3em] last:pb-0 ${props.index > 0 ? "step-in" : ""}`}
+			style={{ "--delay": `${props.index * 600 - 200}ms` } as CSSProperties}
 		>
-			<div
-				aria-hidden="true"
-				className="bg-cream-light @container flex aspect-[5/6] items-start justify-center overflow-hidden rounded-[20px]"
-			>
-				{props.children}
-			</div>
-			<div className="mt-6 text-center">
-				<h3
-					className={`inline-flex items-center gap-2.5 text-lg font-medium ${props.color}`}
-				>
-					<span className="flex size-6 items-center justify-center rounded-full bg-current">
-						<span className="flex text-white [&>svg]:ml-0 [&>svg]:size-3.5">
-							<Icon name={props.icon} />
-						</span>
-					</span>
-					{props.name}
-				</h3>
-				<p className="text-soft mx-auto mt-2 max-w-72 text-pretty">
-					{props.text}
-				</p>
-			</div>
+			<span className="bg-cream-dark absolute top-[1.7em] bottom-0 left-[0.2em] w-[0.13em] group-last:hidden" />
+			<span className="mt-[0.2em] h-[1.07em] w-[0.53em] shrink-0">
+				<span className={`block rounded-[0.14em] ${look(props.fill, false)}`} />
+			</span>
+			<span>
+				<span className="block font-medium">{props.title}</span>
+				<span className="text-soft mt-[0.2em] block text-[0.93em]">
+					{props.children}
+				</span>
+			</span>
 		</li>
 	);
 }
 
-/** Round the event, one piece for each try. The last one got through. */
-function Tries() {
-	const piece = 360 / TRIES.count;
-	const point = (degrees: number) => {
-		// The last piece ends up at the bottom.
-		const angle = ((degrees + 90 + piece / 2) * Math.PI) / 180;
-		return `${(Math.cos(angle) * 100).toFixed(2)} ${(Math.sin(angle) * 100).toFixed(2)}`;
-	};
+function Delivered() {
 	return (
-		<div className="relative">
-			<svg
-				aria-hidden="true"
-				viewBox="-114 -114 228 228"
-				className="pop w-full"
-				style={{ "--delay": "100ms" } as CSSProperties}
-			>
-				{Array.from({ length: TRIES.count }, (_, index) => (
-					<path
-						// biome-ignore lint/suspicious/noArrayIndexKey: its place is what it is
-						key={index}
-						className={
-							index === TRIES.count - 1 ? "stroke-blue" : "stroke-blue/20"
-						}
-						d={`M${point(index * piece + 10)}A100 100 0 0 1 ${point((index + 1) * piece - 10)}`}
-						fill="none"
-						strokeLinecap="round"
-						strokeWidth="22"
-					/>
-				))}
-			</svg>
-			<div className="absolute inset-0 flex flex-col items-center justify-center">
-				<p className="heading text-[2.4em] leading-none">
-					{count(TRIES.count, "try", "tries")}
+		<Phone page="Now" at={OUTAGE.settled_at} title="Nothing needs you.">
+			<Panel>
+				<p className="heading text-[1.3em]">{app}</p>
+				<p className="text-soft mt-[0.2em]">
+					Working. It has everything we sent it.
 				</p>
-				<p className="text-soft mt-[0.5em]">over {duration(TRIES.took)}</p>
-			</div>
-		</div>
+				<div className="relative mt-[1.1em]">
+					<PhoneBars fill="waiting" isDown={false} />
+					<div
+						className="sweep absolute inset-0"
+						style={{ "--time": "1800ms" } as CSSProperties}
+					>
+						<PhoneBars fill="delivered" isDown={false} />
+					</div>
+				</div>
+				<p className="mt-[1.1em]">
+					{app} was down for {LASTED}. {OUTAGE.delivered} of{" "}
+					{count(events, "event")} delivered.
+				</p>
+			</Panel>
+			<Latest status="Delivered" />
+		</Phone>
+	);
+}
+
+/** Some of the 20, from the same outage. */
+function Latest({ status }: { status: string }) {
+	return (
+		<>
+			<p className="heading mt-[1.5em] text-[1.3em]">Latest events</p>
+			<ul className="divide-line divide-y">
+				{ROWS.map((row) => (
+					<li key={row.id} className="py-[0.8em]">
+						<p className="flex justify-between gap-[1em] font-medium">
+							<span className="truncate">{row.name}</span>
+							{money(row.amount, row.currency)}
+						</p>
+						<p className="text-soft mt-[0.2em] text-[0.93em]">
+							{row.order_number} · {status}
+						</p>
+					</li>
+				))}
+			</ul>
+		</>
 	);
 }

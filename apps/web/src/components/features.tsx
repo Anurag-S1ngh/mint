@@ -49,7 +49,7 @@ export function Feature(props: {
 				</div>
 				<div
 					aria-hidden="true"
-					className="bg-cream-light @container flex aspect-square min-w-0 justify-center overflow-hidden rounded-[20px] [--em:3.6cqw] md:aspect-[6/5] md:[--em:2.9cqw]"
+					className="bg-cream-light @container flex aspect-square min-w-0 justify-center overflow-hidden rounded-[20px] [--em:3.6cqw] *:mt-[7cqw] md:aspect-[6/5] md:[--em:2.9cqw]"
 				>
 					{props.children}
 				</div>
@@ -110,7 +110,7 @@ function Waits() {
 	const { retryAfter } = NORMAL;
 	const longest = Math.max(...retryAfter);
 	return (
-		<div className="m-auto w-[80cqw]">
+		<div className="my-auto! w-[80cqw]">
 			<div className="pop flex h-[66cqw] origin-bottom items-end justify-between md:h-[56cqw]">
 				{retryAfter.map((wait) => (
 					<div

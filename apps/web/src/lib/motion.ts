@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 /** Whether an element was seen yet. */
 export function useSeen<T extends Element>() {
@@ -20,3 +20,32 @@ export function useSeen<T extends Element>() {
 	}, []);
 	return { ref, "data-seen": seen };
 }
+
+/** Whether an element is on the screen right now. */
+export function useInView<T extends Element>() {
+	const ref = useRef<T>(null);
+	const [isInView, setIsInView] = useState(false);
+	useEffect(() => {
+		if (!ref.current) return;
+		const observer = new IntersectionObserver(
+			([entry]) => setIsInView(entry?.isIntersecting ?? false),
+			{ threshold: 0.35 },
+		);
+		observer.observe(ref.current);
+		return () => observer.disconnect();
+	}, []);
+	return [ref, isInView] as const;
+}
+
+const REDUCED = "(prefers-reduced-motion: reduce)";
+
+/** Whether the visitor asked their device for less motion. */
+export const useReducedMotion = () =>
+	useSyncExternalStore(
+		(onChange) => {
+			const query = window.matchMedia(REDUCED);
+			query.addEventListener("change", onChange);
+			return () => query.removeEventListener("change", onChange);
+		},
+		() => window.matchMedia(REDUCED).matches,
+	);

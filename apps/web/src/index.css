@@ -178,6 +178,101 @@
 	}
 }
 
+/* The three phones of the start page. They change layers halfway through a move. */
+@utility carousel {
+	--side: 16em;
+	font-size: var(--em);
+	isolation: isolate;
+
+	/* On a phone the other two wait outside the card. */
+	@media (width < 48rem) {
+		--side: calc(50cqw + 9em);
+	}
+
+	& > li {
+		position: absolute;
+		left: calc(50% - 9.75em);
+		transform-origin: 50% 45%;
+		translate: calc(var(--at) * var(--side) + var(--drag, 0px)) 0;
+		z-index: 1;
+		scale: 0.78;
+		/* The one that goes back gets small first, the next one grows last. So they
+		   don't overlap while they change places. */
+		transition:
+			translate 800ms cubic-bezier(0.65, 0, 0.35, 1),
+			scale 800ms cubic-bezier(0.25, 0.7, 0.4, 1),
+			z-index 0s 380ms;
+
+		&[data-front="true"] {
+			translate: var(--drag, 0px) 0;
+			z-index: 2;
+			scale: 1;
+			transition-timing-function:
+				cubic-bezier(0.65, 0, 0.35, 1), cubic-bezier(0.6, 0, 0.75, 0.3);
+		}
+
+		/* It goes from one side to the other, behind the rest. */
+		&[data-behind="true"] {
+			z-index: 0;
+			transition-delay: 0s;
+
+			/* Nobody sees it here. */
+			@media (width < 48rem) {
+				transition-duration: 0s;
+			}
+		}
+	}
+
+	&[data-dragging] > li {
+		transition-duration: 0s;
+	}
+}
+
+/*
+ * What a phone shows step by step once it is in front. Without motion the end of
+ * the story shows.
+ */
+@utility step-in {
+	transition: opacity 400ms var(--delay, 0ms);
+
+	@media (prefers-reduced-motion: no-preference) {
+		[data-played="false"] & {
+			/* Faint, so the card isn't empty while its phone waits. */
+			opacity: 0.2;
+			transition: opacity 250ms;
+		}
+	}
+}
+
+/*
+ * Shows a row of bars from left to right. The row moves one way and its window
+ * the other, so it stays in place, and the browser never paints it again.
+ */
+@utility sweep {
+	overflow: hidden;
+
+	&,
+	& > * {
+		transition: translate var(--time) var(--ease, linear);
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		/* It fades first and goes back to the start unseen. */
+		[data-played="false"] & {
+			opacity: 0;
+			translate: -100% 0;
+			transition:
+				opacity 250ms,
+				translate 0s 300ms;
+		}
+
+		[data-played="false"] & > * {
+			translate: 100% 0;
+			transition: translate 0s 300ms;
+		}
+	}
+}
+
 /* A new bar, once. */
 @utility popping {
 	animation: popping 300ms var(--ease-spring);
