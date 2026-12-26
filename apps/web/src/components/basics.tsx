@@ -58,11 +58,11 @@ export function Title(props: {
 	);
 }
 
-/** Opens a part of the start page. */
-export function Heading(props: { children: string; isWhite?: boolean }) {
+/** Opens a part of the start page. The last one is big, and white on blue. */
+export function Heading(props: { children: string; isLast?: boolean }) {
 	return (
 		<h2
-			className={`font-round max-w-xl text-[2.25rem] leading-[1.08] font-semibold tracking-[-0.045em] text-balance md:text-[3.25rem] ${props.isWhite ? "text-white" : "text-night"}`}
+			className={`font-round leading-[1.08] font-semibold tracking-[-0.045em] text-balance ${props.isLast ? "text-[2.625rem] text-white md:text-[3.75rem] xl:text-[4.5rem]" : "text-night max-w-xl text-[2.25rem] md:text-[3.25rem]"}`}
 		>
 			{props.children}
 		</h2>
