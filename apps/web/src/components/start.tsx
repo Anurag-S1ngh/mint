@@ -1,3 +1,4 @@
+import { useSmoothScroll } from "@/lib/motion";
 import { Affected } from "./affected";
 import { Problem, Title } from "./basics";
 import { Closing } from "./closing";
@@ -11,6 +12,7 @@ import { Steps } from "./steps";
 /** What a visitor without a sandbox sees, whichever page they opened. */
 export function Start() {
 	const demo = useDemo();
+	useSmoothScroll();
 	return (
 		<main className="curtain">
 			<div>

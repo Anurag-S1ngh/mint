@@ -1,3 +1,4 @@
+import type Lenis from "lenis";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 /** Whether an element was seen yet. */
@@ -49,3 +50,38 @@ export const useReducedMotion = () =>
 		},
 		() => window.matchMedia(REDUCED).matches,
 	);
+
+/**
+ * A wheel moves the page smoothly instead of in steps. Only for a mouse or a
+ * trackpad: a touch screen does it by itself.
+ */
+export function useSmoothScroll() {
+	const isReduced = useReducedMotion();
+	useEffect(() => {
+		const hasMouse = window.matchMedia("(hover: hover) and (pointer: fine)");
+		if (isReduced || !hasMouse.matches) return;
+		let lenis: Lenis | undefined;
+		let isGone = false;
+		import("lenis").then(
+			({ default: Lenis }) => {
+				if (!isGone) lenis = new Lenis({ autoRaf: true, lerp: 0.18 });
+			},
+			// Then it scrolls the way the browser does.
+			() => {},
+		);
+		// Links, keys and the back button move the page themselves. What is left of
+		// the last turn of the wheel must not pull against them.
+		const settle = () => {
+			if (lenis?.isScrolling === "smooth") {
+				lenis.scrollTo(lenis.actualScroll, { immediate: true });
+			}
+		};
+		const moves = ["click", "keydown", "popstate"] as const;
+		for (const name of moves) window.addEventListener(name, settle, true);
+		return () => {
+			isGone = true;
+			for (const name of moves) window.removeEventListener(name, settle, true);
+			lenis?.destroy();
+		};
+	}, [isReduced]);
+}
