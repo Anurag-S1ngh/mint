@@ -1,3 +1,4 @@
+import { Check, X } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import { useInView } from "@/lib/motion";
@@ -15,100 +16,82 @@ export function Safety() {
 				"Sent over HTTPS only",
 			]}
 		>
-			<Scenes />
+			<Verdicts />
 		</Feature>
 	);
 }
 
-/** Made up, and much shorter than real ones. Both lines are as long. */
-const REAL = {
-	name: "Grace Okafor",
-	amount: "€317.50",
-	onEvent: "9f3ac27e41bd",
-	workedOut: "9f3ac27e41bd",
-};
-const FAKE = {
-	name: "Amelia Clarke",
-	amount: "€84.95",
-	onEvent: "5b1c8e02d7fa",
-	workedOut: "5e90c7a2d41b",
-};
+/** Made up. A real one and a fake one take turns. */
+const EVENTS = [
+	{ name: "Grace Okafor", amount: "€317.50" },
+	{ name: "Amelia Clarke", amount: "€84.95", isFake: true },
+	{ name: "Daniel Novak", amount: "€129.00" },
+	{ name: "Priya Raman", amount: "€56.20", isFake: true },
+];
 
 /**
- * A real event is let through, then a fake one is held, over and over. Without
- * motion both results show, one above the other.
+ * A stack of events. The first is checked, then it goes up when it is real and
+ * drops when it is fake, and the next one comes forward.
  */
-function Scenes() {
+function Verdicts() {
 	const [ref, isInView] = useInView<HTMLDivElement>();
 	return (
 		<div
 			ref={ref}
 			data-resting={!isInView}
-			className="scenes mt-0! size-full text-(length:--em)"
+			className="verdicts mt-0! flex size-full flex-col items-center justify-center gap-[7cqw] pt-[5cqw] text-(length:--em)"
 		>
-			<p className="scene-box left-(--edge)">Orders</p>
-			<p className="scene-box right-(--edge)">Held</p>
-			<Scene {...REAL} />
-			<Scene {...FAKE} isFake />
+			<div className="isolate grid">
+				{EVENTS.map((event, place) => (
+					<div
+						key={event.name}
+						className={`${event.isFake ? "event-held" : "event-sent"} border-line shadow-soft flex w-[62cqw] items-center justify-between rounded-[1.3em] border bg-white px-[1.4em] py-[1.2em] [grid-area:1/1]`}
+						style={{ "--place": place } as CSSProperties}
+					>
+						<div>
+							<p className="text-[1.15em] font-semibold">{event.name}</p>
+							<p className="text-soft">Order paid</p>
+						</div>
+						<p className="text-[1.15em] font-semibold">{event.amount}</p>
+					</div>
+				))}
+			</div>
+			<div className="verdict relative h-[3em] text-[1.4em] font-semibold whitespace-nowrap">
+				<Fill colour="bg-[color-mix(in_srgb,var(--color-blue-light)_45%,white)]" />
+				<Fill when="when-real" colour="bg-blue" />
+				<Fill when="when-fake" colour="bg-down-light" />
+				<div className="verdict-end verdict-icon [--side:-1]">
+					<span className="when-checking">
+						<span className="border-blue/25 border-t-blue block size-full animate-[spin_0.9s_linear_infinite] rounded-full border-[0.16em]" />
+					</span>
+					<span className="when-real text-white">
+						<Check strokeWidth={3} className="verdict-mark size-full" />
+					</span>
+					<span className="when-fake text-night">
+						<X strokeWidth={3} className="verdict-mark size-full" />
+					</span>
+				</div>
+				<p className="verdict-words when-checking text-blue-dark">
+					<span>Checking signature</span>
+				</p>
+				<p className="verdict-words when-real text-white">
+					<span>Real event</span>
+				</p>
+				<p className="verdict-words when-fake text-night">
+					<span>Fake event, held</span>
+				</p>
+			</div>
 		</div>
 	);
 }
 
-function Scene(props: typeof REAL & { isFake?: boolean }) {
-	const { name, amount, onEvent, workedOut, isFake } = props;
+/** One colour of the pill: two halves that overlap and move apart, so it gets
+ * wider without being stretched. */
+function Fill(props: { when?: string; colour: string }) {
 	return (
-		<div
-			className="scene"
-			style={
-				{
-					"--start": isFake ? "4s" : "0s",
-					"--side": isFake ? 1 : -1,
-				} as CSSProperties
-			}
-		>
-			<p className="flex justify-between text-[1.15em] font-semibold">
-				<span>{name}</span>
-				<span>{amount}</span>
-			</p>
-			<div className="mt-[0.7em] flex items-center justify-between leading-[1.8]">
-				<div className="text-soft text-[0.92em] leading-[1.957]">
-					<p>Signature on the event</p>
-					<p>Signature we worked out</p>
-				</div>
-				{/* In columns, so what is compared lights up as one. */}
-				<div className="flex font-mono">
-					{[...onEvent].map((sign, place) => {
-						const other = workedOut[place];
-						const pair = (
-							<>
-								{sign}
-								<br />
-								{other}
-							</>
-						);
-						const isMarked = isFake ? sign !== other : true;
-						return (
-							// biome-ignore lint/suspicious/noArrayIndexKey: they never move
-							<span key={place} className="relative">
-								{pair}
-								{isMarked && (
-									<span
-										className={`scene-sign absolute inset-0 bg-white ${isFake ? "text-failed" : "text-blue"}`}
-										style={{ "--place": place } as CSSProperties}
-									>
-										{pair}
-									</span>
-								)}
-							</span>
-						);
-					})}
-				</div>
-			</div>
-			<p
-				className={`scene-pill mt-[0.75em] w-fit rounded-full px-[0.8em] py-[0.2em] font-medium ${isFake ? "bg-soft/35 text-night" : "bg-blue-light/40 text-blue-dark"}`}
-			>
-				{isFake ? "Held, not sent on" : "Confirmed"}
-			</p>
+		<div className={`absolute inset-0 ${props.when ?? ""}`}>
+			<span className={`verdict-end [--side:-1] ${props.colour}`} />
+			<span className={`verdict-end [--side:1] ${props.colour}`} />
 		</div>
 	);
 }

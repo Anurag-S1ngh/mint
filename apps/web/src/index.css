@@ -442,155 +442,383 @@
 }
 
 /*
- * Two events and what happens to them, drawn on a card that is 100cqw wide.
- * Without motion they are two still cards. With it each has 4 seconds of a loop
- * of 8, which only runs while someone sees it and doesn't point at it.
+ * Events that are checked, 3 seconds each: a real one, then a fake one. The pill
+ * repeats after 6 seconds and the four cards after 12. Only transform, opacity
+ * and blur change, so the page itself never has to be laid out again. Without
+ * motion it is the first event, found to be real.
  */
-@utility scenes {
-	--edge: 13cqw;
-	--box: 50cqw;
-	--box-height: 24cqw;
-	position: relative;
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	gap: 4cqw;
-
-	@media (width < 48rem) {
-		--edge: 8cqw;
-		--box: 60cqw;
-		--box-height: 28cqw;
-	}
+@utility verdicts {
+	/* Goes a little too far, but calmer than the spring of a button. */
+	--calm: linear(
+		0,
+		0.036 3.3%,
+		0.133 6.9%,
+		0.523 17.4%,
+		0.697 22.8%,
+		0.839 28.5%,
+		0.941 34.6%,
+		1.006 41.3%,
+		1.036 48.6%,
+		1.039 56.4%,
+		1.008 78.2%,
+		1
+	);
 
 	&[data-resting="true"] * {
-		animation-play-state: paused;
-	}
-
-	@media (hover: hover) {
-		&:hover * {
-			animation-play-state: paused;
-		}
+		animation-play-state: paused !important;
 	}
 }
 
-/* Where an event ends up. Its name, and room for the card once that is small. */
-@utility scene-box {
-	display: none;
+/* The one in front is --place 0. */
+@utility event-sent {
+	z-index: calc(4 - var(--place));
+	translate: 0 calc(var(--place) * -1.15em);
+	scale: calc(1 - var(--place) * 0.08);
+	opacity: calc(3 - var(--place));
+	animation:
+		queueing 12s calc(var(--place) * 3s - 12s) infinite,
+		stacking 12s calc(var(--place) * 3s - 12s) step-end infinite,
+		sending 12s calc(var(--place) * 3s - 12s) infinite;
+}
+
+@utility event-held {
+	@apply event-sent;
+	animation-name: queueing, stacking, holding;
+}
+
+@utility verdict-end {
+	/* As wide as the smallest pill, so their round ends never show inside. */
+	--half: 8.6em;
 	position: absolute;
-	top: var(--box);
-	width: calc(48cqw - var(--edge));
-	height: var(--box-height);
-	padding: 0.8em 1.1em;
-	border: 1px solid var(--color-line);
-	border-radius: 1.2em;
-	background-color: var(--color-cream);
-	font-weight: 600;
-
-	@media (prefers-reduced-motion: no-preference) {
-		display: block;
-	}
+	inset-block: 0;
+	left: calc(50% - var(--half) / 2);
+	width: var(--half);
+	border-radius: 9em;
+	translate: calc(var(--side) * var(--real));
+	animation: widening 6s infinite;
 }
 
-@utility scene {
-	/* Always the same, because the way to a box is counted from its middle. */
-	--height: 10.9em;
-	--small: 0.36;
-	width: calc(100cqw - var(--edge) * 2);
-	height: var(--height);
-	padding: 1.1em 1.3em;
-	border-radius: 1.3em;
-	background-color: white;
-	box-shadow: var(--shadow-soft);
+@utility verdict {
+	/* How far each half is from the middle, for the words of each state. */
+	--checking: 2.5em;
+	--real: 0.3em;
+	--fake: 1.7em;
+}
 
-	@media (prefers-reduced-motion: no-preference) {
+@utility verdict-icon {
+	& > * {
 		position: absolute;
-		top: 8cqw;
-		/* From the middle of the card to the middle of the box below its name. */
-		--way: calc(var(--side) * (26cqw - var(--edge) / 2))
-			calc(
-				var(--box) +
-				var(--box-height) /
-				2 +
-				0.9em -
-				8cqw -
-				var(--height) /
-				2
-			);
-		animation:
-			scene-way 8s var(--start) infinite backwards,
-			scene-shown 8s var(--start) infinite backwards;
+		top: 0.9em;
+		left: 1.1em;
+		width: 1.2em;
+		height: 1.2em;
 	}
 }
 
-@utility scene-sign {
-	animation: scene-lit 8s calc(var(--start) + 0.7s + var(--place) * 0.065s)
-		infinite backwards;
+@utility verdict-words {
+	position: absolute;
+	top: 0.75em;
+	/* The icon is on their left. */
+	left: calc(50% + 0.8em);
+	translate: -50%;
+
+	& > span {
+		display: block;
+		animation: blurring 6s infinite;
+	}
 }
 
-@utility scene-pill {
-	animation: scene-told 8s calc(var(--start) + 1.65s) infinite backwards;
+@utility verdict-mark {
+	animation: popping 6s infinite;
 }
 
-@keyframes scene-way {
+@utility when-checking {
+	opacity: 0;
+	animation: when-checking 6s infinite;
+}
+
+@utility when-real {
+	animation: when-real 6s infinite;
+}
+
+@utility when-fake {
+	opacity: 0;
+	animation: when-fake 6s infinite;
+}
+
+/* From the back of the stack to its front. */
+@keyframes queueing {
+	from,
+	24% {
+		scale: 1;
+	}
+
+	24.01%,
+	45% {
+		scale: 0.76;
+		animation-timing-function: var(--calm);
+	}
+
+	51%,
+	70% {
+		scale: 0.84;
+		animation-timing-function: var(--calm);
+	}
+
+	76%,
+	94.5% {
+		scale: 0.92;
+		animation-timing-function: var(--calm);
+	}
+
+	to {
+		scale: 1;
+	}
+}
+
+/* Which card covers which. The one that leaves stays on top until it is gone. */
+@keyframes stacking {
 	from {
-		translate: -90cqw 0;
-		animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+		z-index: 4;
 	}
 
-	7%,
-	31% {
+	24.01% {
+		z-index: 1;
+	}
+
+	50% {
+		z-index: 2;
+	}
+
+	75%,
+	to {
+		z-index: 3;
+	}
+}
+
+@keyframes sending {
+	from,
+	19% {
 		translate: 0 0;
-		scale: 1;
-		animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
+		opacity: 1;
+		animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.7);
 	}
 
-	39%,
-	to {
-		translate: var(--way);
-		scale: var(--small);
+	21.6% {
+		translate: 0 -4em;
+		opacity: 1;
+		animation-timing-function: cubic-bezier(0.2, 0.4, 0.4, 1);
 	}
-}
 
-@keyframes scene-shown {
-	from,
-	49.5%,
-	to {
+	24% {
+		translate: 0 -7em;
 		opacity: 0;
 	}
 
-	3%,
-	46% {
+	24.01%,
+	45% {
+		translate: 0 -3.45em;
+		opacity: 0;
+		animation-timing-function: var(--calm);
+	}
+
+	51%,
+	70% {
+		translate: 0 -2.3em;
+		opacity: 1;
+		animation-timing-function: var(--calm);
+	}
+
+	76%,
+	94.5% {
+		translate: 0 -1.15em;
+		opacity: 1;
+		animation-timing-function: var(--calm);
+	}
+
+	to {
+		translate: 0 0;
 		opacity: 1;
 	}
 }
 
-/* These go out again after the card has gone. */
-@keyframes scene-lit {
+@keyframes holding {
 	from,
+	11.5% {
+		translate: 0 0;
+	}
+
+	12.5% {
+		translate: -0.5em 0;
+	}
+
+	13.7% {
+		translate: 0.4em 0;
+	}
+
+	14.8% {
+		translate: -0.2em 0;
+	}
+
+	15.8%,
+	19% {
+		translate: 0 0;
+		opacity: 1;
+		animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.7);
+	}
+
+	21.6% {
+		translate: 0 3.8em;
+		opacity: 1;
+		animation-timing-function: cubic-bezier(0.2, 0.4, 0.4, 1);
+	}
+
+	24% {
+		translate: 0 6.5em;
+		opacity: 0;
+	}
+
+	24.01%,
+	45% {
+		translate: 0 -3.45em;
+		opacity: 0;
+		animation-timing-function: var(--calm);
+	}
+
+	51%,
+	70% {
+		translate: 0 -2.3em;
+		opacity: 1;
+		animation-timing-function: var(--calm);
+	}
+
+	76%,
+	94.5% {
+		translate: 0 -1.15em;
+		opacity: 1;
+		animation-timing-function: var(--calm);
+	}
+
+	to {
+		translate: 0 0;
+		opacity: 1;
+	}
+}
+
+/* The pill: checked after 1.2 seconds, and again half a second before the end. */
+@keyframes widening {
+	from,
+	20% {
+		translate: calc(var(--side) * var(--checking));
+		animation-timing-function: var(--calm);
+	}
+
+	31%,
+	41.5% {
+		translate: calc(var(--side) * var(--real));
+		animation-timing-function: var(--calm);
+	}
+
+	52.5%,
+	70% {
+		translate: calc(var(--side) * var(--checking));
+		animation-timing-function: var(--calm);
+	}
+
+	81%,
+	91.5% {
+		translate: calc(var(--side) * var(--fake));
+		animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+	}
+
+	to {
+		translate: calc(var(--side) * var(--checking));
+	}
+}
+
+@keyframes when-checking {
+	from,
+	20%,
 	50%,
+	70%,
+	98.5%,
+	to {
+		opacity: 1;
+	}
+
+	24%,
+	45%,
+	74%,
+	94% {
+		opacity: 0;
+	}
+}
+
+@keyframes when-real {
+	from,
+	20%,
+	46%,
 	to {
 		opacity: 0;
 	}
 
-	1.5%,
-	49.9% {
+	25%,
+	41.5% {
 		opacity: 1;
 	}
 }
 
-@keyframes scene-told {
+@keyframes when-fake {
 	from,
-	50%,
+	70%,
+	96%,
 	to {
-		scale: 0.85;
 		opacity: 0;
 	}
 
-	2.5%,
-	49.9% {
-		scale: 1;
+	75%,
+	91.5% {
 		opacity: 1;
+	}
+}
+
+/* While the words change. */
+@keyframes blurring {
+	from,
+	20%,
+	26%,
+	41.5%,
+	50%,
+	70%,
+	76%,
+	91.5%,
+	99%,
+	to {
+		filter: blur(0);
+	}
+
+	22.5%,
+	45.5%,
+	72.5%,
+	95% {
+		filter: blur(0.25em);
+	}
+}
+
+@keyframes popping {
+	from,
+	20%,
+	60%,
+	70% {
+		scale: 0.4;
+		animation-timing-function: var(--calm);
+	}
+
+	30%,
+	46%,
+	80%,
+	to {
+		scale: 1;
 	}
 }
 
