@@ -52,7 +52,7 @@ function Root() {
 
 function Frame({ children }: { children: ReactNode }) {
 	return (
-		<div className="mx-auto max-w-5xl px-4 pt-2 pb-16 sm:px-6 sm:pt-4">
+		<div className="mx-auto max-w-5xl px-4 pt-2 pb-20 sm:px-6 sm:pt-4 sm:pb-24">
 			{children}
 		</div>
 	);
@@ -72,7 +72,7 @@ function Sandbox() {
 	}
 	return (
 		<Frame>
-			<header className="mb-8 flex flex-wrap items-center gap-x-8 sm:mb-14">
+			<header className="mb-8 flex flex-wrap items-center gap-x-8 sm:mb-12">
 				<div className="flex-1 sm:flex-none">
 					<Link
 						to="/start"

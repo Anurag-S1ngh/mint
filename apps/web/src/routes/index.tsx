@@ -32,7 +32,7 @@ function Now() {
 		(a, b) => Number(isTroubled(b)) - Number(isTroubled(a)),
 	);
 	return (
-		<div className="space-y-10">
+		<div className="space-y-10 sm:space-y-12">
 			<Title name="Now" className={HEADLINE}>
 				<Roll>{headline(data, now)}</Roll>
 			</Title>
@@ -58,7 +58,7 @@ function Now() {
 			</Section>
 			<div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
 				<Latest />
-				<div className="space-y-10">
+				<div className="space-y-10 sm:space-y-12">
 					{somethingDown && <FirstSteps />}
 					<LastOutage />
 					{data.stripe.held > 0 && (

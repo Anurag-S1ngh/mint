@@ -99,7 +99,7 @@ function Search({ filters }: { filters: Filters }) {
 					Search
 				</Button>
 			</div>
-			<div className="grid gap-2 sm:grid-cols-3 sm:gap-6">
+			<div className="grid gap-2 sm:grid-cols-3 sm:gap-4">
 				<Choose
 					label="App"
 					value={filters.app}
@@ -220,7 +220,7 @@ function List({ filters }: { filters: Filters }) {
 	return (
 		<section aria-label="Events found" className="space-y-6">
 			<Problem error={events.error} />
-			<div className="space-y-3">
+			<div className="space-y-4">
 				<BarKey
 					isDown={downApps.size > 0}
 					needsYou={some("needs_you")}
@@ -259,7 +259,7 @@ function List({ filters }: { filters: Filters }) {
 				</div>
 			)}
 			{byDay(shown).map(({ name, events }) => (
-				<section key={name} className="space-y-3">
+				<section key={name} className="space-y-4">
 					<h2 className="heading text-xl">{name}</h2>
 					<ul className="panel divide-line divide-y overflow-hidden">
 						{events.map((event) => (

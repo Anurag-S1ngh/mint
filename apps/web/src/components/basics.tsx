@@ -78,7 +78,7 @@ export function Page(props: {
 	children: ReactNode;
 }) {
 	return (
-		<div className="space-y-10">
+		<div className="space-y-10 sm:space-y-12">
 			<div className="space-y-2">
 				{props.above && (
 					<p dir="auto" className="text-soft break-words">
@@ -96,7 +96,7 @@ export function Page(props: {
 
 export function Section(props: { title: string; children: ReactNode }) {
 	return (
-		<section className="space-y-3">
+		<section className="space-y-4">
 			<h2 className="heading text-xl">{props.title}</h2>
 			{props.children}
 		</section>
@@ -110,7 +110,7 @@ export function Setting(props: {
 	children: ReactNode;
 }) {
 	return (
-		<section className="border-line grid gap-4 border-t pt-8 md:grid-cols-[2fr_3fr] md:gap-16">
+		<section className="border-line grid gap-4 border-t pt-10 sm:pt-12 md:grid-cols-[2fr_3fr] md:gap-16">
 			<div className="max-w-md space-y-2">
 				<h2 className="heading text-xl">{props.title}</h2>
 				<div className="text-soft space-y-2 text-sm">{props.about}</div>

@@ -67,7 +67,7 @@ function EventPage() {
 						: "max-w-2xl"
 				}
 			>
-				<div className="min-w-0 space-y-10">
+				<div className="min-w-0 space-y-10 sm:space-y-12">
 					{deliveries.map((delivery) => (
 						<Section key={delivery.app_id} title={nameOf(delivery.app_id)}>
 							<History

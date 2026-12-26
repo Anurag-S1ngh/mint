@@ -66,7 +66,7 @@ function Report() {
 				)}
 			</div>
 			{outage.rows.length > 0 && (
-				<div className="space-y-3">
+				<div className="space-y-4">
 					<BarKey
 						isDown={isDownNow(outage)}
 						needsYou={outage.needs_you > 0}
@@ -82,7 +82,7 @@ function Report() {
 						<Timeline moments={moments(outage)} />
 					</Section>
 				</div>
-				<div className="min-w-0 space-y-10">
+				<div className="min-w-0 space-y-10 sm:space-y-12">
 					{outage.needs_you > 0 && overview && (
 						<Section title="Send the missing ones again">
 							<SendAgain
