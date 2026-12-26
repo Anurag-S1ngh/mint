@@ -4,6 +4,7 @@ import {
 	Outlet,
 	useLocation,
 } from "@tanstack/react-router";
+import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Problem } from "@/components/basics";
@@ -36,9 +37,10 @@ const TOOLS = [
 ] as const;
 
 function Root() {
+	const { pathname } = useLocation();
+	if (pathname === "/start") return <Outlet />;
 	// A private link has to work without a sandbox.
-	const isLink = useLocation().pathname === "/open";
-	if (!isLink) return <Sandbox />;
+	if (pathname !== "/open") return <Sandbox />;
 	return (
 		<Frame>
 			<main>
@@ -71,9 +73,20 @@ function Sandbox() {
 	return (
 		<Frame>
 			<header className="mb-8 flex flex-wrap items-center gap-x-8 sm:mb-14">
-				<p className="heading flex-1 py-2 text-xl font-bold sm:flex-none">
-					Mint
-				</p>
+				<div className="flex-1 sm:flex-none">
+					<Link
+						to="/start"
+						aria-label="Mint, back to the start page"
+						className="heading hover:text-blue -ml-1.5 inline-flex min-h-11 items-center gap-0.5 text-xl font-bold"
+					>
+						<ChevronLeft
+							aria-hidden="true"
+							strokeWidth={2.5}
+							className="text-soft size-5"
+						/>
+						Mint
+					</Link>
+				</div>
 				<nav
 					aria-label="Pages"
 					className="contents items-center justify-between sm:flex sm:flex-1"

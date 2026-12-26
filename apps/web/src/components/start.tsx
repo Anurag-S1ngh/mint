@@ -1,27 +1,21 @@
-import { useMutation } from "@tanstack/react-query";
-
-import { orpc, queryClient } from "@/lib/orpc";
 import { Affected } from "./affected";
 import { Problem, Title } from "./basics";
+import { type Demo, DemoButton, useDemo } from "./demo";
 import { Steps } from "./steps";
 
 /** What a visitor without a sandbox sees, whichever page they opened. */
 export function Start() {
+	const demo = useDemo();
 	return (
 		<main>
-			<Hero />
+			<Hero demo={demo} />
 			<Affected />
 			<Steps />
 		</main>
 	);
 }
 
-function Hero() {
-	const start = useMutation(
-		orpc.start.mutationOptions({
-			onSuccess: () => queryClient.invalidateQueries(),
-		}),
-	);
+function Hero({ demo }: { demo: Demo }) {
 	return (
 		<section className="slats relative isolate flex min-h-[max(38rem,calc(100svh-4rem))] flex-col text-white">
 			<p className="py-5 text-center text-xl font-bold tracking-tight">Mint</p>
@@ -36,16 +30,12 @@ function Hero() {
 					Mint saves every webhook before it sends it on, keeps trying until
 					your app has it, and tells you when something needs you.
 				</p>
-				<button
-					type="button"
-					disabled={start.isPending}
-					onClick={() => start.mutate({})}
-					className="mt-8 min-h-12 rounded-md bg-white px-7 text-base font-semibold text-[#17171c] outline-offset-4 hover:bg-white/90 focus-visible:outline-white disabled:opacity-70"
-				>
-					{start.isPending ? "Setting it up…" : "Try the demo"}
-				</button>
+				<DemoButton
+					demo={demo}
+					className="mt-8 inline-flex min-h-12 items-center rounded-md bg-white px-7 text-base font-semibold text-[#17171c] outline-offset-4 hover:bg-white/90 focus-visible:outline-white"
+				/>
 				<div className="my-4 space-y-2">
-					<Problem error={start.error} />
+					<Problem error={demo.error} />
 					<p className="max-w-md text-sm text-pretty">
 						No account. You get a private sandbox with its own Stripe address
 						and two test apps. It is deleted after 30 days without use.
