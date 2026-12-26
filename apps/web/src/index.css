@@ -152,6 +152,10 @@
 		border-radius: 999px;
 		animation: ringing 2.4s ease-in-out infinite;
 	}
+
+	&[data-on="false"]::after {
+		animation-play-state: paused;
+	}
 }
 
 @keyframes ringing {
@@ -205,11 +209,6 @@
 /* A new bar, once. */
 @utility popping {
 	animation: popping 300ms var(--ease-spring);
-}
-
-/* Nothing moves where nobody sees it. */
-[data-near="false"] * {
-	animation-play-state: paused;
 }
 
 @keyframes popping {

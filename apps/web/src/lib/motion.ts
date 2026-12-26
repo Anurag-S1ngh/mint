@@ -1,17 +1,22 @@
-import { type PointerEvent, useEffect, useRef, useState } from "react";
+import {
+	type PointerEvent,
+	type RefObject,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 
-/** Whether an element was seen yet, and whether it is on the screen now. */
+/** Whether an element was seen yet. */
 export function useSeen<T extends Element>() {
 	const ref = useRef<T>(null);
 	const [seen, setSeen] = useState(false);
-	const [near, setNear] = useState(false);
 	useEffect(() => {
 		if (!ref.current) return;
 		const observer = new IntersectionObserver(
 			([entry]) => {
-				const isNear = entry?.isIntersecting ?? false;
-				setNear(isNear);
-				if (isNear) setSeen(true);
+				if (!entry?.isIntersecting) return;
+				setSeen(true);
+				observer.disconnect();
 			},
 			// A little early, so a quick scroll never meets an empty card.
 			{ rootMargin: "0px 0px 15% 0px" },
@@ -19,7 +24,21 @@ export function useSeen<T extends Element>() {
 		observer.observe(ref.current);
 		return () => observer.disconnect();
 	}, []);
-	return { ref, "data-seen": seen, "data-near": near };
+	return { ref, "data-seen": seen };
+}
+
+/** Whether an element is on the screen now. What keeps moving stops when not. */
+export function useOnScreen(ref: RefObject<Element | null>) {
+	const [isOn, setIsOn] = useState(false);
+	useEffect(() => {
+		if (!ref.current) return;
+		const observer = new IntersectionObserver((entries) =>
+			setIsOn(entries.at(-1)?.isIntersecting ?? false),
+		);
+		observer.observe(ref.current);
+		return () => observer.disconnect();
+	}, [ref]);
+	return isOn;
 }
 
 /** The most a card leans, in degrees. */
@@ -54,7 +73,9 @@ export function useTurns(things: number, isOn: boolean) {
 	useEffect(() => {
 		if (!isOn || picked) return;
 		if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-		const timer = setInterval(() => setTurn((now) => now + 1), STAY);
+		const timer = setInterval(() => {
+			if (!document.hidden) setTurn((now) => now + 1);
+		}, STAY);
 		return () => clearInterval(timer);
 	}, [isOn, picked]);
 	const pick = (thing: number) => {

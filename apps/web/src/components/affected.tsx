@@ -1,8 +1,8 @@
 import { Coffee, Lamp, Package, ShoppingBag } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import { type CSSProperties, type ReactNode, useRef } from "react";
 
 import { count, money, time } from "@/lib/format";
-import { lean, useSeen, useTurns } from "@/lib/motion";
+import { lean, useOnScreen, useSeen, useTurns } from "@/lib/motion";
 import { OUTAGE, ROWS } from "@/lib/recorded";
 import { outageProgress, outageTitle, whatHappened } from "@/lib/status";
 import { Tick } from "./icon";
@@ -21,7 +21,7 @@ const initials = (name: string) =>
 /** A real outage report, taken apart. Every card shows the same customer. */
 export function Affected() {
 	const seen = useSeen<HTMLUListElement>();
-	const { turn, pick } = useTurns(ROWS.length, seen["data-near"]);
+	const { turn, pick } = useTurns(ROWS.length, useOnScreen(seen.ref));
 	const chosen = turn % ROWS.length;
 	const row = ROWS[chosen];
 	return (
@@ -68,10 +68,7 @@ export function Affected() {
 				</Card>
 				<Card index={1} name="Status" text={outageProgress(OUTAGE)}>
 					<div aria-hidden="true" className="m-auto">
-						<p className="ringing flex items-center gap-2.5 rounded-full bg-[#0aa96a] py-2 pr-6 pl-3 text-2xl font-semibold tracking-tight text-white">
-							<Tick className="size-7 bg-white text-[#0aa96a]" />
-							Delivered
-						</p>
+						<Delivered />
 					</div>
 				</Card>
 				<Card
@@ -144,6 +141,21 @@ export function Affected() {
 				</Card>
 			</ul>
 		</section>
+	);
+}
+
+/** Its ring goes on and on, but only while someone can see it. */
+function Delivered() {
+	const ref = useRef<HTMLParagraphElement>(null);
+	return (
+		<p
+			ref={ref}
+			data-on={useOnScreen(ref)}
+			className="ringing flex items-center gap-2.5 rounded-full bg-[#0aa96a] py-2 pr-6 pl-3 text-2xl font-semibold tracking-tight text-white"
+		>
+			<Tick className="size-7 bg-white text-[#0aa96a]" />
+			Delivered
+		</p>
 	);
 }
 
