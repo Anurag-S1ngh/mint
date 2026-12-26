@@ -102,12 +102,13 @@ function Sandbox() {
 								to={to}
 								preload="viewport"
 								activeOptions={{ exact: to === "/", includeSearch: false }}
-								activeProps={{
-									className:
-										"text-ink underline decoration-blue decoration-[3px] underline-offset-8",
+								activeProps={{ className: "text-ink font-bold" }}
+								inactiveProps={{
+									className: "text-soft hover:text-ink font-medium",
 								}}
-								inactiveProps={{ className: "text-soft hover:text-ink" }}
-								className="flex min-h-11 items-center font-medium"
+								// As wide as when it is bold, so the others never move.
+								data-name={name}
+								className="flex min-h-11 flex-col justify-center text-lg after:invisible after:h-0 after:overflow-hidden after:font-bold after:content-[attr(data-name)/'']"
 							>
 								{name}
 							</Link>
