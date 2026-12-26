@@ -14,7 +14,7 @@ import { Icon } from "@/components/icon";
 import { SendAgain } from "@/components/send-again";
 import { clock, count, day } from "@/lib/format";
 import { client, orpc } from "@/lib/orpc";
-import { isDown, useOverview } from "@/lib/overview";
+import { BUSY, isAnyWaiting, isDown, useOverview } from "@/lib/overview";
 import { statusOf } from "@/lib/status";
 
 const STATUSES = {
@@ -159,8 +159,11 @@ function List({ filters }: { filters: Filters }) {
 			},
 			placeholderData: keepPreviousData,
 			// Looking further back, new events would keep moving the list.
-			refetchInterval: ({ state }) =>
-				(state.data?.pages.length ?? 1) > 1 ? false : interval,
+			refetchInterval: ({ state }) => {
+				const pages = state.data?.pages ?? [];
+				if (pages.length > 1) return false;
+				return isAnyWaiting(pages[0]) ? BUSY : interval;
+			},
 		}),
 	);
 	const all = useMutation({

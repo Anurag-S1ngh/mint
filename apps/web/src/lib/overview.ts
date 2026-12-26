@@ -33,10 +33,22 @@ export function useOverview() {
 	};
 }
 
+type Event = Awaited<ReturnType<typeof client.events>>[number];
+
+/** The overview can be done first. Then a list is still a step behind. */
+export const isAnyWaiting = (events: Event[] | undefined) =>
+	events?.some(({ deliveries }) =>
+		deliveries.some((one) => one.status === "waiting"),
+	) ?? false;
+
 /** The latest events. Every part of a page shares this one answer. */
 export function useLatest() {
 	const { interval } = useOverview();
 	return useQuery(
-		orpc.events.queryOptions({ input: {}, refetchInterval: interval }),
+		orpc.events.queryOptions({
+			input: {},
+			refetchInterval: ({ state }) =>
+				isAnyWaiting(state.data) ? BUSY : interval,
+		}),
 	);
 }
