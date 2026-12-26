@@ -8,7 +8,6 @@ import {
 } from "react";
 
 import { useInView, useReducedMotion } from "@/lib/motion";
-import { Icon } from "./icon";
 
 const STAY = 4000;
 /** The phone is in front before its story starts. */
@@ -23,7 +22,10 @@ export function Carousel({ slides }: { slides: Slide[] }) {
 	const [ref, isInView] = useInView<HTMLDivElement>();
 	const isReduced = useReducedMotion();
 	const [{ front, last }, setPlace] = useState({ front: 0, last: 0 });
-	const [isPaused, setIsPaused] = useState(false);
+	const [isHovered, setIsHovered] = useState(false);
+	const [isFocused, setIsFocused] = useState(false);
+	/** Whoever picks a phone keeps it. */
+	const [isStopped, setIsStopped] = useState(false);
 	const [isDragging, setIsDragging] = useState(false);
 	const [isPlayed, setIsPlayed] = useState(false);
 
@@ -34,7 +36,8 @@ export function Carousel({ slides }: { slides: Slide[] }) {
 		setPlace({ front: next, last: front });
 	};
 
-	const moves = isInView && !isPaused && !isDragging && !isReduced;
+	const isPaused = isHovered || isFocused || isDragging;
+	const moves = isInView && !isPaused && !isStopped && !isReduced;
 	// biome-ignore lint/correctness/useExhaustiveDependencies: each phone gets its full time
 	useEffect(() => {
 		if (!moves) return;
@@ -76,7 +79,15 @@ export function Carousel({ slides }: { slides: Slide[] }) {
 	};
 
 	return (
-		<div ref={ref}>
+		// biome-ignore lint/a11y/noStaticElementInteractions: it only waits while someone looks, the dots are the buttons
+		<div
+			ref={ref}
+			// A finger never leaves, so only a mouse counts.
+			onPointerEnter={(event) => setIsHovered(event.pointerType === "mouse")}
+			onPointerLeave={() => setIsHovered(false)}
+			onFocus={(event) => setIsFocused(event.target.matches(":focus-visible"))}
+			onBlur={() => setIsFocused(false)}
+		>
 			<div
 				className="bg-cream-light @container touch-pan-y overflow-hidden rounded-[20px] select-none [--em:min(4.2cqw,17px)] md:[--em:min(2.05cqw,15.5px)]"
 				onPointerDown={(event) => {
@@ -84,7 +95,11 @@ export function Carousel({ slides }: { slides: Slide[] }) {
 					start.current = { x: event.clientX, y: event.clientY };
 				}}
 				onPointerMove={drag}
-				onPointerUp={drop}
+				onPointerUp={(event) => {
+					// A click or a swipe. A scroll ends with a cancel.
+					setIsStopped(true);
+					drop(event);
+				}}
 				onPointerCancel={drop}
 			>
 				<ol
@@ -122,12 +137,13 @@ export function Carousel({ slides }: { slides: Slide[] }) {
 				</ol>
 			</div>
 			<div className="mt-6 flex flex-col items-center">
-				{/* All in the same place, so the height never changes. */}
+				{/* All in the same place, so the height never changes. The old one is
+				gone before the new one comes. */}
 				<ol className="grid text-center">
 					{slides.map(({ name, text }, index) => (
 						<li
 							key={name}
-							className={`col-start-1 row-start-1 transition-opacity duration-500 ${index === front ? "" : "opacity-0"}`}
+							className={`col-start-1 row-start-1 transition-opacity ${index === front ? "delay-250 duration-300" : "opacity-0 duration-250"}`}
 						>
 							<h3 className="heading text-xl">{name}</h3>
 							<p className="text-soft mx-auto mt-2 max-w-80 text-pretty">
@@ -144,19 +160,14 @@ export function Carousel({ slides }: { slides: Slide[] }) {
 							aria-label={`Show ${name}`}
 							aria-current={index === front}
 							className="group flex size-11 items-center justify-center rounded-full"
-							onClick={() => show(index)}
+							onClick={() => {
+								setIsStopped(true);
+								show(index);
+							}}
 						>
 							<span className="bg-soft/35 group-hover:bg-soft group-aria-[current=true]:bg-blue size-2 rounded-full transition-colors duration-300" />
 						</button>
 					))}
-					<button
-						type="button"
-						aria-label={isPaused ? "Play" : "Pause"}
-						className="pill pill-cream ml-2 size-11 px-0 motion-reduce:hidden sm:size-10 [&>svg]:ml-0 [&>svg]:size-3.5 [&>svg]:fill-current"
-						onClick={() => setIsPaused(!isPaused)}
-					>
-						<Icon name={isPaused ? "play" : "pause"} />
-					</button>
 				</div>
 			</div>
 		</div>
