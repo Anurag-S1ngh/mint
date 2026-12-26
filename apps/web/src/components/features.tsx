@@ -112,19 +112,25 @@ export function Features() {
 function Waits() {
 	const { retryAfter } = NORMAL;
 	const longest = Math.max(...retryAfter);
+	const seen = useSeen<HTMLDivElement>("0px 0px -25% 0px");
 	return (
-		<div className="my-auto! w-[80cqw]">
-			<div className="pop flex h-[66cqw] origin-bottom items-end justify-between md:h-[56cqw]">
-				{retryAfter.map((wait) => (
+		<div {...seen} className="my-auto! w-[80cqw]">
+			<div className="flex h-[66cqw] items-end justify-between md:h-[56cqw]">
+				{retryAfter.map((wait, index) => (
 					<div
 						key={wait}
 						className="flex h-full w-[12cqw] flex-col items-center justify-end gap-[3cqw]"
 					>
 						<span className="flex min-h-0 flex-1 items-end">
 							<span
-								className="bg-blue min-h-[3px] w-[9cqw] rounded-[1cqw]"
+								className="flex min-h-[3px] w-[9cqw] overflow-hidden rounded-[1cqw]"
 								style={{ height: `${(wait / longest) * 100}%` }}
-							/>
+							>
+								<span
+									className="rising bg-blue w-full rounded-[1cqw]"
+									style={{ "--delay": `${index * 90}ms` } as CSSProperties}
+								/>
+							</span>
 						</span>
 						<span className="text-ink text-[3.1cqw] font-medium whitespace-nowrap">
 							{wait < 60_000 ? `${wait / 1000} s` : `${wait / 60_000} min`}
