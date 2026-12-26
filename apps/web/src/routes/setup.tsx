@@ -10,7 +10,7 @@ import {
 	Problem,
 	Setting,
 } from "@/components/basics";
-import { Form, Input } from "@/components/field";
+import { Checkbox, Form, Input } from "@/components/field";
 import { OwnApps } from "@/components/own-apps";
 import { count, duration, size, time, useNow } from "@/lib/format";
 import { type client, orpc, queryClient } from "@/lib/orpc";
@@ -368,9 +368,7 @@ function Senders(props: { apps: App[]; chosen: SetupData["chosen"] }) {
 									key={sender}
 									className="flex min-h-11 items-center gap-2"
 								>
-									<input
-										type="checkbox"
-										className="accent-blue size-4"
+									<Checkbox
 										checked={isOn(app.id, sender)}
 										disabled={choose.isPending}
 										onChange={(event) =>

@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import type { ComponentProps, FormEvent, ReactNode } from "react";
 
 import { Button } from "./basics";
@@ -17,7 +18,7 @@ export function Input({ label, hint, onChange, ...input }: InputProps) {
 			<input
 				required
 				type="text"
-				title={hint}
+				title=""
 				autoComplete="off"
 				autoCapitalize="off"
 				spellCheck={false}
@@ -26,6 +27,24 @@ export function Input({ label, hint, onChange, ...input }: InputProps) {
 				{...input}
 			/>
 		</label>
+	);
+}
+
+/** The browser's own checkbox, drawn by us. Goes in a label. */
+export function Checkbox(props: Omit<ComponentProps<"input">, "type">) {
+	return (
+		<span className="relative flex size-5 shrink-0">
+			<input
+				type="checkbox"
+				className="peer checked:border-blue checked:bg-blue enabled:hover:border-blue size-full appearance-none rounded-[7px] border-[1.5px] border-[#8a8785] bg-white transition-colors enabled:cursor-pointer disabled:opacity-40"
+				{...props}
+			/>
+			<Check
+				aria-hidden="true"
+				strokeWidth={3.5}
+				className="pointer-events-none absolute inset-0 m-auto size-3.5 scale-50 text-white opacity-0 transition-[scale,opacity] duration-300 ease-(--ease-spring) peer-checked:scale-100 peer-checked:opacity-100"
+			/>
+		</span>
 	);
 }
 

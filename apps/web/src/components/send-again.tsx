@@ -5,6 +5,7 @@ import { count, duration } from "@/lib/format";
 import { client, orpc, queryClient } from "@/lib/orpc";
 import type { App } from "@/lib/overview";
 import { Button, Problem } from "./basics";
+import { Checkbox } from "./field";
 import { Icon } from "./icon";
 
 type Which = { events: string[] } | { outage: string };
@@ -124,9 +125,7 @@ function Check(props: {
 }) {
 	return (
 		<label className="flex min-h-11 items-center gap-2">
-			<input
-				type="checkbox"
-				className="accent-blue size-4"
+			<Checkbox
 				checked={props.checked}
 				onChange={(event) => props.onChange(event.target.checked)}
 			/>

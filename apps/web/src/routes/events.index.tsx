@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Page, Problem } from "@/components/basics";
 import { BlockKey, fillOf, Mark, Strip } from "@/components/blocks";
 import { EventLine, type EventRow, who } from "@/components/event-line";
+import { Checkbox } from "@/components/field";
 import { Icon } from "@/components/icon";
 import { SendAgain } from "@/components/send-again";
 import { clock, count, day } from "@/lib/format";
@@ -288,9 +289,7 @@ function List({ filters }: { filters: Filters }) {
 								className="has-checked:bg-blue/8 flex items-start gap-1 pr-4 pl-1 sm:pr-6 sm:pl-3"
 							>
 								<label className="flex size-11 shrink-0 items-center justify-center">
-									<input
-										type="checkbox"
-										className="accent-blue size-4"
+									<Checkbox
 										aria-label={`Choose ${who(event)}`}
 										// We can't prove who sent it, so it can't be sent on.
 										disabled={event.held === 1}
