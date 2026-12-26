@@ -4,6 +4,7 @@ import { Problem, Title } from "./basics";
 import { Closing } from "./closing";
 import { type Demo, DemoButton, useDemo } from "./demo";
 import { Features } from "./features";
+import { Lines } from "./lines";
 import { Promises } from "./promises";
 import { Questions } from "./questions";
 import { Safety } from "./safety";
@@ -83,17 +84,17 @@ function Hero({ demo }: { demo: Demo }) {
 						name="Start"
 						className="text-[clamp(2.25rem,11.8vw,2.875rem)] leading-[1.08] font-semibold tracking-tight text-balance md:max-w-6xl md:text-[min(8vw,5.5rem)]"
 					>
-						No Event Is Lost While Your Server Is Down
+						<Lines>No Event Is Lost While Your Server Is Down</Lines>
 					</Title>
-					<p className="mt-6 max-w-xl text-lg text-pretty">
+					<p className="coming mt-6 max-w-xl text-lg text-pretty [--line:2]">
 						Mint saves every webhook before it sends it on, keeps trying until
 						your app has it, and tells you when something needs you.
 					</p>
 					<DemoButton
 						demo={demo}
-						className="pill text-ink mt-8 min-h-12 bg-white px-7 text-base hover:bg-white/90 focus-visible:outline-white sm:min-h-12"
+						className="coming pill text-ink mt-8 min-h-12 bg-white px-7 text-base [--line:2] hover:bg-white/90 focus-visible:outline-white sm:min-h-12"
 					/>
-					<div className="mt-4 space-y-2">
+					<div className="coming mt-4 space-y-2 [--line:2]">
 						<Problem error={demo.error} />
 						<p className="max-w-md text-sm text-pretty">
 							No account. You get a private sandbox with its own Stripe address

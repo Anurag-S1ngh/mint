@@ -204,6 +204,19 @@
 	}
 }
 
+/* The words of the first screen, line by line, while the slats still rise. */
+@utility coming {
+	animation: coming 450ms cubic-bezier(0.2, 0.8, 0.2, 1)
+		calc(300ms + var(--line, 0) * 110ms) backwards;
+}
+
+@keyframes coming {
+	from {
+		translate: 0 0.6em;
+		opacity: 0;
+	}
+}
+
 /*
  * The first and the last part stay still behind the page. The page slides over
  * the first like a sheet, and lifts off the last. Only where all of such a part
