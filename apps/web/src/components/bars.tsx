@@ -28,8 +28,9 @@ export function fillOf(event: EventRow): Fill {
 		: "unsent";
 }
 
-/** 50 to a row, on every screen. */
-export const ROW = "grid grid-cols-[repeat(50,minmax(0,1fr))] gap-y-2";
+/** 50 to a row, or 25 on a phone, where they would be too thin to tell apart. */
+export const ROW =
+	"grid grid-cols-[repeat(25,minmax(0,1fr))] gap-y-2 sm:grid-cols-[repeat(50,minmax(0,1fr))]";
 
 /** One of a row. */
 export function Bar({ fill, isDown }: { fill: Fill; isDown: boolean }) {
@@ -50,7 +51,7 @@ type Event = {
 	isDown: boolean;
 };
 
-/** 50 of them, with a link and a tooltip each. Only a changed one is drawn again. */
+/** One of many, with a link and a tooltip each. Only a changed one is drawn again. */
 const One = memo(function One(
 	props: Event & { hint: ReturnType<typeof makeHint> },
 ) {

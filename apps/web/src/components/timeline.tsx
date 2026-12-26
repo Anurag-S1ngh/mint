@@ -25,7 +25,7 @@ export function Timeline(props: { moments: Moment[]; exact?: boolean }) {
 				const next = moments[index + 1];
 				const gap = at && next?.at ? next.at - at : 0;
 				return (
-					<li key={key} className="relative flex gap-4 pb-5 last:pb-0">
+					<li key={key} className="relative flex gap-4 pb-6 last:pb-0">
 						{next && (
 							<span
 								aria-hidden="true"
@@ -37,8 +37,14 @@ export function Timeline(props: { moments: Moment[]; exact?: boolean }) {
 						</span>
 						<div className="min-w-0 flex-1">
 							<p className="font-medium break-words">{title}</p>
-							{at && <p className="text-soft text-sm">{time(at, exact)}</p>}
-							{children}
+							{at && (
+								<p className="text-soft mt-1 text-sm">{time(at, exact)}</p>
+							)}
+							{children && (
+								<div className="mt-1.5 space-y-1.5 empty:hidden">
+									{children}
+								</div>
+							)}
 							{gap >= GAP && (
 								<p className="text-soft mt-5 text-sm">{duration(gap)} later</p>
 							)}

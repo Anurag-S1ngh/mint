@@ -42,7 +42,7 @@ export function OwnApps({ setup, apps }: { setup: SetupData; apps: App[] }) {
 			}
 		>
 			{ownApps.map((app) => (
-				<div key={app.id} className="panel space-y-3 p-5 sm:p-7">
+				<div key={app.id} className="panel space-y-4 p-5 sm:p-7">
 					<h3 className="heading text-xl">{app.name}</h3>
 					<p className="font-mono text-sm break-all">{app.url}</p>
 					<Secret app={app} />
@@ -86,7 +86,7 @@ function Remove(props: { app: OwnApp & { id: string }; waiting: number }) {
 		return <Button onClick={() => setAsked(true)}>Remove {app.name}</Button>;
 	}
 	return (
-		<div className="border-line space-y-3 border-t pt-4">
+		<div className="border-line space-y-4 border-t pt-5">
 			<p role="status">
 				{app.name} gets no more events.{" "}
 				{waiting > 0 &&
@@ -162,8 +162,8 @@ function EnterCode(props: {
 	const [code, setCode] = useState("");
 	const busy = props.confirming || props.sending;
 	return (
-		<div className="space-y-3">
-			<div aria-live="polite" className="space-y-1">
+		<div className="space-y-5">
+			<div aria-live="polite" className="space-y-1.5">
 				<p>
 					We sent a code to {app.name} at{" "}
 					<span className="break-all">{app.url}</span>. It gets no events until
@@ -210,7 +210,7 @@ function EnterCode(props: {
 
 function Secret({ app }: { app: OwnApp }) {
 	return (
-		<div className="space-y-2">
+		<div className="space-y-3">
 			<p className="text-sm">
 				Mint signs what it sends to {app.name} the way Stripe does, with this
 				secret. Use it there instead of the one from Stripe:

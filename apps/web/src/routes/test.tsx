@@ -52,7 +52,7 @@ function TestBench() {
 						<TestApp key={app.id} app={app} />
 					))}
 				</div>
-				<div className="text-soft grid gap-x-10 gap-y-2 text-sm sm:grid-cols-2">
+				<div className="text-soft grid gap-x-10 gap-y-3 pt-1 text-sm sm:grid-cols-2">
 					<p>
 						Too slow counts as a failure: the app takes 12 seconds to answer,
 						and we only wait {duration(data.waits.replyWithin)}. We can't know
@@ -101,13 +101,13 @@ function TestApp({ app }: { app: App }) {
 	const events = useLatest();
 	const mode = saving.at(-1) ?? app.test_mode;
 	return (
-		<fieldset className="min-w-0 space-y-4 p-5 sm:p-7">
+		<fieldset className="min-w-0 space-y-5 p-5 sm:p-7">
 			<legend className="sr-only">{app.name}</legend>
 			<div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
 				<div>
 					<h3 className="heading text-xl">{app.name}</h3>
 					<p
-						className={`text-sm ${isDown(app) ? "text-down font-medium" : "text-soft"}`}
+						className={`mt-1 text-sm ${isDown(app) ? "text-down font-medium" : "text-soft"}`}
 						aria-live="polite"
 					>
 						{app.paused_at ? "Down" : app.failing_since ? "Failing" : "Working"}
@@ -222,15 +222,17 @@ function Curl({ address }: { address: string }) {
 				</>
 			}
 		>
-			<Command title="One made-up order" text={one} />
-			<Command title="100 at once, each answered with 200" text={hundred} />
+			<div className="space-y-8">
+				<Command title="One made-up order" text={one} />
+				<Command title="100 at once, each answered with 200" text={hundred} />
+			</div>
 		</Setting>
 	);
 }
 
 function Command({ title, text }: { title: string; text: string }) {
 	return (
-		<div className="space-y-2">
+		<div className="space-y-3">
 			<p className="font-medium">{title}</p>
 			<Code>{text}</Code>
 			<Copy text={text} />

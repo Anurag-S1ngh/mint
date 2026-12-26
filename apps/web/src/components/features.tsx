@@ -104,23 +104,23 @@ export function Features() {
 	);
 }
 
-/** The wait before each retry. The steps are even, the times are not. */
+/** The wait before each retry, drawn to scale. Only the shortest is made a
+ * little taller where it would be too thin to see. */
 function Waits() {
 	const { retryAfter } = NORMAL;
+	const longest = Math.max(...retryAfter);
 	return (
 		<div className="m-auto w-[80cqw]">
-			<div className="pop flex h-[50cqw] origin-bottom items-end justify-between">
-				{retryAfter.map((wait, index) => (
+			<div className="pop flex h-[66cqw] origin-bottom items-end justify-between md:h-[56cqw]">
+				{retryAfter.map((wait) => (
 					<div
 						key={wait}
 						className="flex h-full w-[12cqw] flex-col items-center justify-end gap-[3cqw]"
 					>
 						<span className="flex min-h-0 flex-1 items-end">
 							<span
-								className="bg-blue w-[9cqw] rounded-[1cqw]"
-								style={{
-									height: `${((index + 1) / retryAfter.length) * 100}%`,
-								}}
+								className="bg-blue min-h-[3px] w-[9cqw] rounded-[1cqw]"
+								style={{ height: `${(wait / longest) * 100}%` }}
 							/>
 						</span>
 						<span className="text-ink text-[3.1cqw] font-medium whitespace-nowrap">

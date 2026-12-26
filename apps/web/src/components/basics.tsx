@@ -71,16 +71,21 @@ export function Heading({ children }: { children: string }) {
 export const HEADLINE =
 	"heading max-w-3xl text-[1.75rem] leading-[1.15] text-balance sm:text-[2.75rem] sm:leading-[1.1]";
 
+/** The room between the parts of a page. */
+export const PARTS = "space-y-14 sm:space-y-18";
+
 export function Page(props: {
 	title: ReactNode;
 	name: string;
 	/** What the page is about, when the title only says how it is doing. */
 	above?: string;
+	/** What else there is to say, right under the title. */
+	below?: ReactNode;
 	children: ReactNode;
 }) {
 	return (
-		<div className="space-y-10 sm:space-y-12">
-			<div className="space-y-2">
+		<div className={PARTS}>
+			<div className="mb-10 space-y-3 sm:mb-12">
 				{props.above && (
 					<p dir="auto" className="text-soft break-words">
 						{props.above}
@@ -89,6 +94,11 @@ export function Page(props: {
 				<Title name={props.name} className={HEADLINE}>
 					{props.title}
 				</Title>
+				{props.below && (
+					<div className="max-w-3xl space-y-1.5 pt-1 text-pretty">
+						{props.below}
+					</div>
+				)}
 			</div>
 			{props.children}
 		</div>
@@ -97,9 +107,9 @@ export function Page(props: {
 
 export function Section(props: { title: string; children: ReactNode }) {
 	return (
-		<section className="space-y-4">
-			<h2 className="heading text-xl">{props.title}</h2>
-			{props.children}
+		<section>
+			<h2 className="heading mb-5 text-xl sm:mb-6">{props.title}</h2>
+			<div className="space-y-4">{props.children}</div>
 		</section>
 	);
 }
@@ -111,12 +121,12 @@ export function Setting(props: {
 	children: ReactNode;
 }) {
 	return (
-		<section className="border-line grid gap-4 border-t pt-10 sm:pt-12 md:grid-cols-[2fr_3fr] md:gap-16">
-			<div className="max-w-md space-y-2 [text-box:trim-start_cap_alphabetic]">
+		<section className="border-line mb-10 grid gap-6 border-t pt-10 last:mb-0 sm:mb-12 sm:pt-12 md:grid-cols-[2fr_3fr] md:gap-16">
+			<div className="max-w-md space-y-3 [text-box:trim-start_cap_alphabetic]">
 				<h2 className="heading text-xl">{props.title}</h2>
 				<div className="text-soft space-y-2 text-sm">{props.about}</div>
 			</div>
-			<div className="min-w-0 space-y-4 [text-box:trim-start_cap_alphabetic]">
+			<div className="min-w-0 space-y-5 [text-box:trim-start_cap_alphabetic] [&>:has(+:empty:last-child)]:mb-0">
 				{props.children}
 			</div>
 		</section>

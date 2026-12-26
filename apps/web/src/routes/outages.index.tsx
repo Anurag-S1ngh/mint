@@ -63,8 +63,8 @@ function List({ outages }: { outages: Outage[] }) {
 	return (
 		<ul className="panel divide-line divide-y">
 			{outages.map((outage) => (
-				<li key={outage.id} className="space-y-3 p-5 sm:p-7">
-					<div className="flex flex-wrap items-baseline justify-between gap-x-6">
+				<li key={outage.id} className="space-y-4 p-5 sm:p-7">
+					<div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
 						<Link
 							to="/outages/$id"
 							params={{ id: outage.id }}
@@ -103,7 +103,7 @@ function fillAt({ delivered, events, removed }: Outage, index: number) {
 	return index < events - removed ? "waiting" : "unsent";
 }
 
-/** One row. The numbers below say the rest. */
+/** One row, or two on a phone. The numbers below say the rest. */
 const MOST = 50;
 
 /** A bar for each event the outage held up. */

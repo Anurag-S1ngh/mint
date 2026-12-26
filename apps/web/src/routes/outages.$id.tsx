@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BarKey, Strip } from "@/components/bars";
-import { Button, Page, Problem, Section } from "@/components/basics";
+import { Button, PARTS, Page, Problem, Section } from "@/components/basics";
 import { EventLine, who } from "@/components/event-line";
 import { Happened } from "@/components/happened";
 import { Roll } from "@/components/roll";
@@ -43,23 +43,25 @@ function Report() {
 		<Page
 			name={`Outage of ${outage.app}`}
 			title={<Roll>{outageTitle(outage)}</Roll>}
-		>
-			<div className="max-w-2xl space-y-1">
-				<p className="text-lg">
-					{outageProgress(outage)}
-					{outage.waiting > 0 && " The waiting ones send by themselves."}
-				</p>
-				<p className="text-soft">
-					<Happened outage={outage} />, from {time(outage.started_at)}
-					{outage.recovered_at && ` to ${time(outage.recovered_at)}`}.
-				</p>
-				{outage.sped_up === 1 && (
-					<p className="text-soft">
-						This was a test with time sped up. The waits were much shorter than
-						normal.
+			below={
+				<>
+					<p className="text-lg">
+						{outageProgress(outage)}
+						{outage.waiting > 0 && " The waiting ones send by themselves."}
 					</p>
-				)}
-			</div>
+					<p className="text-soft">
+						<Happened outage={outage} />, from {time(outage.started_at)}
+						{outage.recovered_at && ` to ${time(outage.recovered_at)}`}.
+					</p>
+					{outage.sped_up === 1 && (
+						<p className="text-soft">
+							This was a test with time sped up. The waits were much shorter
+							than normal.
+						</p>
+					)}
+				</>
+			}
+		>
 			{outage.rows.length > 0 && (
 				<div className="space-y-4">
 					<BarKey
@@ -71,13 +73,13 @@ function Report() {
 					<HeldUp outage={outage} />
 				</div>
 			)}
-			<div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
+			<div className="grid gap-14 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
 				<div className="lg:order-last">
 					<Section title="What happened">
 						<Timeline moments={moments(outage)} />
 					</Section>
 				</div>
-				<div className="min-w-0 space-y-10 sm:space-y-12">
+				<div className={`min-w-0 ${PARTS}`}>
 					{outage.needs_you > 0 && overview && (
 						<Section title="Send the missing ones again">
 							<SendAgain

@@ -3,7 +3,14 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { memo } from "react";
 
 import { BarKey, Bars } from "@/components/bars";
-import { Button, HEADLINE, Problem, Section, Title } from "@/components/basics";
+import {
+	Button,
+	HEADLINE,
+	PARTS,
+	Problem,
+	Section,
+	Title,
+} from "@/components/basics";
 import { EventLine, type EventRow } from "@/components/event-line";
 import { FirstSteps } from "@/components/first-steps";
 import { Icon } from "@/components/icon";
@@ -34,8 +41,8 @@ function Now() {
 		(a, b) => Number(isTroubled(b)) - Number(isTroubled(a)),
 	);
 	return (
-		<div className="space-y-10 sm:space-y-12">
-			<Title name="Now" className={HEADLINE}>
+		<div className={PARTS}>
+			<Title name="Now" className={`mb-10 sm:mb-12 ${HEADLINE}`}>
 				<Roll>{headline(data, now)}</Roll>
 			</Title>
 			{!somethingDown && <FirstSteps />}
@@ -49,7 +56,7 @@ function Now() {
 				)}
 				<ul className="panel divide-line divide-y">
 					{apps.map((app) => (
-						<li key={app.id} className="space-y-4 p-5 sm:p-7">
+						<li key={app.id} className="space-y-5 p-5 sm:p-7">
 							<AppLine app={app} overview={data} now={now} />
 							{isTroubled(app) && (
 								<Trouble app={app} overview={data} now={now} />
@@ -58,9 +65,9 @@ function Now() {
 					))}
 				</ul>
 			</Section>
-			<div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
+			<div className="grid gap-14 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
 				<Latest />
-				<div className="space-y-10 sm:space-y-12">
+				<div className={PARTS}>
 					{somethingDown && <FirstSteps />}
 					<LastOutage />
 					{data.stripe.held > 0 && (
@@ -91,7 +98,7 @@ function AppLine(props: { app: App; overview: Overview; now: number }) {
 	const state = appState(app, overview.waits.probeEvery, now);
 	return (
 		<>
-			<div className="flex flex-wrap items-baseline justify-between gap-x-6">
+			<div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
 				<h3 className="heading text-xl">{app.name}</h3>
 				<p className={isDown(app) ? "text-down font-medium" : "text-soft"}>
 					{state}
@@ -155,7 +162,7 @@ function Trouble(props: { app: App; overview: Overview; now: number }) {
 	);
 	const outage = app.outage ?? app.stuck;
 	return (
-		<div className="max-w-2xl space-y-3">
+		<div className="max-w-2xl space-y-4">
 			{app.failing_since && (
 				<>
 					<p>{whyFailing(app.name, app.last_failure)}</p>

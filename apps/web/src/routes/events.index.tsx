@@ -63,8 +63,10 @@ function Events() {
 	// A new search starts with nothing chosen.
 	return (
 		<Page name="Events" title="Events">
-			<Search filters={filters} />
-			<List key={JSON.stringify(filters)} filters={filters} />
+			<div className="space-y-8 sm:space-y-10">
+				<Search filters={filters} />
+				<List key={JSON.stringify(filters)} filters={filters} />
+			</div>
 		</Page>
 	);
 }
@@ -78,7 +80,7 @@ function Search({ filters }: { filters: Filters }) {
 	useEffect(() => setText(filters.text ?? ""), [filters.text]);
 	return (
 		<form
-			className="space-y-3"
+			className="space-y-4"
 			onSubmit={(event) => {
 				event.preventDefault();
 				change({ text: text.trim() || undefined });
@@ -99,7 +101,7 @@ function Search({ filters }: { filters: Filters }) {
 					Search
 				</Button>
 			</div>
-			<div className="grid gap-2 sm:grid-cols-3 sm:gap-4">
+			<div className="grid gap-3 min-[22rem]:grid-cols-[minmax(5.125rem,1fr)_6.75rem_minmax(0,8.75rem)] min-[22rem]:gap-1.5 sm:grid-cols-3 sm:gap-4">
 				<Choose
 					label="App"
 					value={filters.app}
@@ -144,7 +146,7 @@ const Row = memo(function Row(props: {
 	return (
 		<li className="has-checked:bg-blue/8 flex items-start gap-1 pr-4 pl-1 sm:pr-6 sm:pl-3">
 			<Checkbox
-				className="flex size-11 shrink-0 items-center justify-center"
+				className="mt-1 flex size-11 shrink-0 items-center justify-center"
 				aria-label={`Choose ${who(event)}`}
 				// We can't prove who sent it, so it can't be sent on.
 				disabled={event.held === 1}
@@ -251,7 +253,7 @@ function List({ filters }: { filters: Filters }) {
 		);
 	}
 	return (
-		<section aria-label="Events found" className="space-y-6">
+		<section aria-label="Events found" className="space-y-8">
 			<Problem error={events.error} />
 			<div className="space-y-4">
 				<BarKey
@@ -292,7 +294,7 @@ function List({ filters }: { filters: Filters }) {
 				</div>
 			)}
 			{byDay(shown).map(({ name, events }) => (
-				<section key={name} className="space-y-4">
+				<section key={name} className="space-y-5">
 					<h2 className="heading text-xl">{name}</h2>
 					<ul className="panel divide-line divide-y overflow-hidden">
 						{events.map((event) => (

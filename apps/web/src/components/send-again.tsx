@@ -53,7 +53,7 @@ export function SendAgain(props: {
 	const plan = apps.length > 0 ? preview.data : undefined;
 
 	return (
-		<div className="panel space-y-3 p-5 sm:p-7">
+		<div className="panel space-y-4 p-5 sm:p-7">
 			{waiting.length > 0 && (
 				<p className="text-sm">
 					Still waiting for {waiting.map((app) => app.name).join(" and ")}. That
@@ -122,7 +122,7 @@ function split<T>(all: T[], test: (one: T) => boolean | undefined) {
 
 function Plan({ plan }: { plan: Preview }) {
 	return (
-		<div className="text-sm">
+		<div className="space-y-1.5 text-sm">
 			<ul>
 				{plan.apps.map((app) => {
 					const sends = app.neverDelivered + app.deliveredBefore;

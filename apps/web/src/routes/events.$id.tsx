@@ -2,7 +2,14 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { memo, useState } from "react";
 
-import { Button, Copy, Page, Problem, Section } from "@/components/basics";
+import {
+	Button,
+	Copy,
+	PARTS,
+	Page,
+	Problem,
+	Section,
+} from "@/components/basics";
 import { who } from "@/components/event-line";
 import { SendAgain } from "@/components/send-again";
 import { type Moment, Timeline } from "@/components/timeline";
@@ -52,22 +59,29 @@ function EventPage() {
 	const deliveries = [...event.deliveries].sort((a, b) =>
 		nameOf(a.app_id).localeCompare(nameOf(b.app_id)),
 	);
+	const { title, more } = sentence(
+		event,
+		deliveries,
+		overview?.apps ?? [],
+		nameOf,
+	);
 	return (
 		<Page
 			name={who(event)}
 			above={[who(event), kind(event.type), money(event.amount, event.currency)]
 				.filter(Boolean)
 				.join(" · ")}
-			title={sentence(event, deliveries, overview?.apps ?? [], nameOf)}
+			title={title}
+			below={more && <p className="text-lg">{more}</p>}
 		>
 			<div
 				className={
 					event.verified_at
-						? "grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16"
+						? "grid gap-14 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16"
 						: "max-w-2xl"
 				}
 			>
-				<div className="min-w-0 space-y-10 sm:space-y-12">
+				<div className={`min-w-0 ${PARTS}`}>
 					{deliveries.map((delivery) => (
 						<Section key={delivery.app_id} title={nameOf(delivery.app_id)}>
 							<History
@@ -96,24 +110,32 @@ function EventPage() {
 	);
 }
 
-/** Good news first, then what is missing and why. */
+/** Good news first, then what is missing. `more` says why, and what is next. */
 function sentence(
 	event: Event,
 	deliveries: Delivery[],
 	apps: App[],
 	nameOf: (id: string) => string,
-) {
-	if (event.duplicate_of) return "This arrived again, so we didn't send it.";
-	if (!event.verified_at) {
-		return `Held, because ${HELD_REASONS[event.held_reason ?? ""] ?? "we couldn't confirm it"}. We saved it and sent it to no app.`;
+): { title: string; more?: string } {
+	if (event.duplicate_of) {
+		return { title: "This arrived again, so we didn't send it." };
 	}
-	if (deliveries.length === 0) return "Saved. No app wants this kind of event.";
+	if (!event.verified_at) {
+		return {
+			title: `Held, because ${HELD_REASONS[event.held_reason ?? ""] ?? "we couldn't confirm it"}.`,
+			more: "We saved it and sent it to no app.",
+		};
+	}
+	if (deliveries.length === 0) {
+		return { title: "Saved. No app wants this kind of event." };
+	}
 	const names = (status: Delivery["status"]) =>
 		deliveries
 			.filter((one) => one.status === status)
 			.map((one) => nameOf(one.app_id));
 	const got = names("delivered");
-	const parts = got.length > 0 ? [`${and(got)} got it.`] : [];
+	const title = got.length > 0 ? [`${and(got)} got it.`] : [];
+	const more: string[] = [];
 	for (const status of ["waiting", "needs_you", "removed"] as const) {
 		for (const delivery of deliveries.filter((d) => d.status === status)) {
 			const tries = event.attempts.filter(
@@ -123,22 +145,31 @@ function sentence(
 			const name = nameOf(delivery.app_id);
 			const app = apps.find((one) => one.id === delivery.app_id);
 			const tried = last
-				? `: ${count(tries.length, "try", "tries")}, ${failure(last)}`
+				? `${name}: ${count(tries.length, "try", "tries")}, ${failure(last)}.`
 				: "";
-			parts.push(
-				status === "removed"
-					? `${name} didn't get it before you removed it.`
-					: status === "needs_you"
-						? `${name} didn't get it, and we stopped trying${tried}.`
-						: app && isDown(app)
-							? `${name} is down${tried}. This event sends by itself once ${name} works again.`
-							: last
-								? `${name} doesn't have it yet${tried}. We try again by ourselves.`
-								: `It is on its way to ${name}.`,
-			);
+			if (status === "removed") {
+				title.push(`${name} didn't get it before you removed it.`);
+			} else if (status === "needs_you") {
+				title.push(`${name} didn't get it, and we stopped trying.`);
+				more.push(tried);
+			} else if (app && isDown(app)) {
+				title.push(`${name} is down.`);
+				more.push(
+					tried,
+					`This event sends by itself once ${name} works again.`,
+				);
+			} else if (last) {
+				title.push(`${name} doesn't have it yet.`);
+				more.push(tried, "We try again by ourselves.");
+			} else {
+				title.push(`It is on its way to ${name}.`);
+			}
 		}
 	}
-	return parts.join(" ");
+	return {
+		title: title.join(" "),
+		more: more.filter(Boolean).join(" ") || undefined,
+	};
 }
 
 const and = (names: string[]) =>
@@ -191,7 +222,7 @@ const Facts = memo(function Facts({ event }: { event: Event }) {
 	return (
 		<dl className="divide-line border-line divide-y self-start border-y">
 			{facts.map(([name, value]) => (
-				<div key={name} className="grid grid-cols-[6.5rem_1fr] gap-x-4 py-2">
+				<div key={name} className="grid grid-cols-[6.5rem_1fr] gap-x-4 py-2.5">
 					<dt className="text-soft">{name}</dt>
 					<dd dir="auto" className="min-w-0 break-words">
 						{value}

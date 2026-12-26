@@ -66,8 +66,10 @@ function StripeAddress({ stripe }: { stripe: Overview["stripe"] }) {
 				</p>
 			}
 		>
-			<Code>{stripe.address}</Code>
-			<Copy text={stripe.address} />
+			<div className="space-y-3">
+				<Code>{stripe.address}</Code>
+				<Copy text={stripe.address} />
+			</div>
 		</Setting>
 	);
 }
@@ -149,7 +151,7 @@ function Held() {
 					</p>
 					<ul className="panel divide-line divide-y px-5">
 						{events.slice(0, 10).map((event) => (
-							<li key={event.id} className="py-3">
+							<li key={event.id} className="space-y-1 py-3.5">
 								<Link
 									to="/events/$id"
 									params={{ id: event.id }}
@@ -178,7 +180,7 @@ function Held() {
 					<DeleteHeld ids={events.slice(0, 1000).map((event) => event.id)} />
 				</>
 			)}
-			<div className="space-y-2">
+			<div className="space-y-3">
 				<p className="text-sm">
 					To try this, send an order signed with another secret.
 				</p>
@@ -189,7 +191,7 @@ function Held() {
 					{sendWrong.isPending ? "Sending…" : "Send one we can't confirm"}
 				</Button>
 				{sendWrong.data && !sendWrong.data.error && (
-					<div aria-live="polite" className="space-y-2">
+					<div aria-live="polite" className="space-y-3">
 						<p>It is held. Save this secret above and it gets delivered:</p>
 						<Code>{sendWrong.data.secret}</Code>
 						<Copy text={sendWrong.data.secret} />
@@ -215,7 +217,7 @@ function DeleteHeld({ ids }: { ids: string[] }) {
 	);
 	const what = (number: number) => count(number, "held event");
 	return (
-		<div className="space-y-2">
+		<div className="space-y-3">
 			{asked ? (
 				<>
 					<p>
@@ -298,21 +300,23 @@ function Alerts({ channel }: { channel: string | null }) {
 					(save.data.on ? "Saved. The test message is there." : "Turned off.")}
 			</p>
 			<Problem error={save.error} />
-			<h3 className="font-medium">Latest alerts</h3>
-			<Problem error={alerts.error} />
-			{alerts.data?.length === 0 && <p className="text-sm">None yet.</p>}
-			{alerts.data && alerts.data.length > 0 && (
-				<ul className="panel divide-line divide-y px-5">
-					{alerts.data.slice(0, 10).map((alert) => (
-						<li key={alert.id} className="py-3">
-							<p className="break-words">{alert.text}</p>
-							<p className="text-soft text-sm">
-								{time(alert.created_at)} · {whereAlertWent(alert)}
-							</p>
-						</li>
-					))}
-				</ul>
-			)}
+			<div className="space-y-2 pt-3">
+				<h3 className="font-medium">Latest alerts</h3>
+				<Problem error={alerts.error} />
+				{alerts.data?.length === 0 && <p className="text-sm">None yet.</p>}
+				{alerts.data && alerts.data.length > 0 && (
+					<ul className="panel divide-line divide-y px-5">
+						{alerts.data.slice(0, 10).map((alert) => (
+							<li key={alert.id} className="space-y-1 py-3.5">
+								<p className="break-words">{alert.text}</p>
+								<p className="text-soft text-sm">
+									{time(alert.created_at)} · {whereAlertWent(alert)}
+								</p>
+							</li>
+						))}
+					</ul>
+				)}
+			</div>
 		</Setting>
 	);
 }
