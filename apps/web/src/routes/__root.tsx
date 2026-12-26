@@ -4,10 +4,11 @@ import {
 	Outlet,
 	useLocation,
 } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 
 import { Problem } from "@/components/basics";
 import { SpeedBanner } from "@/components/speed";
-import { TryIt } from "@/components/try-it";
+import { Start } from "@/components/start";
 import { useOverview } from "@/lib/overview";
 
 export const Route = createRootRoute({
@@ -15,7 +16,7 @@ export const Route = createRootRoute({
 	notFoundComponent: () => (
 		<p>
 			There is nothing here.{" "}
-			<Link className="underline" to="/">
+			<Link className="link" to="/">
 				Go to the start
 			</Link>
 		</p>
@@ -26,22 +27,31 @@ const PAGES = [
 	["/", "Now"],
 	["/events", "Events"],
 	["/outages", "Outages"],
-	["/test", "Test bench"],
-	["/setup", "Setup"],
+] as const;
+
+/** Set apart, because here you change something. */
+const TOOLS = [
+	["/test", "Test bench", "pill-dark"],
+	["/setup", "Setup", "pill-cream"],
 ] as const;
 
 function Root() {
 	// A private link has to work without a sandbox.
 	const isLink = useLocation().pathname === "/open";
+	if (!isLink) return <Sandbox />;
 	return (
-		<div className="mx-auto max-w-2xl px-4 py-6">
-			{isLink ? (
-				<main>
-					<Outlet />
-				</main>
-			) : (
-				<Sandbox />
-			)}
+		<Frame>
+			<main>
+				<Outlet />
+			</main>
+		</Frame>
+	);
+}
+
+function Frame({ children }: { children: ReactNode }) {
+	return (
+		<div className="mx-auto max-w-5xl px-4 pt-2 pb-16 sm:px-6 sm:pt-4">
+			{children}
 		</div>
 	);
 }
@@ -49,29 +59,56 @@ function Root() {
 function Sandbox() {
 	const overview = useOverview();
 	// No sandbox in this browser yet.
-	if (overview.data === null) {
+	if (overview.data === null) return <Start />;
+	// The menu would only flash by for someone who gets the start page next.
+	if (overview.isPending) {
 		return (
-			<main>
-				<TryIt />
-			</main>
+			<Frame>
+				<p className="py-4">Loading…</p>
+			</Frame>
 		);
 	}
 	return (
-		<>
-			<header className="mb-8 flex flex-wrap items-center gap-x-5">
-				<p className="font-semibold">Mint</p>
-				<nav aria-label="Pages" className="flex flex-wrap gap-x-5">
-					{PAGES.map(([to, name]) => (
-						<Link
-							key={to}
-							to={to}
-							activeOptions={{ exact: to === "/", includeSearch: false }}
-							activeProps={{ className: "underline" }}
-							className="flex min-h-11 items-center hover:underline"
-						>
-							{name}
-						</Link>
-					))}
+		<Frame>
+			<header className="mb-8 flex flex-wrap items-center gap-x-8 sm:mb-14">
+				<p className="heading flex-1 py-2 text-xl font-bold sm:flex-none">
+					Mint
+				</p>
+				<nav
+					aria-label="Pages"
+					className="contents items-center justify-between sm:flex sm:flex-1"
+				>
+					<div className="order-1 mt-1 flex w-full gap-x-6 sm:order-none sm:mt-0 sm:w-auto sm:gap-x-7">
+						{PAGES.map(([to, name]) => (
+							<Link
+								key={to}
+								to={to}
+								activeOptions={{ exact: to === "/", includeSearch: false }}
+								activeProps={{
+									className:
+										"text-ink underline decoration-blue decoration-[3px] underline-offset-8",
+								}}
+								inactiveProps={{ className: "text-soft hover:text-ink" }}
+								className="flex min-h-11 items-center font-medium"
+							>
+								{name}
+							</Link>
+						))}
+					</div>
+					<div className="flex gap-2">
+						{TOOLS.map(([to, name, look]) => (
+							<Link
+								key={to}
+								to={to}
+								activeProps={{
+									className: "underline decoration-2 underline-offset-4",
+								}}
+								className={`pill px-3.5 sm:px-5 ${look}`}
+							>
+								{name}
+							</Link>
+						))}
+					</div>
 				</nav>
 			</header>
 			<main>
@@ -82,8 +119,8 @@ function Sandbox() {
 						{overview.data && <p>What you see may be out of date.</p>}
 					</div>
 				)}
-				{overview.data ? <Outlet /> : !overview.error && <p>Loading…</p>}
+				{overview.data && <Outlet />}
 			</main>
-		</>
+		</Frame>
 	);
 }
