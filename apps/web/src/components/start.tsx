@@ -35,7 +35,7 @@ const PARTS = [
 
 function Menu({ demo }: { demo: Demo }) {
 	return (
-		<header className="mx-auto flex w-full max-w-6xl items-center gap-8 px-5 py-4">
+		<header className="mx-auto flex w-full max-w-6xl items-center gap-8 self-start px-5 py-4">
 			<p className="text-xl font-bold tracking-tight">Mint</p>
 			<nav aria-label="On this page" className="hidden gap-7 sm:flex">
 				{PARTS.map(([to, name]) => (
@@ -58,9 +58,9 @@ function Menu({ demo }: { demo: Demo }) {
 
 function Hero({ demo }: { demo: Demo }) {
 	return (
-		<section className="slats relative isolate flex min-h-[max(38rem,calc(100svh-4rem))] flex-col text-white">
+		<section className="slats relative isolate grid min-h-svh grid-rows-[1fr_auto_1fr] text-white">
 			<Menu demo={demo} />
-			<div className="mx-auto flex max-w-md flex-1 flex-col items-center justify-center px-5 pb-16 text-center md:max-w-3xl md:pb-24">
+			<div className="mx-auto flex max-w-md flex-col items-center px-5 py-6 text-center md:max-w-3xl">
 				<Title
 					name="Start"
 					className="text-[2.5rem] leading-[1.08] font-semibold tracking-tight text-balance lg:text-6xl"
@@ -73,9 +73,9 @@ function Hero({ demo }: { demo: Demo }) {
 				</p>
 				<DemoButton
 					demo={demo}
-					className="mt-8 inline-flex min-h-12 items-center rounded-md bg-white px-7 text-base font-semibold text-[#17171c] outline-offset-4 hover:bg-white/90 focus-visible:outline-white"
+					className="pill text-ink mt-8 min-h-12 bg-white px-7 text-base hover:bg-white/90 focus-visible:outline-white sm:min-h-12"
 				/>
-				<div className="my-4 space-y-2">
+				<div className="mt-4 space-y-2">
 					<Problem error={demo.error} />
 					<p className="max-w-md text-sm text-pretty">
 						No account. You get a private sandbox with its own Stripe address
