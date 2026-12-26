@@ -12,7 +12,7 @@ import {
 	Title,
 } from "@/components/basics";
 import { EventLine, type EventRow } from "@/components/event-line";
-import { FirstOutage } from "@/components/first-steps";
+import { FirstSteps } from "@/components/first-steps";
 import { Icon } from "@/components/icon";
 import { Roll } from "@/components/roll";
 import { count, duration, time, useNow } from "@/lib/format";
@@ -46,7 +46,7 @@ function Now() {
 			<Title name="Now" className={`mb-10 sm:mb-12 ${HEADLINE}`}>
 				<Roll>{headline(data, now)}</Roll>
 			</Title>
-			{!somethingDown && <FirstOutage />}
+			{!somethingDown && <FirstSteps hasLink />}
 			<Section title="Apps">
 				{(events.data?.length ?? 0) > 0 && (
 					<BarKey
@@ -66,7 +66,7 @@ function Now() {
 					))}
 				</ul>
 			</Section>
-			{somethingDown && <FirstOutage />}
+			{somethingDown && <FirstSteps hasLink />}
 			<div className="grid gap-18 sm:gap-24 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
 				<Latest />
 				<div className={PARTS}>

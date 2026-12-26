@@ -29,43 +29,11 @@ function useSteps() {
 	return { name: app.name, isBroken, isSent };
 }
 
-/** On the test bench, right above what they are about. */
-export const FirstSteps = memo(function FirstSteps() {
-	const at = useSteps();
-	if (!at) return null;
-	const steps = [
-		{ text: `Set ${at.name} to Fail.`, done: at.isBroken },
-		{ text: "Send 10 events. None of them gets lost.", done: at.isSent },
-		{ text: `Set ${at.name} back to Succeed. They all arrive.`, done: false },
-	];
-	return (
-		<div className="@container">
-			<Section title="Try it in 3 steps">
-				<ol className="mb-4 grid gap-3 @xl:grid-cols-3">
-					{steps.map(({ text, done }, index) => (
-						<li
-							key={text}
-							className={`panel flex items-start gap-3 p-4 ${done ? "text-soft" : ""}`}
-						>
-							<span
-								className={`flex size-6 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${done ? "bg-cream-dark text-ink" : "bg-blue text-white"}`}
-							>
-								{index + 1}
-							</span>
-							<span>
-								{text}
-								{done && " Done."}
-							</span>
-						</li>
-					))}
-				</ol>
-			</Section>
-		</div>
-	);
-});
-
-/** The same steps on the page they start from, with what will happen drawn. */
-export const FirstOutage = memo(function FirstOutage() {
+/** What to try first, with what will happen drawn above each step. */
+export const FirstSteps = memo(function FirstSteps(props: {
+	/** Not on the test bench itself. */
+	hasLink?: boolean;
+}) {
 	const at = useSteps();
 	if (!at) return null;
 	return (
@@ -91,13 +59,15 @@ export const FirstOutage = memo(function FirstOutage() {
 						delivered={5}
 					/>
 				</ol>
-				<Link
-					to="/test"
-					className="pill pill-dark mt-6 w-full sm:mt-7 sm:w-fit"
-				>
-					<Icon name="arrow" />
-					Go to the test bench
-				</Link>
+				{props.hasLink && (
+					<Link
+						to="/test"
+						className="pill pill-dark mt-6 w-full sm:mt-7 sm:w-fit"
+					>
+						<Icon name="arrow" />
+						Go to the test bench
+					</Link>
+				)}
 			</div>
 		</Section>
 	);
