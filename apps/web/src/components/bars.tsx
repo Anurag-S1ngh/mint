@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 
-import { count } from "@/lib/format";
+import { capital, count } from "@/lib/format";
 import { deliveryStatus } from "@/lib/status";
 import { type EventRow, who } from "./event-line";
+import { Hint, Hinted, makeHint } from "./hint";
 
 /** "unsent" is held, came twice, or goes to no app: nothing waits for it. */
 export type Fill = "delivered" | "waiting" | "unsent";
@@ -53,22 +55,31 @@ type Event = {
  * keyboard and screen readers skip these.
  */
 export function Strip({ bars }: { bars: Event[] }) {
+	const [hint] = useState(makeHint);
 	return (
-		<ol aria-hidden="true" className={ROW}>
-			{bars.map(({ id, name, status, fill, isDown }) => (
-				<li key={id} className="popping origin-bottom">
-					<Link
-						to="/events/$id"
-						params={{ id }}
-						tabIndex={-1}
-						title={`${name}: ${status}`}
-						className="group block"
-					>
-						<Bar fill={fill} isDown={isDown} />
-					</Link>
-				</li>
-			))}
-		</ol>
+		<div aria-hidden="true">
+			<ol className={ROW}>
+				{bars.map(({ id, name, status, fill, isDown }) => (
+					<li key={id} className="popping origin-bottom">
+						<Hinted
+							hint={hint}
+							text={{ name, status: capital(status) }}
+							render={
+								<Link
+									to="/events/$id"
+									params={{ id }}
+									tabIndex={-1}
+									className="group block"
+								>
+									<Bar fill={fill} isDown={isDown} />
+								</Link>
+							}
+						/>
+					</li>
+				))}
+			</ol>
+			<Hint hint={hint} />
+		</div>
 	);
 }
 

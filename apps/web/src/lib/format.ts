@@ -5,6 +5,9 @@ const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
+export const capital = (text: string) =>
+	(text[0]?.toUpperCase() ?? "") + text.slice(1);
+
 /** Such as "1 event" and "1,200 events". */
 export function count(number: number, one: string, many = `${one}s`) {
 	return `${number.toLocaleString()} ${number === 1 ? one : many}`;

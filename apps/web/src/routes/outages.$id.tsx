@@ -7,7 +7,7 @@ import { Roll } from "@/components/roll";
 import { SendAgain } from "@/components/send-again";
 import { type Moment, Timeline } from "@/components/timeline";
 import { downloadCsv } from "@/lib/csv";
-import { count, kind, money, time, useNow } from "@/lib/format";
+import { capital, count, kind, money, time, useNow } from "@/lib/format";
 import { type client, orpc } from "@/lib/orpc";
 import { useOverview } from "@/lib/overview";
 import {
@@ -204,7 +204,7 @@ function rowStatus(row: Outage["rows"][number]) {
 	const text = deliveryStatus(row);
 	return row.status === "delivered" && row.delivered_at
 		? `Delivered ${time(row.delivered_at)}`
-		: text[0]?.toUpperCase() + text.slice(1);
+		: capital(text);
 }
 
 function download(outage: Outage) {
