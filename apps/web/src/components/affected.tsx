@@ -86,6 +86,9 @@ function Customers() {
 							<span className="truncate">{row.name}</span>
 							{money(row.amount, row.currency)}
 						</p>
+						<p className="text-soft mt-1 truncate text-base max-md:hidden">
+							{row.order_number} · {row.email}
+						</p>
 						<p className="mt-1.5 flex items-center gap-2 text-sm md:mt-2.5 md:gap-2.5 md:text-base">
 							<Dot fill="delivered" className="size-2 md:size-2.5" />
 							Delivered
