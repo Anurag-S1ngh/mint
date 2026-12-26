@@ -823,27 +823,27 @@ Deployed commit `2353111`: database, delivery, intake and web. `mint-test-app` k
 
 Three database changes ran. One copies the tries and the events of an outage into new tables and drops the old ones, so we compared before and after:
 
-|                  | Before | After | Also equal                                                      |
-| ---------------- | ------ | ----- | --------------------------------------------------------------- |
-| `attempts`       | 6,465  | 6,465 | Sums of try numbers, times, statuses and lengths of the replies |
-| `outage_events`  | 1,036  | 1,036 | 14 outages, 1,036 events                                        |
-| Events           | 3,694  | 3,694 | 5,867 deliveries, 5,857 of them delivered                       |
+|                 | Before | After | Also equal                                                      |
+| --------------- | ------ | ----- | --------------------------------------------------------------- |
+| `attempts`      | 6,465  | 6,465 | Sums of try numbers, times, statuses and lengths of the replies |
+| `outage_events` | 1,036  | 1,036 | 14 outages, 1,036 events                                        |
+| Events          | 3,694  | 3,694 | 5,867 deliveries, 5,857 of them delivered                       |
 
 - **Before it:** nothing waiting, no try unfinished, no replay queued, no alert unsent. One old demo app was still failing, with 10 events whose retries had stopped.
 - **Restore point,** 02:49:50 UTC: `wrangler d1 time-travel restore mint-db --bookmark=00000006-00008cf6-0000514d-e4d0a9fd39da6d6509f745b976b923f1`. It puts the whole database back, so everything saved since is lost, and the older Workers have to go back with it. The free plan keeps it for 7 days.
 
 Tested as a visitor, with 11 events and a small server on our side as "her own app", behind a temporary public address:
 
-| Live check                               | Result                                                                    |
-| ---------------------------------------- | ------------------------------------------------------------------------- |
-| Before the code is entered               | The app gets the code and nothing else                                    |
-| Wrong code, then the right one           | Refused, then added                                                       |
-| 2 events                                 | Arrived once each within 0.9 s, signed with the secret that Setup shows   |
-| Removed while 2 events wait              | Gone from Now and Setup. Nothing more was sent in 65 s                    |
-| Removed during an outage, 5 events wait  | The outage is closed and its report keeps the app's name and the 5 events |
-| Next event after removing                | Reached the two test apps only                                            |
-| A redirect                               | Not followed                                                              |
-| http, IP addresses, local names, a port, a password, our own address | All 9 refused with a reason, nothing sent     |
+| Live check                                                           | Result                                                                    |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Before the code is entered                                           | The app gets the code and nothing else                                    |
+| Wrong code, then the right one                                       | Refused, then added                                                       |
+| 2 events                                                             | Arrived once each within 0.9 s, signed with the secret that Setup shows   |
+| Removed while 2 events wait                                          | Gone from Now and Setup. Nothing more was sent in 65 s                    |
+| Removed during an outage, 5 events wait                              | The outage is closed and its report keeps the app's name and the 5 events |
+| Next event after removing                                            | Reached the two test apps only                                            |
+| A redirect                                                           | Not followed                                                              |
+| http, IP addresses, local names, a port, a password, our own address | All 9 refused with a reason, nothing sent                                 |
 
 **Private addresses:** `10.0.0.1.nip.io`, `127.0.0.1.nip.io`, `192.168.1.1.nip.io`, `169.254.169.254.nip.io` and `localtest.me` are public names for private addresses, so our own check lets them through. Cloudflare answered 530 for each, without connecting. The same kind of name for a public address, `1.1.1.1.nip.io`, gave 526: there it did connect and only the certificate was wrong.
 
