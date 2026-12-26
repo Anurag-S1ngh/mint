@@ -74,13 +74,18 @@ function Card(props: {
 
 /** The first of the list. The last one fades out, because there are more. */
 function Customers() {
+	// Each one arrives while you watch.
+	const seen = useSeen<HTMLUListElement>("0px 0px -25% 0px");
 	return (
 		<>
 			<p className="heading text-2xl leading-tight text-balance lg:text-3xl">
 				{outageTitle(OUTAGE)}
 			</p>
-			<ul className="divide-line mt-6 flex flex-1 flex-col divide-y rounded-t-2xl bg-white mask-b-from-60% px-4 sm:px-5 lg:px-7">
-				{ROWS.slice(0, 3).map((row) => (
+			<ul
+				{...seen}
+				className="divide-line mt-6 flex flex-1 flex-col divide-y rounded-t-2xl bg-white mask-b-from-60% px-4 sm:px-5 lg:px-7"
+			>
+				{ROWS.slice(0, 3).map((row, index) => (
 					<li key={row.id} className="flex flex-1 flex-col justify-center py-5">
 						<p className="flex justify-between gap-3 text-base font-medium md:text-xl">
 							<span className="truncate">{row.name}</span>
@@ -89,9 +94,18 @@ function Customers() {
 						<p className="text-soft mt-1 truncate text-base max-md:hidden">
 							{row.order_number} · {row.email}
 						</p>
-						<p className="mt-1.5 flex items-center gap-2 text-sm md:mt-2.5 md:gap-2.5 md:text-base">
-							<Dot fill="delivered" className="size-2 md:size-2.5" />
-							Delivered
+						<p
+							className="relative mt-1.5 text-sm *:flex *:items-center *:gap-2 md:mt-2.5 md:text-base md:*:gap-2.5"
+							style={{ "--delay": `${300 + index * 350}ms` } as CSSProperties}
+						>
+							<span className="once-seen">
+								<Dot fill="delivered" className="size-2 md:size-2.5" />
+								Delivered
+							</span>
+							<span className="until-seen absolute inset-0">
+								<Dot fill="waiting" isDown className="size-2 md:size-2.5" />
+								Waiting
+							</span>
 						</p>
 					</li>
 				))}
