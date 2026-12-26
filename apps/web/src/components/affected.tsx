@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import { type CSSProperties, memo, type ReactNode } from "react";
 
 import { hidden, IN, SOFT, shown, trackIn, useClock, WAIT } from "@/lib/clock";
 import { clock, duration, money } from "@/lib/format";
@@ -232,31 +232,39 @@ function Customers() {
 				ref={ref}
 				className="fading [container-type:inline-size] -mx-6 mt-6 grid h-68 flex-none overflow-hidden px-6 md:h-auto md:min-h-98 md:flex-1 lg:-mx-7 lg:px-7"
 			>
-				{CUSTOMERS.map((row, index) => (
-					<li
-						key={row.email}
-						data-track={`place-${index}`}
-						className="min-w-0 self-start py-1 [grid-area:1/1] motion-safe:self-center md:py-1.5"
-						style={inList(index)}
-					>
-						<div
-							data-track={`focus-${index}`}
-							className="relative rounded-2xl bg-white text-[clamp(0.8rem,5.5cqw,1rem)] whitespace-nowrap shadow-[0_0.375rem_1.5rem_rgb(52_52_51/0.08)] md:rounded-3xl md:text-lg"
-						>
-							<Customer index={index} isDelivered={false} />
-							<div
-								data-track={`delivered-${index}`}
-								className="absolute inset-0 rounded-[inherit] bg-white"
-							>
-								<Customer index={index} isDelivered />
-							</div>
-						</div>
-					</li>
-				))}
+				<Cards />
 			</ul>
 		</>
 	);
 }
+
+/** Apart from the list, which React draws again whenever it stops or goes on.
+ * Nothing changes in here, and it would be felt while scrolling. */
+const Cards = memo(() => (
+	<>
+		{CUSTOMERS.map((row, index) => (
+			<li
+				key={row.email}
+				data-track={`place-${index}`}
+				className="min-w-0 self-start py-1 [grid-area:1/1] motion-safe:self-center md:py-1.5"
+				style={inList(index)}
+			>
+				<div
+					data-track={`focus-${index}`}
+					className="relative rounded-2xl bg-white text-[clamp(0.8rem,5.5cqw,1rem)] whitespace-nowrap shadow-[0_0.375rem_1.5rem_rgb(52_52_51/0.08)] md:rounded-3xl md:text-lg"
+				>
+					<Customer index={index} isDelivered={false} />
+					<div
+						data-track={`delivered-${index}`}
+						className="absolute inset-0 rounded-[inherit] bg-white"
+					>
+						<Customer index={index} isDelivered />
+					</div>
+				</div>
+			</li>
+		))}
+	</>
+));
 
 /** What is in a card, before or after. Both lie on each other, so they have to
  * be as large. */
