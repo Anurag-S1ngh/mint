@@ -847,8 +847,30 @@ Tested as a visitor, with 11 events and a small server on our side as "her own a
 
 **Private addresses:** `10.0.0.1.nip.io`, `127.0.0.1.nip.io`, `192.168.1.1.nip.io`, `169.254.169.254.nip.io` and `localtest.me` are public names for private addresses, so our own check lets them through. Cloudflare answered 530 for each, without connecting. The same kind of name for a public address, `1.1.1.1.nip.io`, gave 526: there it did connect and only the certificate was wrong.
 
-- **Known limit:** for those the page says "It answered with error 530", although no app answered. A name that doesn't exist gives 530 too.
+- For those the page said "It answered with error 530", although no app answered. A name that doesn't exist gives 530 too. Fixed with the design, see below.
 - **Not tried:** a name that is public when the app is added and becomes private later. Mint sends the code and every event the same way, so Cloudflare should refuse that too.
+
+### The design live (26 Dec, deployed 03:08 UTC)
+
+Deployed commit `be45b35`. Only `mint-web` changed.
+
+- **An address we can't reach** now gives "We couldn't reach this address. Check it and try again." The code stops working, and the form keeps what was typed. Checked live in both browsers.
+- **Browsers:** Chrome, and the WebKit inside macOS, which Safari uses. The phone is a 390 pixel wide window, not a real iPhone.
+
+| Live check, both browsers unless noted               | Result                                                         |
+| ---------------------------------------------------- | -------------------------------------------------------------- |
+| Try the demo                                         | Opens the new sandbox in under half a second                   |
+| Outage with 10 events, in Chrome                     | All 10 saved in 286 ms, Orders down, 10 waiting                |
+| Recovery                                             | All 10 arrived 3.4 s after "Succeed", one good answer per app  |
+| 8 pages during the outage, 9 after, laptop and phone | All open, nothing sideways, right fonts, no unexpected errors  |
+| Afterwards                                           | Nothing waiting, no alert unsent, the older 6,465 tries intact |
+
+**Two faults that only WebKit shows,** found by comparing screenshots. Fixed and tested locally, **not deployed yet:**
+
+- Numbers in the headline of Now and of an outage sat higher than the words. WebKit lines up a box with `overflow: clip` differently, so the digits are clipped with `clip-path` now.
+- On Test bench and Setup, 6 kinds of buttons jumped up 14 to 16 pixels when their text changed, for example to "Sending…". WebKit drops the space above an inline button then, so buttons are blocks now. Checked by changing the text of 136 buttons on 42 pages.
+
+**Known limit:** a private link that was cut off when copying says "Input validation failed" instead of explaining it.
 
 **Before publishing `/ai/sessions`:** the test intake key appears in the raw session logs, so
 replace `INTAKE_KEY` and `STRIPE_WEBHOOK_SECRET` first.
