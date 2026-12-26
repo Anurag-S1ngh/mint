@@ -24,10 +24,12 @@ export function Feature(props: {
 		<section id={props.id} className="mx-auto max-w-6xl px-5">
 			<div
 				{...seen}
-				className="border-line grid items-center gap-10 border-t py-16 in-[.bg-cream-light+section]:border-t-0 md:grid-cols-2 md:gap-16 md:py-24 lg:gap-28"
+				className="border-line grid items-start gap-10 border-t py-16 in-[.bg-cream-light+section]:border-t-0 md:grid-cols-2 md:gap-16 md:py-24 lg:gap-20"
 			>
 				<div className={props.isFlipped ? "md:order-last" : ""}>
-					<p className="text-blue mb-3 font-semibold">{props.name}</p>
+					<p className="text-blue mb-3 font-semibold [text-box:trim-start_cap_alphabetic]">
+						{props.name}
+					</p>
 					<Heading>{props.title}</Heading>
 					<p className="text-soft mt-5 max-w-md text-base leading-relaxed text-pretty">
 						{props.text}
@@ -47,7 +49,7 @@ export function Feature(props: {
 				</div>
 				<div
 					aria-hidden="true"
-					className="bg-cream-light @container flex aspect-square min-w-0 justify-center overflow-hidden rounded-[20px]"
+					className="bg-cream-light @container flex aspect-square min-w-0 justify-center overflow-hidden rounded-[20px] [--em:3.6cqw] md:aspect-[6/5] md:[--em:2.9cqw]"
 				>
 					{props.children}
 				</div>
@@ -107,7 +109,7 @@ function Waits() {
 	const { retryAfter } = NORMAL;
 	return (
 		<div className="m-auto w-[80cqw]">
-			<div className="flex h-[52cqw] items-end justify-between">
+			<div className="flex h-[50cqw] items-end justify-between">
 				{retryAfter.map((wait, index) => (
 					<div
 						key={wait}

@@ -30,9 +30,9 @@ const QUESTIONS = [
 export function Questions() {
 	return (
 		<section id="questions" className="mx-auto max-w-6xl px-5">
-			<div className="border-line grid gap-8 border-t py-16 md:grid-cols-2 md:gap-16 md:py-24 lg:gap-28">
+			<div className="border-line grid gap-8 border-t py-16 md:grid-cols-2 md:gap-16 md:py-24 lg:gap-20">
 				<Heading>Questions and answers</Heading>
-				<div className="divide-line divide-y">
+				<div className="divide-line -mt-3 divide-y md:-mt-4">
 					{QUESTIONS.map(([question, answer]) => (
 						<details key={question} className="group">
 							<summary className="hover:text-blue flex min-h-14 cursor-pointer list-none items-center gap-4 py-3 text-base font-semibold [&::-webkit-details-marker]:hidden">

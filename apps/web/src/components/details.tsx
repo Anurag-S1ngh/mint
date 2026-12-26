@@ -12,8 +12,8 @@ export function Details() {
 	const seen = useSeen<HTMLUListElement>();
 	return (
 		<section className="mx-auto max-w-6xl px-5">
-			<div className="border-line grid gap-10 border-t py-16 md:grid-cols-2 md:gap-16 md:py-24 lg:gap-28">
-				<div className="self-start md:sticky md:top-16">
+			<div className="border-line grid gap-10 border-t py-16 md:grid-cols-2 md:gap-16 md:py-24 lg:gap-20">
+				<div className="self-start [text-box:trim-start_cap_alphabetic] md:sticky md:top-16">
 					<Heading>Small things that help</Heading>
 					<p className="text-soft mt-5 max-w-md text-base leading-relaxed text-pretty">
 						For when you try it, and for the day something breaks.

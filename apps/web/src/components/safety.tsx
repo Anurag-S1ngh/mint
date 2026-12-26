@@ -17,7 +17,7 @@ export function Safety() {
 			]}
 		>
 			<div className="bg-night relative flex size-full items-center justify-center">
-				{[88, 64, 40].map((size, index) => (
+				{[74, 56, 38].map((size, index) => (
 					<span
 						key={size}
 						className="pop absolute rounded-full border border-white/12"
