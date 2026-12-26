@@ -3,6 +3,7 @@ import { Problem, Title } from "./basics";
 import { type Demo, DemoButton, useDemo } from "./demo";
 import { Features } from "./features";
 import { Promises } from "./promises";
+import { Safety } from "./safety";
 import { Steps } from "./steps";
 
 /** What a visitor without a sandbox sees, whichever page they opened. */
@@ -15,6 +16,7 @@ export function Start() {
 			<Steps />
 			<Promises />
 			<Features />
+			<Safety />
 		</main>
 	);
 }
