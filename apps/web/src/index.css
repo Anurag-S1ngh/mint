@@ -337,15 +337,6 @@
 	}
 }
 
-/* "Mint" from one edge of its container to the other. The numbers are the shape of the word in DM Sans. */
-@utility wordmark {
-	margin-left: -0.075em;
-	font-size: 52cqw;
-	line-height: 0.8;
-	letter-spacing: -0.045em;
-	white-space: nowrap;
-}
-
 /* A new bar, once. */
 @utility popping {
 	animation: popping 300ms var(--ease-spring);

@@ -8,46 +8,42 @@ export function Closing(props: {
 }) {
 	const { demo, parts } = props;
 	return (
-		<>
-			<section className="blocks relative isolate flex min-h-[70svh] items-center overflow-hidden text-white md:min-h-[80svh]">
-				<div className="mx-auto flex max-w-4xl flex-col items-center px-10 py-16 text-center">
-					<Heading isLast>Break an app and watch nothing get lost</Heading>
-					<p className="mt-4 max-w-md text-base leading-relaxed text-pretty">
-						The demo comes with two test apps and{" "}
-						<span className="whitespace-nowrap">made-up</span> orders. No
-						account needed.
-					</p>
-					<DemoButton
-						demo={demo}
-						className="pill text-ink mt-8 min-h-12 bg-white px-7 text-base hover:bg-white/90 focus-visible:outline-white sm:min-h-12"
-					/>
-					<div className="mt-3 empty:hidden">
-						<Problem error={demo.error} />
-					</div>
+		<div className="blocks relative isolate flex min-h-[70svh] flex-col overflow-hidden text-white md:min-h-[80svh]">
+			<section className="mx-auto flex max-w-4xl flex-1 flex-col items-center justify-center px-10 py-16 text-center">
+				<Heading isLast>Break an app and watch nothing get lost</Heading>
+				<p className="mt-4 max-w-md text-base leading-relaxed text-pretty">
+					The demo comes with two test apps and{" "}
+					<span className="whitespace-nowrap">made-up</span> orders. No account
+					needed.
+				</p>
+				<DemoButton
+					demo={demo}
+					className="pill text-ink mt-8 min-h-12 bg-white px-7 text-base hover:bg-white/90 focus-visible:outline-white sm:min-h-12"
+				/>
+				<div className="mt-3 empty:hidden">
+					<Problem error={demo.error} />
 				</div>
 			</section>
-			<footer className="overflow-hidden px-5 pt-8 pb-5 md:pt-12">
-				<div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
-					<p className="text-lg font-medium text-pretty">
-						No event is lost while your server is down.
-					</p>
+			{/* Between the blocks at both edges. */}
+			<footer className="w-full px-[calc(var(--wide)*1.22+1rem)]">
+				<div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-1 border-t border-white/25 py-4 text-sm">
+					<div className="flex flex-wrap items-baseline gap-x-4">
+						<p className="text-lg font-bold tracking-tight">Mint</p>
+						<p>No event is lost while your server is down.</p>
+					</div>
 					<nav aria-label="Start page" className="flex flex-wrap gap-x-6">
 						{parts.map(([to, name]) => (
 							<a
 								key={to}
 								href={to}
-								className="text-soft hover:text-ink flex min-h-11 items-center"
+								className="flex min-h-11 items-center hover:opacity-75 focus-visible:outline-white"
 							>
 								{name}
 							</a>
 						))}
 					</nav>
 				</div>
-				{/* As wide as the page, whatever the width. */}
-				<div className="@container mt-8 md:mt-12">
-					<p className="wordmark font-round text-blue font-semibold">Mint</p>
-				</div>
 			</footer>
-		</>
+		</div>
 	);
 }
