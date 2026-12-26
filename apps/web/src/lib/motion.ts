@@ -43,14 +43,13 @@ const REDUCED = "(prefers-reduced-motion: reduce)";
 
 /** Whether the visitor asked their device for less motion. */
 export const useReducedMotion = () =>
-	useSyncExternalStore(
-		(onChange) => {
-			const query = window.matchMedia(REDUCED);
-			query.addEventListener("change", onChange);
-			return () => query.removeEventListener("change", onChange);
-		},
-		() => window.matchMedia(REDUCED).matches,
-	);
+export const isReducedMotion = () => window.matchMedia(REDUCED).matches;
+
+	useSyncExternalStore((onChange) => {
+		const query = window.matchMedia(REDUCED);
+		query.addEventListener("change", onChange);
+		return () => query.removeEventListener("change", onChange);
+	}, isReducedMotion);
 
 /**
  * A wheel moves the page smoothly instead of in steps. Only for a mouse or a
@@ -98,11 +97,10 @@ export function usePointed(isReady: boolean) {
 	useEffect(() => {
 		const control = isReady && hash && document.getElementById(hash);
 		if (!control) return;
-		const isReduced = window.matchMedia(REDUCED).matches;
 		// A radio button itself can't be seen, only its label.
 		(control.closest("label") ?? control).scrollIntoView({
 			block: "center",
-			behavior: isReduced ? "instant" : "smooth",
+			behavior: isReducedMotion() ? "instant" : "smooth",
 		});
 		control.focus({ preventScroll: true });
 		control.dataset.pointed = "";

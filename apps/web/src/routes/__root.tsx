@@ -8,6 +8,7 @@ import { ChevronLeft } from "lucide-react";
 import { type ReactNode, useEffect } from "react";
 
 import { Problem, TabNote } from "@/components/basics";
+import { Here } from "@/components/here";
 import { Menu } from "@/components/menu";
 import { SpeedBanner } from "@/components/speed";
 import { Start } from "@/components/start";
@@ -103,18 +104,23 @@ function Sandbox() {
 					aria-label="Pages"
 					className="lg:col-span-2 lg:grid lg:grid-cols-subgrid lg:items-center"
 				>
-					<div className="bg-cream flex rounded-full p-1 max-lg:hidden">
+					<div className="bg-cream relative isolate flex rounded-full p-1 max-lg:hidden">
 						{PAGES.map(([to, name]) => (
 							<Link
 								key={to}
 								to={to}
 								preload="viewport"
 								activeOptions={{ exact: to === "/", includeSearch: false }}
-								activeProps={{ className: "bg-white text-ink" }}
+								activeProps={{ className: "text-ink" }}
 								inactiveProps={{ className: "text-soft hover:text-ink" }}
-								className="flex min-h-9 items-center rounded-full px-4 text-lg font-medium"
+								className="relative flex min-h-9 items-center rounded-full px-4 text-lg font-medium"
 							>
-								{name}
+								{({ isActive }) => (
+									<>
+										{isActive && <Here />}
+										{name}
+									</>
+								)}
 							</Link>
 						))}
 					</div>
