@@ -16,7 +16,7 @@ export type Fill = "delivered" | "waiting" | "failed" | "unsent";
 export function look(fill: Fill, isDown: boolean) {
 	if (fill === "delivered") return "h-full bg-blue";
 	if (fill === "unsent") return "h-full bg-soft/35";
-	if (fill === "failed") return "h-full bg-down";
+	if (fill === "failed") return "h-full bg-failed";
 	return `h-full ${isDown ? "bg-down-light" : "bg-blue-light"}`;
 }
 
