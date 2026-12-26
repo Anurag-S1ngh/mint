@@ -3,19 +3,15 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { BarKey, Strip } from "@/components/bars";
 import { Button, Page, Problem, Section } from "@/components/basics";
 import { EventLine, who } from "@/components/event-line";
+import { Happened } from "@/components/happened";
 import { Roll } from "@/components/roll";
 import { SendAgain } from "@/components/send-again";
 import { type Moment, Timeline } from "@/components/timeline";
 import { downloadCsv } from "@/lib/csv";
-import { capital, count, kind, money, time, useNow } from "@/lib/format";
+import { capital, count, kind, money, time } from "@/lib/format";
 import { type client, orpc } from "@/lib/orpc";
 import { useOverview } from "@/lib/overview";
-import {
-	deliveryStatus,
-	outageProgress,
-	outageTitle,
-	whatHappened,
-} from "@/lib/status";
+import { deliveryStatus, outageProgress, outageTitle } from "@/lib/status";
 
 export const Route = createFileRoute("/outages/$id")({
 	component: () => <Report key={Route.useParams().id} />,
@@ -29,7 +25,6 @@ function Report() {
 	const { data: outage, error } = useQuery(
 		orpc.outage.queryOptions({ input: { id }, refetchInterval: interval }),
 	);
-	const now = useNow();
 	if (!outage) {
 		return error ? (
 			<Page name="Outage" title="We can't show this outage">
@@ -55,7 +50,7 @@ function Report() {
 					{outage.waiting > 0 && " The waiting ones send by themselves."}
 				</p>
 				<p className="text-soft">
-					{whatHappened(outage, now)}, from {time(outage.started_at)}
+					<Happened outage={outage} />, from {time(outage.started_at)}
 					{outage.recovered_at && ` to ${time(outage.recovered_at)}`}.
 				</p>
 				{outage.sped_up === 1 && (

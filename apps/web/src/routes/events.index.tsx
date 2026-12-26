@@ -4,7 +4,7 @@ import {
 	useMutation,
 } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BarKey, fillOf, Mark, Strip } from "@/components/bars";
 import { Button, Page, Problem } from "@/components/basics";
 import { Choose } from "@/components/choose";
@@ -132,6 +132,35 @@ function Search({ filters }: { filters: Filters }) {
 	);
 }
 
+/** Only a row that changed is drawn again, the list can be long. */
+const Row = memo(function Row(props: {
+	event: EventRow;
+	status: string;
+	isDown: boolean;
+	isChosen: boolean;
+	onToggle: (id: string) => void;
+}) {
+	const { event } = props;
+	return (
+		<li className="has-checked:bg-blue/8 flex items-start gap-1 pr-4 pl-1 sm:pr-6 sm:pl-3">
+			<Checkbox
+				className="flex size-11 shrink-0 items-center justify-center"
+				aria-label={`Choose ${who(event)}`}
+				// We can't prove who sent it, so it can't be sent on.
+				disabled={event.held === 1}
+				checked={props.isChosen}
+				onChange={() => props.onToggle(event.id)}
+			/>
+			<EventLine
+				event={event}
+				status={props.status}
+				when={clock(event.received_at)}
+				mark={<Mark fill={fillOf(event)} isDown={props.isDown} />}
+			/>
+		</li>
+	);
+});
+
 function List({ filters }: { filters: Filters }) {
 	const { data: overview, interval, nameOf } = useOverview();
 	const { text, app, status, within } = filters;
@@ -199,11 +228,15 @@ function List({ filters }: { filters: Filters }) {
 			status: statusOf(event, nameOf),
 		}))
 		.reverse();
-	const toggle = (id: string) => {
-		const next = new Set(chosen);
-		if (!next.delete(id)) next.add(id);
-		setChosen(next);
-	};
+	const toggle = useCallback(
+		(id: string) =>
+			setChosen((chosen) => {
+				const next = new Set(chosen);
+				if (!next.delete(id)) next.add(id);
+				return next;
+			}),
+		[],
+	);
 
 	if (events.isPending) return <p>Loading…</p>;
 	if (events.error && shown.length === 0)
@@ -263,27 +296,14 @@ function List({ filters }: { filters: Filters }) {
 					<h2 className="heading text-xl">{name}</h2>
 					<ul className="panel divide-line divide-y overflow-hidden">
 						{events.map((event) => (
-							<li
+							<Row
 								key={event.id}
-								className="has-checked:bg-blue/8 flex items-start gap-1 pr-4 pl-1 sm:pr-6 sm:pl-3"
-							>
-								<Checkbox
-									className="flex size-11 shrink-0 items-center justify-center"
-									aria-label={`Choose ${who(event)}`}
-									// We can't prove who sent it, so it can't be sent on.
-									disabled={event.held === 1}
-									checked={chosen.has(event.id)}
-									onChange={() => toggle(event.id)}
-								/>
-								<EventLine
-									event={event}
-									status={statusOf(event, nameOf)}
-									when={clock(event.received_at)}
-									mark={
-										<Mark fill={fillOf(event)} isDown={waitsForDown(event)} />
-									}
-								/>
-							</li>
+								event={event}
+								status={statusOf(event, nameOf)}
+								isDown={waitsForDown(event)}
+								isChosen={chosen.has(event.id)}
+								onToggle={toggle}
+							/>
 						))}
 					</ul>
 				</section>

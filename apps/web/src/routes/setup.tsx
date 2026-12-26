@@ -28,10 +28,9 @@ function Setup() {
 	const { data: setup, error } = useQuery(
 		orpc.setup.queryOptions({ refetchInterval: interval }),
 	);
-	const now = useNow();
 	if (!overview) return null;
 	return (
-		<Page name="Setup" title={setup ? arriving(setup, now) : "Setup"}>
+		<Page name="Setup" title={setup ? <Arriving setup={setup} /> : "Setup"}>
 			<Problem error={error} />
 			<StripeAddress stripe={overview.stripe} />
 			<Secret stripe={overview.stripe} />
@@ -44,7 +43,9 @@ function Setup() {
 	);
 }
 
-function arriving({ last }: SetupData, now: number) {
+/** On its own, so the clock doesn't draw all the forms again every second. */
+function Arriving({ setup: { last } }: { setup: SetupData }) {
+	const now = useNow();
 	if (!last) return "Nothing has arrived from Stripe yet.";
 	const ago = duration(now - last.received_at);
 	return last.held

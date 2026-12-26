@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { memo, useState } from "react";
 
 import { capital, count } from "@/lib/format";
 import { deliveryStatus } from "@/lib/status";
@@ -50,6 +50,31 @@ type Event = {
 	isDown: boolean;
 };
 
+/** 50 of them, with a link and a tooltip each. Only a changed one is drawn again. */
+const One = memo(function One(
+	props: Event & { hint: ReturnType<typeof makeHint> },
+) {
+	const { hint, id, name, status, fill, isDown } = props;
+	return (
+		<li className="popping origin-bottom">
+			<Hinted
+				hint={hint}
+				text={{ name, status: capital(status) }}
+				render={
+					<Link
+						to="/events/$id"
+						params={{ id }}
+						tabIndex={-1}
+						className="group block"
+					>
+						<Bar fill={fill} isDown={isDown} />
+					</Link>
+				}
+			/>
+		</li>
+	);
+});
+
 /**
  * Events as thin bars, oldest first. The same events are in lists below, so the
  * keyboard and screen readers skip these.
@@ -60,22 +85,7 @@ export function Strip({ bars }: { bars: Event[] }) {
 		<div aria-hidden="true">
 			<ol className={ROW}>
 				{bars.map(({ id, name, status, fill, isDown }) => (
-					<li key={id} className="popping origin-bottom">
-						<Hinted
-							hint={hint}
-							text={{ name, status: capital(status) }}
-							render={
-								<Link
-									to="/events/$id"
-									params={{ id }}
-									tabIndex={-1}
-									className="group block"
-								>
-									<Bar fill={fill} isDown={isDown} />
-								</Link>
-							}
-						/>
-					</li>
+					<One key={id} {...{ hint, id, name, status, fill, isDown }} />
 				))}
 			</ol>
 			<Hint hint={hint} />
@@ -84,7 +94,7 @@ export function Strip({ bars }: { bars: Event[] }) {
 }
 
 /** The latest events of one app. */
-export function Bars(props: {
+export const Bars = memo(function Bars(props: {
 	app: string;
 	events: EventRow[];
 	isDown: boolean;
@@ -115,7 +125,7 @@ export function Bars(props: {
 			<Strip bars={bars} />
 		</div>
 	);
-}
+});
 
 /** One small bar, next to words that say the same. */
 export function Mark({ fill, isDown }: { fill: Fill; isDown: boolean }) {

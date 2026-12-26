@@ -1,8 +1,10 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { memo } from "react";
+
 import { BarKey, Bars } from "@/components/bars";
 import { Button, HEADLINE, Problem, Section, Title } from "@/components/basics";
-import { EventLine } from "@/components/event-line";
+import { EventLine, type EventRow } from "@/components/event-line";
 import { FirstSteps } from "@/components/first-steps";
 import { Icon } from "@/components/icon";
 import { Roll } from "@/components/roll";
@@ -79,6 +81,9 @@ function Now() {
 	);
 }
 
+/** Always the same one, so the bars see that nothing changed. */
+const NONE: EventRow[] = [];
+
 /** An app, how it is doing, and its latest events as bars. */
 function AppLine(props: { app: App; overview: Overview; now: number }) {
 	const { app, overview, now } = props;
@@ -92,7 +97,7 @@ function AppLine(props: { app: App; overview: Overview; now: number }) {
 					{state}
 				</p>
 			</div>
-			<Bars app={app.id} events={events.data ?? []} isDown={isDown(app)} />
+			<Bars app={app.id} events={events.data ?? NONE} isDown={isDown(app)} />
 		</>
 	);
 }
@@ -219,7 +224,8 @@ function alertState(app: App, { hasAlertChannel }: Overview, now: number) {
 	return `If it still fails at ${time(app.alert_at)}, you get an alert.${place}`;
 }
 
-function LastOutage() {
+// The clock of this page ticks every second. These don't show it.
+const LastOutage = memo(function LastOutage() {
 	const { interval } = useOverview();
 	const { data } = useQuery(
 		orpc.outages.queryOptions({ refetchInterval: interval }),
@@ -243,9 +249,9 @@ function LastOutage() {
 			</Link>
 		</Section>
 	);
-}
+});
 
-function Latest() {
+const Latest = memo(function Latest() {
 	const { nameOf } = useOverview();
 	const events = useLatest();
 	return (
@@ -274,7 +280,7 @@ function Latest() {
 			)}
 		</Section>
 	);
-}
+});
 
 function More(props: {
 	to: "/events";

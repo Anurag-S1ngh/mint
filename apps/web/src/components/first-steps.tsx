@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { memo } from "react";
 
 import { orpc } from "@/lib/orpc";
 import { useOverview } from "@/lib/overview";
@@ -7,7 +8,7 @@ import { Section } from "./basics";
 import { Icon } from "./icon";
 
 /** For new visitors, until they have seen one outage come and go. */
-export function FirstSteps() {
+export const FirstSteps = memo(function FirstSteps() {
 	const { data, interval } = useOverview();
 	const outages = useQuery(
 		orpc.outages.queryOptions({ refetchInterval: interval }),
@@ -61,4 +62,4 @@ export function FirstSteps() {
 			</Section>
 		</div>
 	);
-}
+});

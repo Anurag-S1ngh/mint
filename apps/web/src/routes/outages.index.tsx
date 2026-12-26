@@ -2,10 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Bar, BarKey, ROW } from "@/components/bars";
 import { Page, Problem, Section } from "@/components/basics";
-import { count, time, useNow } from "@/lib/format";
+import { Happened } from "@/components/happened";
+import { count, time } from "@/lib/format";
 import { type client, orpc } from "@/lib/orpc";
 import { useOverview } from "@/lib/overview";
-import { whatHappened } from "@/lib/status";
 
 export const Route = createFileRoute("/outages/")({ component: OutagesPage });
 
@@ -16,7 +16,6 @@ function OutagesPage() {
 	const { data, error } = useQuery(
 		orpc.outages.queryOptions({ refetchInterval: interval }),
 	);
-	const now = useNow();
 	const open = data?.filter((outage) => !isOver(outage)) ?? [];
 	const past = data?.filter(isOver) ?? [];
 	return (
@@ -42,12 +41,12 @@ function OutagesPage() {
 			)}
 			{open.length > 0 && (
 				<Section title="Going on now">
-					<List outages={open} now={now} />
+					<List outages={open} />
 				</Section>
 			)}
 			{past.length > 0 && (
 				<Section title="Over">
-					<List outages={past} now={now} />
+					<List outages={past} />
 				</Section>
 			)}
 		</Page>
@@ -60,7 +59,7 @@ const isOver = (outage: Outage) =>
 const isAppDown = (outage: Outage) =>
 	outage.kind === "app_down" && !isOver(outage);
 
-function List({ outages, now }: { outages: Outage[]; now: number }) {
+function List({ outages }: { outages: Outage[] }) {
 	return (
 		<ul className="panel divide-line divide-y">
 			{outages.map((outage) => (
@@ -71,7 +70,7 @@ function List({ outages, now }: { outages: Outage[]; now: number }) {
 							params={{ id: outage.id }}
 							className={`heading flex min-h-8 items-center text-xl hover:underline ${isAppDown(outage) ? "text-down" : "hover:text-blue"}`}
 						>
-							{whatHappened(outage, now)}
+							<Happened outage={outage} />
 						</Link>
 						<p className="text-soft text-sm">
 							From {time(outage.started_at)}

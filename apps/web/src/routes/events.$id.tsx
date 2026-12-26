@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { memo, useState } from "react";
 
 import { Button, Copy, Page, Problem, Section } from "@/components/basics";
 import { who } from "@/components/event-line";
@@ -167,7 +167,7 @@ function outcome(one: Try, finishedAt: number) {
 	return `Failed: ${one.error ?? "no reply"} after ${took}`;
 }
 
-function Facts({ event }: { event: Event }) {
+const Facts = memo(function Facts({ event }: { event: Event }) {
 	const facts = [
 		["What", kind(event.type)],
 		["Customer", event.name],
@@ -200,7 +200,7 @@ function Facts({ event }: { event: Event }) {
 			))}
 		</dl>
 	);
-}
+});
 
 /** With more tries than this, the ones in the middle say nothing new. */
 const MOST_TRIES = 6;
@@ -302,7 +302,7 @@ function whatIsNext(delivery: Delivery, app: App | undefined, now: number) {
 /** A very long one would push everything else away and slow the page down. */
 const SHOWN = 1500;
 
-function Content({ event }: { event: Event }) {
+const Content = memo(function Content({ event }: { event: Event }) {
 	const [whole, setWhole] = useState(false);
 	const text = readable(event.body);
 	return (
@@ -324,7 +324,7 @@ function Content({ event }: { event: Event }) {
 			)}
 		</Section>
 	);
-}
+});
 
 function readable(body: string) {
 	try {
