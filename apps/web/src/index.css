@@ -140,31 +140,6 @@
 	}
 }
 
-/* A ring that keeps going out from a pill. */
-@utility ringing {
-	position: relative;
-
-	&::after {
-		content: "";
-		position: absolute;
-		inset: -10px;
-		border: 3px solid rgb(10 169 106 / 0.3);
-		border-radius: 999px;
-		animation: ringing 2.4s ease-in-out infinite;
-	}
-
-	&[data-on="false"]::after {
-		animation-play-state: paused;
-	}
-}
-
-@keyframes ringing {
-	50% {
-		scale: 1.04 1.12;
-		opacity: 0.35;
-	}
-}
-
 /* Cards pop in just before they come into view. Quick, so nobody waits for them. */
 @utility pop {
 	transition:
@@ -200,10 +175,6 @@
 	[data-seen="false"] &::before {
 		translate: 0 0;
 	}
-}
-
-@utility leaning {
-	transition: transform 120ms ease-out;
 }
 
 /* A new bar, once. */

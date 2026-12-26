@@ -30,25 +30,35 @@ export function EventLine({
 	status,
 	when = time(event.received_at),
 	mark,
+	isLink = true,
 }: {
 	event: Event;
 	status: string;
 	when?: string;
 	/** Its bar, where the list has no other. */
 	mark?: ReactNode;
+	/** Not in the recorded report: a visitor has no such event. */
+	isLink?: boolean;
 }) {
+	const name = (
+		<span className="line-clamp-2 min-w-0 break-words" dir="auto">
+			{who(event)}
+		</span>
+	);
 	return (
 		<div className="@container min-w-0 flex-1 py-2">
 			<div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 @3xl:grid-cols-[minmax(0,1fr)_20rem_6rem]">
-				<Link
-					to="/events/$id"
-					params={{ id: event.id }}
-					className="hover:text-blue flex min-h-8 items-center font-medium hover:underline"
-				>
-					<span className="line-clamp-2 min-w-0 break-words" dir="auto">
-						{who(event)}
-					</span>
-				</Link>
+				{isLink ? (
+					<Link
+						to="/events/$id"
+						params={{ id: event.id }}
+						className="hover:text-blue flex min-h-8 items-center font-medium hover:underline"
+					>
+						{name}
+					</Link>
+				) : (
+					<p className="flex min-h-8 items-center font-medium">{name}</p>
+				)}
 				<p className="text-right font-medium tabular-nums @3xl:col-start-3">
 					{money(event.amount, event.currency)}
 				</p>
