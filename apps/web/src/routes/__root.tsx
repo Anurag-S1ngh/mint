@@ -8,6 +8,7 @@ import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Problem } from "@/components/basics";
+import { Menu } from "@/components/menu";
 import { SpeedBanner } from "@/components/speed";
 import { Start } from "@/components/start";
 import { useOverview } from "@/lib/overview";
@@ -35,6 +36,9 @@ const TOOLS = [
 	["/test", "Test bench", "pill-dark"],
 	["/setup", "Setup", "pill-cream"],
 ] as const;
+
+/** On a phone only the test bench stays next to the menu. */
+const MENU = [...PAGES, ["/setup", "Setup"]] as const;
 
 function Root() {
 	const { pathname } = useLocation();
@@ -72,8 +76,8 @@ function Sandbox() {
 	}
 	return (
 		<Frame>
-			<header className="mb-8 flex flex-wrap items-center gap-x-8 sm:mb-12">
-				<div className="flex-1 sm:flex-none">
+			<header className="mb-8 flex items-center gap-x-8 sm:mb-12">
+				<div>
 					<Link
 						to="/start"
 						aria-label="Mint, back to the start page"
@@ -89,9 +93,9 @@ function Sandbox() {
 				</div>
 				<nav
 					aria-label="Pages"
-					className="contents items-center justify-between sm:flex sm:flex-1"
+					className="flex flex-1 items-center justify-end sm:justify-between"
 				>
-					<div className="order-1 mt-1 flex w-full gap-x-6 sm:order-none sm:mt-0 sm:w-auto sm:gap-x-7">
+					<div className="flex gap-x-7 max-sm:hidden">
 						{PAGES.map(([to, name]) => (
 							<Link
 								key={to}
@@ -117,11 +121,12 @@ function Sandbox() {
 								preload="viewport"
 								activeProps={{ className: "bg-blue text-white" }}
 								inactiveProps={{ className: look }}
-								className="pill px-3.5 sm:px-5"
+								className={`pill ${to === "/setup" ? "max-sm:hidden" : ""}`}
 							>
 								{name}
 							</Link>
 						))}
+						<Menu pages={MENU} />
 					</div>
 				</nav>
 			</header>

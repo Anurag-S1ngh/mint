@@ -1,10 +1,8 @@
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Menu } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { OUTAGE } from "@/lib/recorded";
 import { type Fill, look } from "./bars";
-
-const PAGES = ["Now", "Events", "Outages"];
 
 /**
  * A page of a sandbox, on a phone. All its sizes are in em, so it grows and
@@ -12,8 +10,6 @@ const PAGES = ["Now", "Events", "Outages"];
  */
 export function Phone(props: {
 	at: number;
-	/** The one of the menu that is open. */
-	page?: string;
 	title: string;
 	children: ReactNode;
 }) {
@@ -25,7 +21,7 @@ export function Phone(props: {
 			<div className="bg-night relative h-full rounded-[2.9em] p-[0.2em] shadow-[0_1.2em_3em_rgb(52_52_51/0.14)]">
 				<div className="text-ink h-full rounded-[2.7em] bg-white px-[1.45em] py-[1em]">
 					<Bar at={props.at} />
-					<p className="mt-[1.2em] flex items-center gap-[1em] font-medium">
+					<p className="mt-[0.85em] flex items-center gap-[0.5em] font-medium">
 						<span className="heading flex flex-1 items-center text-[1.25em] font-bold">
 							<ChevronLeft
 								strokeWidth={2.5}
@@ -33,20 +29,14 @@ export function Phone(props: {
 							/>
 							Mint
 						</span>
-						{PAGES.map((page) => (
-							<span
-								key={page}
-								className={
-									page === props.page
-										? "decoration-blue underline decoration-[0.2em] underline-offset-[0.45em]"
-										: "text-soft"
-								}
-							>
-								{page}
-							</span>
-						))}
+						<span className="bg-night flex h-[2.5em] items-center rounded-full px-[1.1em] text-white">
+							Test bench
+						</span>
+						<span className="bg-cream flex size-[2.5em] items-center justify-center rounded-full">
+							<Menu strokeWidth={2.25} className="size-[1.2em]" />
+						</span>
 					</p>
-					<p className="heading mt-[1.1em] text-[1.65em] leading-[1.15] text-balance">
+					<p className="heading mt-[0.89em] text-[1.65em] leading-[1.15] text-balance">
 						{props.title}
 					</p>
 					{props.children}

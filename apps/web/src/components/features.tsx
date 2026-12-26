@@ -176,7 +176,7 @@ function Alerts() {
 
 function Finder() {
 	return (
-		<Phone page="Events" title="Events" at={OUTAGE.settled_at}>
+		<Phone title="Events" at={OUTAGE.settled_at}>
 			<p className="text-soft mt-[1em] flex items-center gap-[0.6em] rounded-full border border-[#8a8785] px-[1.1em] py-[0.6em] whitespace-nowrap">
 				<Search strokeWidth={2.5} className="size-[1.1em] shrink-0" />
 				Customer, email, order

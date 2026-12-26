@@ -46,7 +46,6 @@ export function Steps() {
 function Saved() {
 	return (
 		<Phone
-			page="Now"
 			at={OUTAGE.recovered_at}
 			title={`${app} is down. ${count(events, "event")} are saved and waiting.`}
 		>
@@ -79,7 +78,7 @@ function Retried() {
 	const saved = OUTAGE.began + (FIRST?.arrived ?? 0);
 	const gotIt = OUTAGE.began + (FIRST?.delivered ?? 0);
 	return (
-		<Phone page="Events" at={OUTAGE.settled_at} title={`${app} is back.`}>
+		<Phone at={OUTAGE.settled_at} title={`${app} is back.`}>
 			<p className="text-soft mt-[0.5em]">
 				One of the {count(events, "event")} that waited.
 			</p>
@@ -132,7 +131,7 @@ function Moment(props: {
 
 function Delivered() {
 	return (
-		<Phone page="Now" at={OUTAGE.settled_at} title="Nothing needs you.">
+		<Phone at={OUTAGE.settled_at} title="Nothing needs you.">
 			<Panel>
 				<p className="heading text-[1.3em]">{app}</p>
 				<p className="text-soft mt-[0.2em]">
