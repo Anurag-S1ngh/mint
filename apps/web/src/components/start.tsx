@@ -1,4 +1,4 @@
-import { useSmoothScroll } from "@/lib/motion";
+import { useSeen, useSmoothScroll } from "@/lib/motion";
 import { Affected } from "./affected";
 import { Problem, Title } from "./basics";
 import { Closing } from "./closing";
@@ -13,6 +13,11 @@ import { Steps } from "./steps";
 export function Start() {
 	const demo = useDemo();
 	useSmoothScroll();
+	// The end of the sheet, once it is a quarter up the screen or anywhere above:
+	// the last part lies behind it, so nobody sees that one any earlier.
+	const { ref: end, "data-seen": isUncovered } = useSeen<HTMLDivElement>(
+		"99999px 0px -25% 0px",
+	);
 	return (
 		<main className="curtain">
 			<div>
@@ -25,8 +30,9 @@ export function Start() {
 				<Features />
 				<Safety />
 				<Questions />
+				<div ref={end} />
 			</div>
-			<Closing demo={demo} parts={PARTS} />
+			<Closing demo={demo} parts={PARTS} isUncovered={isUncovered} />
 		</main>
 	);
 }

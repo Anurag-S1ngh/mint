@@ -43,10 +43,10 @@ export function useInView<T extends Element>() {
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
 
-/** Whether the visitor asked their device for less motion. */
-export const useReducedMotion = () =>
 export const isReducedMotion = () => window.matchMedia(REDUCED).matches;
 
+/** Whether the visitor asked their device for less motion. */
+export const useReducedMotion = () =>
 	useSyncExternalStore((onChange) => {
 		const query = window.matchMedia(REDUCED);
 		query.addEventListener("change", onChange);

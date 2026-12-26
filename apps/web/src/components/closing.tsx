@@ -5,10 +5,14 @@ import { type Demo, DemoButton } from "./demo";
 export function Closing(props: {
 	demo: Demo;
 	parts: readonly (readonly [to: string, name: string])[];
+	isUncovered: boolean;
 }) {
 	const { demo, parts } = props;
 	return (
-		<div className="blocks grain relative isolate flex min-h-lvh flex-col overflow-hidden text-white">
+		<div
+			data-seen={props.isUncovered}
+			className="blocks grain relative isolate flex min-h-lvh flex-col overflow-hidden text-white"
+		>
 			<section className="mx-auto flex max-w-4xl flex-1 flex-col items-center justify-center px-10 py-10 text-center">
 				<Heading isLast>Break an app and watch nothing get lost</Heading>
 				<p className="mt-4 max-w-md text-base leading-relaxed text-pretty">
