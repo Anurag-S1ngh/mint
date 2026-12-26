@@ -70,7 +70,7 @@ I chose the stack and made the product decisions, and wrote the decisions and te
 
 The extra "Riya adds her own app" feature was suggested by a separate AI reviewer I used to check my work. I decided to build it and tested it.
 
-Hours spent: [fill in your rough total].
+Hours spent: about 4 hours of my own time over 3 days, plus the AI agent's working time.
 
 ## Try it
 
