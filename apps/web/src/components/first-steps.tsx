@@ -46,7 +46,7 @@ export const FirstSteps = memo(function FirstSteps(props: {
 	return (
 		<Section title="Try it in 3 steps">
 			<div className="panel p-5 sm:p-7">
-				<ol className="divide-line grid divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+				<ol className="divide-line isolate grid divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
 					<Step
 						title={`Break ${name}`}
 						text={
@@ -117,6 +117,8 @@ function Step(props: {
 	delivered: number;
 }) {
 	const { title, text, isDone, control, delivered } = props;
+	// Only what happens while someone looks moves.
+	const [first] = useState({ isDone, isNext: Boolean(control) });
 	const inside = (
 		<>
 			<span aria-hidden="true" className="flex h-7 max-w-40 gap-[3px]">
@@ -142,7 +144,7 @@ function Step(props: {
 						<Check
 							aria-hidden="true"
 							strokeWidth={3}
-							className="text-blue size-4 shrink-0"
+							className={`text-blue size-4 shrink-0 ${first.isDone ? "" : "ticking"}`}
 						/>
 						<span className="sr-only">, done</span>
 					</>
@@ -167,8 +169,12 @@ function Step(props: {
 					hash={control}
 					// The test bench does it, once the control is there.
 					hashScrollIntoView={false}
-					className="group outline-blue -m-3 block rounded-2xl bg-white p-3 outline-2"
+					className="group relative -m-3 block rounded-2xl p-3"
 				>
+					<span
+						aria-hidden="true"
+						className={`outline-blue absolute inset-0 -z-1 rounded-2xl bg-white outline-2 ${first.isNext ? "" : "stepping"}`}
+					/>
 					{inside}
 				</Link>
 			) : (
