@@ -10,7 +10,7 @@ import { Hint, Hinted, makeHint } from "./hint";
 export type Fill = "delivered" | "waiting" | "unsent";
 
 /** How tall a bar is says the same as its colour. */
-function look(fill: Fill, isDown: boolean) {
+export function look(fill: Fill, isDown: boolean) {
 	if (fill === "delivered") return "h-full bg-blue";
 	if (fill === "unsent") return "h-1/4 bg-soft/50";
 	return `h-1/2 ${isDown ? "bg-down" : "bg-blue/45"}`;

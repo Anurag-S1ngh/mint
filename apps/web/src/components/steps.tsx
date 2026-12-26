@@ -1,15 +1,15 @@
-import { Check } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
-import { count, duration } from "@/lib/format";
+import { count, duration, time } from "@/lib/format";
 import { useSeen } from "@/lib/motion";
 import { EVENTS, OUTAGE, TRIES } from "@/lib/recorded";
 import { Heading } from "./basics";
 import { Icon } from "./icon";
-import { Phone } from "./phone";
+import { Panel, Phone, PhoneBars } from "./phone";
 
 /** Up to when it worked again: what had arrived, and what the app had. */
 const UNTIL = OUTAGE.recovered_at - OUTAGE.began;
+const LASTED = duration(OUTAGE.recovered_at - OUTAGE.started_at);
 const ARRIVED = EVENTS.filter((event) => event.arrived < UNTIL);
 
 export function Steps() {
@@ -31,11 +31,22 @@ export function Steps() {
 					color="text-blue"
 					text="Mint saves every webhook before it sends it on."
 				>
-					<Phone title={OUTAGE.app} at={OUTAGE.recovered_at}>
-						<p className="mt-[0.2em] text-[#ff8a5c]">
-							Down. {OUTAGE.events} waiting, sent as soon as it works.
-						</p>
-						<Events filled={ARRIVED.map((event) => event.delivered < UNTIL)} />
+					<Phone
+						page="Now"
+						at={OUTAGE.recovered_at}
+						title={`${OUTAGE.app} has been failing for ${LASTED}. ${count(OUTAGE.events, "event")} are saved and waiting.`}
+					>
+						<Panel>
+							<p className="heading text-[1.25em]">{OUTAGE.app}</p>
+							<p className="text-down font-medium">
+								Down. {OUTAGE.events} waiting, sent as soon as it works.
+							</p>
+							<PhoneBars
+								fills={ARRIVED.map((event) =>
+									event.delivered < UNTIL ? "delivered" : "waiting",
+								)}
+							/>
+						</Panel>
 					</Phone>
 				</Step>
 				<Step
@@ -45,18 +56,20 @@ export function Steps() {
 					color="text-soft"
 					text={`This event took ${count(TRIES.count, "try", "tries")} over ${duration(TRIES.took)}, until ${OUTAGE.app} had it.`}
 				>
-					<Phone title={OUTAGE.app} at={OUTAGE.recovered_at}>
-						<div className="mt-[0.9em] rounded-[1.2em] bg-white p-[0.9em]">
+					<Phone
+						page="Events"
+						at={OUTAGE.settled_at}
+						title={`${OUTAGE.app} got it.`}
+					>
+						<Panel>
 							<Tries />
-						</div>
-						<div className="mt-[0.6em] rounded-[1.2em] bg-[#1f1f1e] p-[0.9em] text-center leading-tight">
-							<p className="text-[1.5em] font-semibold">
-								{count(TRIES.count, "try", "tries")}
+							<p className="mt-[1.1em] flex justify-between font-medium">
+								Got it
+								<span className="text-soft font-normal">
+									{time(OUTAGE.settled_at)}
+								</span>
 							</p>
-							<p className="mt-[0.2em] text-[#a3a19d]">
-								{duration(TRIES.took)}
-							</p>
-						</div>
+						</Panel>
 					</Phone>
 				</Step>
 				<Step
@@ -66,16 +79,19 @@ export function Steps() {
 					color="text-[#087a4c]"
 					text="The waiting events send by themselves as soon as it works again."
 				>
-					<Phone title={OUTAGE.app} at={OUTAGE.settled_at}>
-						<div className="mt-[0.9em] rounded-[1.2em] bg-[#1f1f1e] py-[1.1em] text-center">
-							<p className="text-[3.6em] leading-none font-semibold tracking-tight">
-								{OUTAGE.delivered}
+					<Phone page="Now" at={OUTAGE.settled_at} title="Nothing needs you.">
+						<Panel>
+							<p className="heading text-[1.25em]">{OUTAGE.app}</p>
+							<p className="text-soft">
+								Working. It has everything we sent it.
 							</p>
-							<p className="mt-[0.5em] text-[#a3a19d]">events delivered</p>
-						</div>
-						<Events
-							filled={Array.from({ length: OUTAGE.delivered }, () => true)}
-						/>
+							<PhoneBars fills={ARRIVED.map(() => "delivered")} />
+						</Panel>
+						<p className="heading mt-[1.1em] text-[1.25em]">Last outage</p>
+						<p className="mt-[0.3em]">
+							{OUTAGE.app} was down for {LASTED}. {OUTAGE.delivered} of{" "}
+							{count(OUTAGE.events, "event")} delivered.
+						</p>
 					</Phone>
 				</Step>
 			</ol>
@@ -121,22 +137,6 @@ function Step(props: {
 	);
 }
 
-/** One bar for each event, as in the app. */
-function Events({ filled }: { filled: boolean[] }) {
-	return (
-		<div className="mt-[1.2em] grid grid-cols-10 gap-y-[0.9em]">
-			{filled.map((isFilled, index) => (
-				<span
-					// biome-ignore lint/suspicious/noArrayIndexKey: nothing else tells them apart
-					key={index}
-					style={{ "--delay": `${index * 8}ms` } as CSSProperties}
-					className={`pop mx-auto w-[0.55em] origin-bottom self-end rounded-full ${isFilled ? "h-[3.4em] bg-[#4d57ff]" : "h-[1.7em] bg-[#ff8a5c]"}`}
-				/>
-			))}
-		</div>
-	);
-}
-
 /** Round the event, one piece for each try. The last one got through. */
 function Tries() {
 	const piece = 360 / TRIES.count;
@@ -146,32 +146,27 @@ function Tries() {
 		return `${(Math.cos(angle) * 100).toFixed(2)} ${(Math.sin(angle) * 100).toFixed(2)}`;
 	};
 	return (
-		<svg aria-hidden="true" viewBox="-120 -120 240 240" className="w-full">
-			{Array.from({ length: TRIES.count }, (_, index) => {
-				const d = `M${point(index * piece + 11)}A100 100 0 0 1 ${point((index + 1) * piece - 11)}`;
-				const isLast = index === TRIES.count - 1;
-				return (
-					<g
+		<div className="relative">
+			<svg aria-hidden="true" viewBox="-114 -114 228 228" className="w-full">
+				{Array.from({ length: TRIES.count }, (_, index) => (
+					<path
 						// biome-ignore lint/suspicious/noArrayIndexKey: its place is what it is
 						key={index}
-						className="pop"
+						className={`pop ${index === TRIES.count - 1 ? "stroke-blue" : "stroke-blue/20"}`}
 						style={{ "--delay": `${100 + index * 50}ms` } as CSSProperties}
+						d={`M${point(index * piece + 10)}A100 100 0 0 1 ${point((index + 1) * piece - 10)}`}
 						fill="none"
 						strokeLinecap="round"
-					>
-						<path d={d} stroke="var(--color-blue)" strokeWidth="24" />
-						{!isLast && <path d={d} stroke="#fff" strokeWidth="16" />}
-					</g>
-				);
-			})}
-			<Check
-				x="-34"
-				y="-34"
-				width="68"
-				height="68"
-				stroke="var(--color-blue)"
-				strokeWidth="2.5"
-			/>
-		</svg>
+						strokeWidth="22"
+					/>
+				))}
+			</svg>
+			<div className="absolute inset-0 flex flex-col items-center justify-center">
+				<p className="heading text-[2.4em] leading-none">
+					{count(TRIES.count, "try", "tries")}
+				</p>
+				<p className="text-soft mt-[0.5em]">over {duration(TRIES.took)}</p>
+			</div>
+		</div>
 	);
 }

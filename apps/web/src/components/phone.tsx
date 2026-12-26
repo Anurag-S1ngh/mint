@@ -1,20 +1,53 @@
-import type { ReactNode } from "react";
+import { ChevronLeft } from "lucide-react";
+import type { CSSProperties, ReactNode } from "react";
 
-/** All its sizes are in em, so it grows and shrinks with its card. */
+import { type Fill, look } from "./bars";
+
+const PAGES = ["Now", "Events", "Outages"];
+
+/**
+ * A page of a sandbox, on a phone. All its sizes are in em, so it grows and
+ * shrinks with its card. A wide card sets --em to show more of it.
+ */
 export function Phone(props: {
 	at: number;
+	/** The one of the menu that is open. */
+	page?: string;
 	title: string;
 	children: ReactNode;
 }) {
 	return (
-		<div className="relative mt-[7cqw] h-[36em] w-[18.5em] shrink-0 text-[3.6cqw] leading-normal text-white">
-			<span className="absolute top-[7em] -left-[0.2em] h-[1.6em] w-[1em] rounded-[0.2em] bg-[#4a4a47]" />
-			<span className="absolute top-[10em] -left-[0.2em] h-[3em] w-[1em] rounded-[0.2em] bg-[#4a4a47]" />
-			<span className="absolute top-[11em] -right-[0.2em] h-[4.6em] w-[1em] rounded-[0.2em] bg-[#4a4a47]" />
-			<div className="relative h-full rounded-[3.3em] bg-linear-to-br from-[#8a8a85] via-[#3b3b39] to-[#6f6f6a] p-[0.2em]">
-				<div className="flex h-full flex-col rounded-[3.1em] border-[0.35em] border-black bg-[#0c0c0c] px-[1.4em] py-[0.9em]">
+		<div className="relative mt-[7cqw] h-[40em] w-[19.5em] shrink-0 leading-[1.45] text-[length:var(--em,3.6cqw)]">
+			<span className="bg-night absolute top-[7em] -left-[0.15em] h-[1.6em] w-[1em] rounded-[0.2em]" />
+			<span className="bg-night absolute top-[10em] -left-[0.15em] h-[3em] w-[1em] rounded-[0.2em]" />
+			<span className="bg-night absolute top-[11em] -right-[0.15em] h-[4.6em] w-[1em] rounded-[0.2em]" />
+			<div className="bg-night shadow-soft relative h-full rounded-[3.2em] p-[0.45em]">
+				<div className="text-ink h-full rounded-[2.8em] bg-white px-[1.2em] py-[0.8em]">
 					<Bar at={props.at} />
-					<p className="mt-[1em] text-[1.35em] font-semibold">{props.title}</p>
+					<p className="mt-[1.2em] flex items-center gap-[1em] font-medium">
+						<span className="heading flex flex-1 items-center text-[1.25em] font-bold">
+							<ChevronLeft
+								strokeWidth={2.5}
+								className="text-soft -ml-[0.2em] size-[1em]"
+							/>
+							Mint
+						</span>
+						{PAGES.map((page) => (
+							<span
+								key={page}
+								className={
+									page === props.page
+										? "decoration-blue underline decoration-[0.2em] underline-offset-[0.45em]"
+										: "text-soft"
+								}
+							>
+								{page}
+							</span>
+						))}
+					</p>
+					<p className="heading mt-[1.1em] text-[1.65em] leading-[1.15] text-balance">
+						{props.title}
+					</p>
 					{props.children}
 				</div>
 			</div>
@@ -22,10 +55,39 @@ export function Phone(props: {
 	);
 }
 
+/** A cream part of the page. */
+export function Panel({ children }: { children: ReactNode }) {
+	return (
+		<div className="bg-cream mt-[1.2em] rounded-[1.3em] p-[1.1em]">
+			{children}
+		</div>
+	);
+}
+
+/** The events of an app, 15 to a row. */
+export function PhoneBars({ fills }: { fills: Fill[] }) {
+	return (
+		<div className="mt-[0.9em] grid grid-cols-[repeat(15,minmax(0,1fr))] gap-y-[0.6em]">
+			{fills.map((fill, index) => (
+				<span
+					// biome-ignore lint/suspicious/noArrayIndexKey: nothing else tells them apart
+					key={index}
+					className="flex h-[2.6em] items-end justify-center"
+				>
+					<span
+						style={{ "--delay": `${index * 8}ms` } as CSSProperties}
+						className={`pop w-[70%] origin-bottom rounded-full ${look(fill, true)}`}
+					/>
+				</span>
+			))}
+		</div>
+	);
+}
+
 /** The top of the phone. */
 function Bar({ at }: { at: number }) {
 	return (
-		<div className="flex items-center justify-between px-[0.6em] font-semibold">
+		<div className="flex items-center justify-between px-[0.8em] font-semibold">
 			<span className="w-[4em]">
 				{new Date(at).toLocaleTimeString(undefined, {
 					hour: "numeric",
@@ -33,16 +95,16 @@ function Bar({ at }: { at: number }) {
 					hourCycle: "h23",
 				})}
 			</span>
-			<span className="h-[1.5em] w-[5em] rounded-full bg-black" />
+			<span className="bg-night h-[1.5em] w-[5em] rounded-full" />
 			<span className="flex w-[4em] items-end justify-end gap-[0.15em]">
 				{[0.35, 0.5, 0.65, 0.8].map((height) => (
 					<span
 						key={height}
-						className="w-[0.2em] rounded-full bg-white"
+						className="bg-ink w-[0.2em] rounded-full"
 						style={{ height: `${height}em` }}
 					/>
 				))}
-				<span className="ml-[0.3em] h-[0.8em] w-[1.6em] rounded-[0.25em] bg-white" />
+				<span className="bg-ink ml-[0.3em] h-[0.8em] w-[1.6em] rounded-[0.25em]" />
 			</span>
 		</div>
 	);

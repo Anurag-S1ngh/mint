@@ -6,7 +6,7 @@ import { count, duration, money, time } from "@/lib/format";
 import { useSeen } from "@/lib/motion";
 import { EVENTS, OUTAGE, ROWS } from "@/lib/recorded";
 import { Heading } from "./basics";
-import { Phone } from "./phone";
+import { Panel, Phone } from "./phone";
 
 /** One thing Mint does, next to a picture of it. */
 export function Feature(props: {
@@ -114,7 +114,7 @@ function Waits() {
 						className="flex h-full w-[12cqw] flex-col items-center justify-end gap-[3cqw]"
 					>
 						<span
-							className="pop bg-blue w-[1.6cqw] origin-bottom rounded-full"
+							className="pop bg-blue w-[7cqw] origin-bottom rounded-[2.4cqw]"
 							style={
 								{
 									height: `${((index + 1) / retryAfter.length) * 100}%`,
@@ -157,14 +157,16 @@ function Alerts() {
 			{messages.map(({ at, text }, index) => (
 				<div
 					key={at}
-					className="pop mt-[0.8em] rounded-[1.2em] bg-[#1f1f1e] p-[1.1em]"
+					className="pop"
 					style={{ "--delay": `${index * 80}ms` } as CSSProperties}
 				>
-					<p className="flex items-baseline justify-between">
-						<span className="font-semibold">Mint</span>
-						<span className="text-[0.85em] text-[#a3a19d]">{time(at)}</span>
-					</p>
-					<p className="mt-[0.3em] text-[#d6d4d0]">{text}</p>
+					<Panel>
+						<p className="flex items-baseline justify-between">
+							<span className="font-semibold">Mint</span>
+							<span className="text-soft text-[0.9em]">{time(at)}</span>
+						</p>
+						<p className="mt-[0.3em]">{text}</p>
+					</Panel>
 				</div>
 			))}
 		</Phone>
@@ -173,31 +175,32 @@ function Alerts() {
 
 function Finder() {
 	return (
-		<Phone title="Events" at={OUTAGE.settled_at}>
-			<p className="mt-[0.8em] flex items-center gap-[0.6em] rounded-full bg-[#1f1f1e] px-[1.1em] py-[0.7em] whitespace-nowrap text-[#a3a19d]">
+		<Phone page="Events" title="Events" at={OUTAGE.settled_at}>
+			<p className="text-soft mt-[1em] flex items-center gap-[0.6em] rounded-full border border-[#8a8785] px-[1.1em] py-[0.6em] whitespace-nowrap">
 				<Search strokeWidth={2.5} className="size-[1.1em] shrink-0" />
 				Customer, email, order
 			</p>
-			<ul className="mt-[0.6em]">
-				{ROWS.map((row, index) => (
-					<li
-						key={row.id}
-						className="pop flex items-center gap-[0.8em] border-[#2a2a29] py-[0.85em] not-first:border-t"
-						style={{ "--delay": `${index * 40}ms` } as CSSProperties}
-					>
-						<span className="h-[2.4em] w-[0.3em] rounded-full bg-[#4d57ff]" />
-						<span className="min-w-0 flex-1">
-							<span className="flex justify-between gap-[0.6em] font-semibold">
-								<span className="truncate">{row.name}</span>
-								{money(row.amount, row.currency)}
+			<Panel>
+				<ul className="-my-[0.6em]">
+					{ROWS.map((row) => (
+						<li
+							key={row.id}
+							className="border-line flex items-center gap-[0.8em] py-[0.7em] not-first:border-t"
+						>
+							<span className="bg-blue h-[2.4em] w-[0.5em] rounded-full" />
+							<span className="min-w-0 flex-1">
+								<span className="flex justify-between gap-[0.6em] font-medium">
+									<span className="truncate">{row.name}</span>
+									{money(row.amount, row.currency)}
+								</span>
+								<span className="text-soft block text-[0.9em]">
+									{row.order_number}
+								</span>
 							</span>
-							<span className="block text-[0.9em] text-[#a3a19d]">
-								{row.order_number}
-							</span>
-						</span>
-					</li>
-				))}
-			</ul>
+						</li>
+					))}
+				</ul>
+			</Panel>
 		</Phone>
 	);
 }
