@@ -29,7 +29,7 @@ export function Timeline(props: { moments: Moment[]; exact?: boolean }) {
 						{next && (
 							<span
 								aria-hidden="true"
-								className="bg-cream-dark absolute top-6 -bottom-0.5 left-0.5 w-0.5"
+								className="bg-cream-dark absolute top-6 -bottom-0.5 left-[3px] w-0.5"
 							/>
 						)}
 						<span className="in-[.panel]:bg-cream relative mt-1 self-start bg-white">

@@ -9,11 +9,11 @@ import { Hint, Hinted, makeHint } from "./hint";
 /** "unsent" is held, came twice, or goes to no app: nothing waits for it. */
 export type Fill = "delivered" | "waiting" | "unsent";
 
-/** How tall a bar is says the same as its colour. */
+/** Filled once delivered, an outline while it waits. */
 export function look(fill: Fill, isDown: boolean) {
 	if (fill === "delivered") return "h-full bg-blue";
-	if (fill === "unsent") return "h-1/4 bg-soft/50";
-	return `h-1/2 ${isDown ? "bg-down" : "bg-blue/45"}`;
+	if (fill === "unsent") return "h-full bg-soft/35";
+	return `h-full border-[1.5px] ${isDown ? "border-down" : "border-blue"}`;
 }
 
 /** An event as a whole: delivered once every app that wants it has it. */
@@ -120,7 +120,7 @@ export function Bars(props: {
 /** One small bar, next to words that say the same. */
 export function Mark({ fill, isDown }: { fill: Fill; isDown: boolean }) {
 	return (
-		<span aria-hidden="true" className="flex h-4 w-1.5 shrink-0 items-end">
+		<span aria-hidden="true" className="flex h-4 w-2 shrink-0">
 			<span className={`w-full rounded-[2px] ${look(fill, isDown)}`} />
 		</span>
 	);
@@ -129,7 +129,7 @@ export function Mark({ fill, isDown }: { fill: Fill; isDown: boolean }) {
 /** Says what the bars mean, next to where they are first seen. */
 export function BarKey(props: {
 	isDown: boolean;
-	/** Some of the short ones, which we stopped retrying. */
+	/** Some of the outlined ones, which we stopped retrying. */
 	needsYou?: boolean;
 	/** Some still go out by themselves. */
 	waiting?: boolean;
