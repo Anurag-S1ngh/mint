@@ -21,16 +21,13 @@ export function Phone(props: {
 			<div className="bg-night relative h-full rounded-[2.9em] p-[0.2em] shadow-[0_1.2em_3em_rgb(52_52_51/0.14)]">
 				<div className="text-ink h-full rounded-[2.7em] bg-white px-[1.45em] py-[1em]">
 					<Bar at={props.at} />
-					<p className="mt-[0.85em] flex items-center gap-[0.5em] font-medium">
+					<p className="mt-[0.85em] flex items-center font-medium">
 						<span className="heading flex flex-1 items-center text-[1.25em] font-bold">
 							<ChevronLeft
 								strokeWidth={2.5}
 								className="text-soft -ml-[0.2em] size-[1em]"
 							/>
 							Mint
-						</span>
-						<span className="bg-night flex h-[2.5em] items-center rounded-full px-[1.1em] text-white">
-							Test bench
 						</span>
 						<span className="bg-cream flex size-[2.5em] items-center justify-center rounded-full">
 							<Menu strokeWidth={2.25} className="size-[1.2em]" />

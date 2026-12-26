@@ -37,7 +37,7 @@ const TOOLS = [
 	["/setup", "Setup", "pill-cream"],
 ] as const;
 
-/** On a phone only the test bench stays next to the menu. */
+/** What the menu of a phone lists above the test bench. */
 const MENU = [...PAGES, ["/setup", "Setup"]] as const;
 
 function Root() {
@@ -113,7 +113,7 @@ function Sandbox() {
 							</Link>
 						))}
 					</div>
-					<div className="flex gap-2">
+					<div className="flex gap-2 max-sm:hidden">
 						{TOOLS.map(([to, name, look]) => (
 							<Link
 								key={to}
@@ -121,13 +121,13 @@ function Sandbox() {
 								preload="viewport"
 								activeProps={{ className: "bg-blue text-white" }}
 								inactiveProps={{ className: look }}
-								className={`pill ${to === "/setup" ? "max-sm:hidden" : ""}`}
+								className="pill"
 							>
 								{name}
 							</Link>
 						))}
-						<Menu pages={MENU} />
 					</div>
+					<Menu pages={MENU} />
 				</nav>
 			</header>
 			<main>

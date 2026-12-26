@@ -10,6 +10,10 @@ export function Menu({ pages }: { pages: Pages }) {
 	const { pathname } = useLocation();
 	const [open, setOpen] = useState(false);
 	const isLeaving = useRef(false);
+	const pick = (to: string) => {
+		isLeaving.current = to !== pathname;
+		setOpen(false);
+	};
 	return (
 		<Popover.Root
 			// A tap outside only closes it, and never presses what is there.
@@ -57,15 +61,24 @@ export function Menu({ pages }: { pages: Pages }) {
 										activeOptions={{ exact: to === "/", includeSearch: false }}
 										activeProps={{ className: "text-blue" }}
 										className="hover:bg-cream active:bg-cream flex min-h-14 items-center rounded-[14px] px-4 text-lg font-medium"
-										onClick={() => {
-											isLeaving.current = to !== pathname;
-											setOpen(false);
-										}}
+										onClick={() => pick(to)}
 									>
 										{name}
 									</Link>
 								</li>
 							))}
+							<li className="p-2">
+								<Link
+									to="/test"
+									preload="viewport"
+									activeProps={{ className: "bg-blue text-white" }}
+									inactiveProps={{ className: "pill-dark" }}
+									className="pill min-h-12 w-full text-base"
+									onClick={() => pick("/test")}
+								>
+									Test bench
+								</Link>
+							</li>
 						</ul>
 					</Popover.Popup>
 				</Popover.Positioner>
