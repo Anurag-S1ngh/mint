@@ -414,24 +414,6 @@
 	}
 }
 
-/* Two states in the same place: the first until it was seen, then the other. */
-@utility until-seen {
-	opacity: 0;
-	transition: opacity 120ms var(--delay);
-
-	[data-seen="false"] & {
-		opacity: 1;
-	}
-}
-
-@utility once-seen {
-	transition: opacity 200ms calc(var(--delay) + 80ms);
-
-	[data-seen="false"] & {
-		opacity: 0;
-	}
-}
-
 /* A bar that grows out of its line. What is around it cuts it off. */
 @utility rising {
 	transition: translate 350ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--delay);
