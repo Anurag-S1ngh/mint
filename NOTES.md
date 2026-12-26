@@ -11,7 +11,7 @@ were read from the linked pages on 24–25 December 2026 and may change.
 - **Check every new name is unused before its first deploy.** Alchemy silently reuses a D1
   database that already has the same name, and uploading a Worker overwrites one with the
   same name. Everything we create starts with `mint-`.
-- Deployed so far: `mint-intake`, `mint-delivery`, `mint-test-app` and `mint-db`. Deploy anything else only when
+- Deployed so far: `mint-intake`, `mint-delivery`, `mint-test-app`, `mint-web` and `mint-db`. Deploy anything else only when
   asked.
 - Build on the free plan. Its daily limits are shared by the whole account.
 - Due 28 December 2026. Paxel runs last, after the build.
@@ -221,7 +221,7 @@ The service binding also worked 3 of 3 times. So the [fetch page][fetch] is righ
 [custom domains page][domains] is wrong or out of date for this case. Deliver through the
 public address, so test apps and Riya's own apps take the same path.
 
-Still to test: whether private addresses and redirects are really blocked.
+Private addresses and redirects are really blocked: see "Step 7 live".
 
 ### Intake rewritten in plain Worker code, same day
 
@@ -794,7 +794,7 @@ Deployed database, intake, delivery, test app and web. Later intake alone, for a
 - **Database reads:** 81% of the day's reads came from one query in our check scripts, which looked at every event once a second. It uses the index now: 257 rows instead of 3,189. The product was not the cause. After the tests: 4.2 of 5 million reads and 79,000 of 100,000 writes in 24 hours.
 - Two crash tests hit their 60 s limit when everything ran at once, and passed alone in 41 and 44 s.
 
-### Fewer database writes, and step 7 (built locally on 25 Dec, not deployed)
+### Fewer database writes, and step 7 (built 25 Dec, deployed 26 Dec)
 
 Rows written per event for two apps, measured locally with the real queries:
 
@@ -813,9 +813,42 @@ Rows written per event for two apps, measured locally with the real queries:
 - Refused: anything but https, IP addresses in any spelling, local names, ports, passwords, Mint's own addresses. Redirects are never followed.
 - A code works for 30 minutes and 5 guesses. A demo can ask for 10 codes a day and add 2 apps.
 - We show the status an app answers with, never its reply.
-- **Only testable once deployed:** a public name that points to a private address. Cloudflare refuses that when it connects; the local version does not.
+- **Only testable once deployed:** a public name that points to a private address. Cloudflare refuses that when it connects; the local version does not. Tested, see below.
 - **Removing one** stops everything that waits for it, in one transaction, and closes its outage. The app is only marked as removed, so its past events, tries and reports stay and keep its name.
 - **Known limit:** an app can't be edited. Remove it and add it again.
+
+### Step 7 live (26 Dec, deployed 02:50 UTC)
+
+Deployed commit `2353111`: database, delivery, intake and web. `mint-test-app` kept its version. The new design was not part of it.
+
+Three database changes ran. One copies the tries and the events of an outage into new tables and drops the old ones, so we compared before and after:
+
+|                  | Before | After | Also equal                                                      |
+| ---------------- | ------ | ----- | --------------------------------------------------------------- |
+| `attempts`       | 6,465  | 6,465 | Sums of try numbers, times, statuses and lengths of the replies |
+| `outage_events`  | 1,036  | 1,036 | 14 outages, 1,036 events                                        |
+| Events           | 3,694  | 3,694 | 5,867 deliveries, 5,857 of them delivered                       |
+
+- **Before it:** nothing waiting, no try unfinished, no replay queued, no alert unsent. One old demo app was still failing, with 10 events whose retries had stopped.
+- **Restore point,** 02:49:50 UTC: `wrangler d1 time-travel restore mint-db --bookmark=00000006-00008cf6-0000514d-e4d0a9fd39da6d6509f745b976b923f1`. It puts the whole database back, so everything saved since is lost, and the older Workers have to go back with it. The free plan keeps it for 7 days.
+
+Tested as a visitor, with 11 events and a small server on our side as "her own app", behind a temporary public address:
+
+| Live check                               | Result                                                                    |
+| ---------------------------------------- | ------------------------------------------------------------------------- |
+| Before the code is entered               | The app gets the code and nothing else                                    |
+| Wrong code, then the right one           | Refused, then added                                                       |
+| 2 events                                 | Arrived once each within 0.9 s, signed with the secret that Setup shows   |
+| Removed while 2 events wait              | Gone from Now and Setup. Nothing more was sent in 65 s                    |
+| Removed during an outage, 5 events wait  | The outage is closed and its report keeps the app's name and the 5 events |
+| Next event after removing                | Reached the two test apps only                                            |
+| A redirect                               | Not followed                                                              |
+| http, IP addresses, local names, a port, a password, our own address | All 9 refused with a reason, nothing sent     |
+
+**Private addresses:** `10.0.0.1.nip.io`, `127.0.0.1.nip.io`, `192.168.1.1.nip.io`, `169.254.169.254.nip.io` and `localtest.me` are public names for private addresses, so our own check lets them through. Cloudflare answered 530 for each, without connecting. The same kind of name for a public address, `1.1.1.1.nip.io`, gave 526: there it did connect and only the certificate was wrong.
+
+- **Known limit:** for those the page says "It answered with error 530", although no app answered. A name that doesn't exist gives 530 too.
+- **Not tried:** a name that is public when the app is added and becomes private later. Mint sends the code and every event the same way, so Cloudflare should refuse that too.
 
 **Before publishing `/ai/sessions`:** the test intake key appears in the raw session logs, so
 replace `INTAKE_KEY` and `STRIPE_WEBHOOK_SECRET` first.
