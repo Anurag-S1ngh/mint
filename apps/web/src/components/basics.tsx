@@ -124,7 +124,7 @@ export function Setting(props: {
 	children: ReactNode;
 }) {
 	return (
-		<section className="border-line mb-9 grid gap-6 border-t pt-9 last:mb-0 sm:mb-12 sm:pt-12 [section:not(.border-t)+&]:-mt-9 sm:[section:not(.border-t)+&]:-mt-12 md:grid-cols-[2fr_3fr] md:gap-16">
+		<section className="border-line mb-9 grid gap-6 border-t pt-9 last:mb-0 sm:mb-12 sm:pt-12 md:grid-cols-[2fr_3fr] md:gap-16 [section:not(.border-t)+&]:-mt-9 sm:[section:not(.border-t)+&]:-mt-12">
 			<div className="max-w-md space-y-3 [text-box:trim-start_cap_alphabetic]">
 				<h2 className="heading text-xl">{props.title}</h2>
 				<div className="text-soft space-y-2 text-sm">{props.about}</div>
