@@ -10,7 +10,7 @@ export function Closing(props: {
 	return (
 		<>
 			<section className="bg-cream-light">
-				<div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 px-5 py-16 md:flex-row md:items-center md:py-24">
+				<div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 px-5 py-24 md:flex-row md:items-center md:py-36">
 					<div>
 						<Heading>Break an app and watch nothing get lost</Heading>
 						<p className="text-soft mt-4 max-w-md text-base leading-relaxed text-pretty">

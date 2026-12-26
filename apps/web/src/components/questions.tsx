@@ -30,7 +30,7 @@ const QUESTIONS = [
 export function Questions() {
 	return (
 		<section id="questions" className="mx-auto max-w-6xl px-5">
-			<div className="border-line grid gap-8 border-t py-16 md:grid-cols-2 md:gap-16 md:py-24 lg:gap-20">
+			<div className="border-line grid gap-8 border-t py-24 md:grid-cols-2 md:gap-16 md:py-36 lg:gap-20">
 				<div className="[text-box:trim-start_cap_alphabetic]">
 					<Heading>Questions and answers</Heading>
 				</div>

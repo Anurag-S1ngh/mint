@@ -67,7 +67,7 @@ function Now() {
 				</ul>
 			</Section>
 			{somethingDown && <FirstOutage />}
-			<div className="grid gap-14 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
+			<div className="grid gap-18 sm:gap-24 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
 				<Latest />
 				<div className={PARTS}>
 					<LastOutage />

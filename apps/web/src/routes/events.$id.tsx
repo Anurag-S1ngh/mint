@@ -77,7 +77,7 @@ function EventPage() {
 			<div
 				className={
 					event.verified_at
-						? "grid gap-14 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16"
+						? "grid gap-18 sm:gap-24 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16"
 						: "max-w-2xl"
 				}
 			>

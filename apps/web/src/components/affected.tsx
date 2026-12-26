@@ -11,7 +11,7 @@ import { Heading } from "./basics";
 export function Affected() {
 	const seen = useSeen<HTMLDivElement>();
 	return (
-		<section className="mx-auto max-w-6xl px-5 pt-16 md:pt-24">
+		<section className="mx-auto max-w-6xl px-5 pt-24 md:pt-36">
 			<Heading>Who is affected</Heading>
 			<p className="text-soft mt-5 max-w-xl text-base leading-relaxed text-pretty">
 				Retries fix the events, but not the customers. Each outage opens its

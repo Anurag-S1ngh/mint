@@ -16,7 +16,7 @@ const FIRST = EVENTS.find((event) => event.delivered - event.arrived > 60_000);
 /** One outage in three phones: 20 events wait, one gets through, all arrive. */
 export function Steps() {
 	return (
-		<section id="how" className="mx-auto max-w-6xl px-5 py-16 md:py-24">
+		<section id="how" className="mx-auto max-w-6xl px-5 py-24 md:py-36">
 			<Heading>Mint keeps trying until your app has it</Heading>
 			<div className="mt-10 md:mt-12">
 				<Carousel

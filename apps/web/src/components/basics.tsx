@@ -72,7 +72,7 @@ export const HEADLINE =
 	"heading max-w-3xl text-[1.75rem] leading-[1.15] text-balance sm:text-[2.75rem] sm:leading-[1.1]";
 
 /** The room between the parts of a page. */
-export const PARTS = "space-y-14 sm:space-y-18";
+export const PARTS = "space-y-18 sm:space-y-24";
 
 export function Page(props: {
 	title: ReactNode;
@@ -114,14 +114,17 @@ export function Section(props: { title: string; children: ReactNode }) {
 	);
 }
 
-/** A part of a long page: what it is for on the left, what to do on the right. */
+/**
+ * A part of a long page: what it is for on the left, what to do on the right.
+ * The line above it is in the middle of the room, also after a Section.
+ */
 export function Setting(props: {
 	title: string;
 	about: ReactNode;
 	children: ReactNode;
 }) {
 	return (
-		<section className="border-line mb-10 grid gap-6 border-t pt-10 last:mb-0 sm:mb-12 sm:pt-12 md:grid-cols-[2fr_3fr] md:gap-16">
+		<section className="border-line mb-9 grid gap-6 border-t pt-9 last:mb-0 sm:mb-12 sm:pt-12 [section:not(.border-t)+&]:-mt-9 sm:[section:not(.border-t)+&]:-mt-12 md:grid-cols-[2fr_3fr] md:gap-16">
 			<div className="max-w-md space-y-3 [text-box:trim-start_cap_alphabetic]">
 				<h2 className="heading text-xl">{props.title}</h2>
 				<div className="text-soft space-y-2 text-sm">{props.about}</div>

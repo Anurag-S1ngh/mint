@@ -37,7 +37,7 @@ export function Promises() {
 	return (
 		<section className="bg-cream-light">
 			<h2 className="sr-only">What Mint does</h2>
-			<ul className="mx-auto grid max-w-6xl gap-x-16 gap-y-10 px-5 py-16 md:grid-cols-2 md:gap-y-12 md:py-24 lg:gap-x-20">
+			<ul className="mx-auto grid max-w-6xl gap-x-16 gap-y-10 px-5 py-24 md:grid-cols-2 md:gap-y-12 md:py-36 lg:gap-x-20">
 				{PROMISES.map(([name, text]) => (
 					<li key={name}>
 						<h3 className="text-blue font-semibold">{name}</h3>
