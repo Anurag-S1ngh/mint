@@ -1,7 +1,16 @@
 import { Check, ShoppingBag, X } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { useClock } from "@/lib/clock";
+import {
+	hidden,
+	IN,
+	OUT,
+	SOFT,
+	shown,
+	trackIn,
+	useClock,
+	WAIT,
+} from "@/lib/clock";
 
 /** Made up. The one without a name is fake. */
 const EVENTS = [
@@ -19,39 +28,10 @@ const LEAVE = 2300;
 const NEXT = 2400;
 const LOOP = TURN * EVENTS.length;
 
-/** On the badge and the pill alike: the new comes while the last bit of the old
- * goes. */
-const OUT = 100;
-const WAIT = 50;
-const IN = 180;
-
 /** How far the halves of the pill are from its middle, for each of its words. */
 const WIDTHS = { checking: 2.5, real: 0.3, fake: 1.7 };
 
-/** Goes a little too far, then settles. Not every browser knows such a curve. */
-const SPRING =
-	"linear(0, 0.036 3.3%, 0.133 6.9%, 0.523 17.4%, 0.697 22.8%, 0.839 28.5%, 0.941 34.6%, 1.006 41.3%, 1.036 48.6%, 1.039 56.4%, 1.008 78.2%, 1)";
-const SOFT = globalThis.CSS?.supports("animation-timing-function", SPRING)
-	? SPRING
-	: "cubic-bezier(0.2, 0.9, 0.3, 1)";
-
-type Change = { at: number; for: number; to: Keyframe; easing?: string };
-
-/** What something looks like through the loop. It ends the way it starts. */
-function track(start: Keyframe, changes: Change[]): Keyframe[] {
-	let now = start;
-	const frames: Keyframe[] = [{ ...now, offset: 0 }];
-	const inOrder = changes.toSorted((a, b) => a.at - b.at);
-	for (const { at, for: length, to, easing = "ease" } of inOrder) {
-		frames.push({ ...now, offset: at / LOOP, easing });
-		frames.push({ ...to, offset: (at + length) / LOOP });
-		now = to;
-	}
-	return [...frames, { ...now, offset: 1 }];
-}
-
-const shown = { opacity: 1 };
-const hidden = { opacity: 0 };
+const track = trackIn(LOOP);
 const turns = EVENTS.map((event, index) => ({
 	start: index * TURN,
 	word: event.name ? ("real" as const) : ("fake" as const),
