@@ -14,7 +14,8 @@ export function Button({
 	return (
 		<button
 			type="button"
-			className={`pill disabled:opacity-50 ${primary ? "pill-dark" : "pill-cream in-[.panel]:hover:bg-cream-dark in-[.panel]:bg-white"}`}
+			// Not inline: Safari drops the space above one when its text changes.
+			className={`pill flex w-fit disabled:opacity-50 ${primary ? "pill-dark" : "pill-cream in-[.panel]:hover:bg-cream-dark in-[.panel]:bg-white"}`}
 			{...props}
 		/>
 	);

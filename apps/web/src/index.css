@@ -156,7 +156,8 @@
 @utility digit {
 	position: relative;
 	display: inline-block;
-	overflow: clip;
+	/* Not overflow: that lifts the digit above its line in Safari. */
+	clip-path: inset(0);
 	height: 1lh;
 	font-variant-numeric: tabular-nums;
 	-webkit-text-fill-color: transparent;
