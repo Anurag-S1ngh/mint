@@ -34,7 +34,16 @@ function Setup() {
 	usePointed(Boolean(overview && setup));
 	if (!overview) return null;
 	return (
-		<Page name="Setup" title={setup ? <Arriving setup={setup} /> : "Setup"}>
+		<Page
+			name="Setup"
+			title="Setup"
+			below={
+				<p className="text-lg">
+					{setup ? <Arriving setup={setup} /> : !error && "Loading…"}
+				</p>
+			}
+			isPageName
+		>
 			<Problem error={error} />
 			<StripeAddress stripe={overview.stripe} />
 			<Secret stripe={overview.stripe} />
