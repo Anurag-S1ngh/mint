@@ -3,7 +3,7 @@ import {
 	useInfiniteQuery,
 	useMutation,
 } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BarKey, fillOf, Strip } from "@/components/bars";
 import { Button, Page, Problem } from "@/components/basics";
@@ -18,6 +18,7 @@ import { Checkbox } from "@/components/field";
 import { Icon } from "@/components/icon";
 import { type Pill, pillsOf } from "@/components/pills";
 import { SendAgain } from "@/components/send-again";
+import { chosenIn, forgetChosen, keepChosen } from "@/lib/chosen";
 import { count, day } from "@/lib/format";
 import { client, orpc } from "@/lib/orpc";
 import { BUSY, isAnyWaiting, isDown, useOverview } from "@/lib/overview";
@@ -188,7 +189,9 @@ function List({ filters }: { filters: Filters }) {
 		[text, app, status, within],
 	);
 	const panel = useRef<HTMLDivElement>(null);
-	const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
+	const key = JSON.stringify(filters);
+	const [chosen, setChosen] = useState(() => chosenIn(key));
+	useEffect(() => keepChosen(key, chosen), [key, chosen]);
 	const events = useInfiniteQuery(
 		orpc.events.infiniteOptions({
 			input: (after: { received_at: number; id: string } | undefined) => ({
@@ -257,11 +260,18 @@ function List({ filters }: { filters: Filters }) {
 		return <Problem error={events.error} />;
 	if (shown.length === 0) {
 		return (
-			<p>
-				{filtered
-					? "No event matches this."
-					: "None yet. Send some from the test bench."}
-			</p>
+			<div className="space-y-4">
+				<p>
+					{filtered
+						? "No event matches this."
+						: "None yet. Send some from the test bench."}
+				</p>
+				{filtered && (
+					<Link to="/events" search={{}} className="pill pill-cream">
+						Clear filters
+					</Link>
+				)}
+			</div>
 		);
 	}
 	return (
@@ -295,6 +305,7 @@ function List({ filters }: { filters: Filters }) {
 				<div ref={panel} tabIndex={-1} className="scroll-mt-4">
 					<SendAgain
 						which={{ events: [...chosen] }}
+						onStarted={forgetChosen}
 						apps={overview.apps}
 						to={app ? [app] : overview.apps.map((one) => one.id)}
 						waitingFor={overview.apps

@@ -5,12 +5,14 @@ import {
 	useLocation,
 } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 
 import { Problem } from "@/components/basics";
 import { Menu } from "@/components/menu";
 import { SpeedBanner } from "@/components/speed";
 import { Start } from "@/components/start";
+import { forgetChosen } from "@/lib/chosen";
+import { tabNote } from "@/lib/now";
 import { useOverview } from "@/lib/overview";
 
 export const Route = createRootRoute({
@@ -64,6 +66,12 @@ function Frame({ children }: { children: ReactNode }) {
 
 function Sandbox() {
 	const overview = useOverview();
+	const isAtEvents = useLocation({
+		select: ({ pathname }) => pathname.startsWith("/events"),
+	});
+	useEffect(() => {
+		if (!isAtEvents) forgetChosen();
+	}, [isAtEvents]);
 	// No sandbox in this browser yet.
 	if (overview.data === null) return <Start />;
 	// The menu would only flash by for someone who gets the start page next.
