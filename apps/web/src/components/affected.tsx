@@ -1,7 +1,16 @@
-import { Check } from "lucide-react";
+import { ArrowDownToLine, Check, FileText } from "lucide-react";
 import { type CSSProperties, memo, type ReactNode } from "react";
 
-import { hidden, IN, SOFT, shown, trackIn, useClock, WAIT } from "@/lib/clock";
+import {
+	hidden,
+	IN,
+	OUT,
+	SOFT,
+	shown,
+	trackIn,
+	useClock,
+	WAIT,
+} from "@/lib/clock";
 import { clock, duration, money } from "@/lib/format";
 import { useSeen } from "@/lib/motion";
 import { OUTAGE, ROWS } from "@/lib/recorded";
@@ -436,52 +445,88 @@ function Moment(props: {
 	);
 }
 
-const FILE = Object.fromEntries(
-	[0, 1, 2, 3].map((index) => [
-		`line-${index}`,
-		trackOnce({ transform: "translate(0, 0.6em)", opacity: 0 }, [
-			{
-				at: 200 + index * 300,
-				for: 500,
-				to: { transform: "translate(0, 0)", opacity: 1 },
-				easing: SOFT,
-			},
+/** The rows of the file come one by one, and then it is downloaded. */
+const DOWNLOADED = 1200;
+const FILE = {
+	...Object.fromEntries(
+		[0, 1, 2].map((index) => [
+			`row-${index}`,
+			trackOnce({ transform: "translate(0, 0.6em)", opacity: 0 }, [
+				{
+					at: 200 + index * 250,
+					for: 500,
+					to: { transform: "translate(0, 0)", opacity: 1 },
+					easing: SOFT,
+				},
+			]),
 		]),
+	),
+	arrow: trackOnce(shown, [{ at: DOWNLOADED, for: OUT, to: hidden }]),
+	tick: trackOnce({ transform: "scale(0.3)", opacity: 0 }, [
+		{
+			at: DOWNLOADED + WAIT,
+			for: ONCE - DOWNLOADED - WAIT,
+			to: { transform: "scale(1)", opacity: 1 },
+			easing: SOFT,
+		},
 	]),
-);
+};
 
-/** The file you get, running out of the card. */
+/** The file you get. Its text is as large as the card has room for. */
 function List() {
 	const ref = useClock<HTMLDivElement>(FILE, ONCE, { once: true });
-	const lines = [
-		["Customer", "Email", "Order", "Amount"],
-		...ROWS.map((row) => [
-			row.name,
-			row.email,
-			row.order_number,
-			money(row.amount, row.currency),
-		]),
-	];
 	return (
-		<>
+		<div className="[container-type:inline-size] flex min-h-[186.5px] flex-1 flex-col sm:min-h-[182.5px]">
 			<div
 				ref={ref}
-				className="-mr-6 flex-1 rounded-l-2xl bg-white py-4 pl-5 whitespace-nowrap lg:-mr-7"
+				data-file
+				className="flex flex-1 flex-col rounded-2xl bg-white px-[0.85em] pt-[0.9em] text-[clamp(0.65rem,5.8cqw,0.8125rem)] whitespace-nowrap shadow-[0_0.375rem_1.5rem_rgb(52_52_51/0.08)]"
 			>
-				<p data-track="line-0" className="font-medium">
-					outage-{OUTAGE.app}.csv
-				</p>
-				<div className="text-soft mt-2 space-y-1 text-sm">
-					{lines.slice(0, 3).map((cells, index) => (
-						<p key={cells[0]} data-track={`line-${index + 1}`}>
-							{cells.map((cell) => `"${cell}"`).join(",")}
+				<div className="flex items-center gap-[0.6em]">
+					<FileText
+						strokeWidth={1.75}
+						className="text-blue size-[1.7em] shrink-0"
+					/>
+					<div className="min-w-0 flex-1 leading-[1.4]">
+						<p className="text-night truncate text-[1.08em] font-bold tracking-[-0.01em]">
+							outage-{OUTAGE.app}.csv
 						</p>
+						<p className="text-soft text-[0.92em]">
+							{CUSTOMERS.length} customers
+						</p>
+					</div>
+					<span className="bg-blue grid size-[2.3em] shrink-0 place-items-center rounded-full text-white *:size-[1.15em] *:[grid-area:1/1]">
+						<ArrowDownToLine data-track="arrow" strokeWidth={2.5} />
+						<Check data-track="tick" strokeWidth={3} className="opacity-0" />
+					</span>
+				</div>
+				<div className="mt-[0.5em] grid flex-1 grid-cols-[1fr_auto_auto] grid-rows-[auto_repeat(3,1fr)] gap-x-[clamp(0.4rem,3.4cqw,1.25rem)] *:col-span-3 *:grid *:grid-cols-subgrid *:items-center">
+					<div className="text-soft border-line border-b py-[0.25em] text-[0.92em]">
+						<span>Customer</span>
+						<span>Order</span>
+						<span className="text-right">Amount</span>
+					</div>
+					{CUSTOMERS.slice(0, 3).map((row, index) => (
+						<div
+							key={row.email}
+							data-track={`row-${index}`}
+							data-row
+							// There are more, so the last one fades out.
+							className="border-line text-[0.95em] last:[mask-image:linear-gradient(#000_15%,transparent_85%)] nth-[n+3]:border-t"
+						>
+							<span className="text-night truncate font-medium">
+								{row.name}
+							</span>
+							<span className="text-soft">
+								{row.order_number.replace("order_", "")}
+							</span>
+							<span className="text-night text-right font-medium">
+								{money(row.amount, row.currency)}
+							</span>
+						</div>
 					))}
 				</div>
 			</div>
-			<span className="pill pill-cream pointer-events-none mt-3 self-start">
-				Download the list
-			</span>
-		</>
+		</div>
 	);
 }
