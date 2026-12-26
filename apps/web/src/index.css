@@ -407,6 +407,13 @@
 /* A new bar, once. */
 @utility popping {
 	animation: popping 300ms var(--ease-spring);
+/* A bar whose event arrived after all. It keeps its colour until its turn. */
+@utility turning {
+	transition:
+		opacity 200ms,
+		background-color 200ms var(--turn);
+}
+
 }
 
 @keyframes popping {

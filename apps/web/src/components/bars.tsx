@@ -1,8 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { memo, useState } from "react";
+import { type CSSProperties, memo, useEffect, useMemo, useState } from "react";
 
 import { capital, count } from "@/lib/format";
+import { useReducedMotion } from "@/lib/motion";
+import { orpc, queryClient } from "@/lib/orpc";
+import { isAnyWaiting } from "@/lib/overview";
 import { deliveryStatus } from "@/lib/status";
+import { follow, show, still } from "@/lib/wave";
 import { type EventRow, who } from "./event-line";
 import { Hint, Hinted, makeHint } from "./hint";
 
@@ -43,12 +47,15 @@ export function fillFor(
 export const ROW =
 	"grid grid-cols-[repeat(25,minmax(0,1fr))] gap-y-2 sm:grid-cols-[repeat(50,minmax(0,1fr))]";
 
-/** One of a row. */
-export function Bar({ fill, isDown }: { fill: Fill; isDown: boolean }) {
+/** One of a row. With `turn` it becomes blue that many milliseconds later. */
+export function Bar(props: { fill: Fill; isDown: boolean; turn?: number }) {
+	const { fill, isDown, turn } = props;
+	const turns = turn !== undefined && fill === "delivered";
 	return (
 		<span className="flex h-9 px-px sm:px-[1.5px]">
 			<span
-				className={`w-full rounded-[3px] transition-opacity duration-200 group-hover:opacity-60 sm:rounded-[3.5px] lg:rounded-[5px] ${look(fill, isDown)}`}
+				className={`w-full rounded-[3px] group-hover:opacity-60 sm:rounded-[3.5px] lg:rounded-[5px] ${turns ? "turning" : "transition-opacity duration-200"} ${look(fill, isDown)}`}
+				style={turns ? ({ "--turn": `${turn}ms` } as CSSProperties) : undefined}
 			/>
 		</span>
 	);
@@ -60,13 +67,14 @@ type Event = {
 	status: string;
 	fill: Fill;
 	isDown: boolean;
+	turn?: number;
 };
 
 /** One of many, with a link and a tooltip each. Only a changed one is drawn again. */
 const One = memo(function One(
 	props: Event & { hint: ReturnType<typeof makeHint> },
 ) {
-	const { hint, id, name, status, fill, isDown } = props;
+	const { hint, id, name, status, fill, isDown, turn } = props;
 	return (
 		<li className="popping origin-bottom">
 			<Hinted
@@ -79,7 +87,7 @@ const One = memo(function One(
 						tabIndex={-1}
 						className="group block"
 					>
-						<Bar fill={fill} isDown={isDown} />
+						<Bar fill={fill} isDown={isDown} turn={turn} />
 					</Link>
 				}
 			/>
@@ -96,13 +104,51 @@ export function Strip({ bars }: { bars: Event[] }) {
 	return (
 		<div aria-hidden="true">
 			<ol className={ROW}>
-				{bars.map(({ id, name, status, fill, isDown }) => (
-					<One key={id} {...{ hint, id, name, status, fill, isDown }} />
+				{bars.map((bar) => (
+					<One key={bar.id} hint={hint} {...bar} />
 				))}
 			</ol>
 			<Hint hint={hint} />
 		</div>
 	);
+}
+
+/** The app is back: how long until we look again, and how often at the most. */
+const LOOK_AFTER = 600;
+const LOOKS = 2;
+
+/** The bars, but those of an app that is back turn blue one after the other. */
+function useWave(bars: Event[]) {
+	const isReduced = useReducedMotion();
+	const [wave, setWave] = useState(() => still(bars));
+	const next = follow(wave, bars, !isReduced);
+	if (next !== wave) setWave(next);
+	const { isHeld } = next;
+	useEffect(() => {
+		if (!isHeld) return;
+		let isGone = false;
+		(async () => {
+			for (let look = 0; look < LOOKS; look++) {
+				await new Promise((done) => setTimeout(done, LOOK_AFTER));
+				if (isGone) return;
+				await Promise.all([
+					queryClient.invalidateQueries({ queryKey: orpc.events.key() }),
+					queryClient.invalidateQueries({ queryKey: orpc.overview.key() }),
+				]);
+				const latest = queryClient.getQueryData(
+					orpc.events.queryKey({ input: {} }),
+				);
+				if (!isAnyWaiting(latest)) break;
+			}
+			// The answer reaches the bars a moment after it is here.
+			await new Promise((done) => setTimeout(done, 50));
+			if (!isGone) setWave(show);
+		})();
+		return () => {
+			isGone = true;
+		};
+	}, [isHeld]);
+	return next.shown.map((bar) => ({ ...bar, turn: next.turns.get(bar.id) }));
 }
 
 /** The latest events of one app. */
@@ -111,21 +157,27 @@ export const Bars = memo(function Bars(props: {
 	events: EventRow[];
 	isDown: boolean;
 }) {
-	const bars = props.events
-		.flatMap((event): Event[] => {
-			const delivery = event.deliveries.find((one) => one.app === props.app);
-			if (!delivery) return [];
-			return [
-				{
-					id: event.id,
-					name: who(event),
-					status: deliveryStatus(delivery),
-					fill: fillFor(delivery.status),
-					isDown: props.isDown,
-				},
-			];
-		})
-		.reverse();
+	const { app, events, isDown } = props;
+	const latest = useMemo(
+		() =>
+			events
+				.flatMap((event): Event[] => {
+					const delivery = event.deliveries.find((one) => one.app === app);
+					if (!delivery) return [];
+					return [
+						{
+							id: event.id,
+							name: who(event),
+							status: deliveryStatus(delivery),
+							fill: fillFor(delivery.status),
+							isDown,
+						},
+					];
+				})
+				.reverse(),
+		[app, events, isDown],
+	);
+	const bars = useWave(latest);
 	if (bars.length === 0) return null;
 	const delivered = bars.filter((one) => one.fill === "delivered");
 	return (
