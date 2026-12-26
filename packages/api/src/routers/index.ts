@@ -20,7 +20,7 @@ const visitor = anyone.use(async ({ context, next }) => {
 });
 
 const id = z.string().min(1).max(100);
-const key = z.string().regex(/^[\w-]{43}$/);
+const WHOLE_KEY = /^[\w-]{43}$/;
 // The delivery Worker says in plain words what is wrong with a choice.
 const search = z.object({
 	text: z.string().trim().max(200).optional(),
@@ -57,8 +57,14 @@ export const appRouter = {
 
 	/** Opens the sandbox of a private link in this browser. */
 	open: anyone
-		.input(z.object({ key, leaveCurrent: z.boolean() }))
+		.input(z.object({ key: z.string(), leaveCurrent: z.boolean() }))
 		.handler(async ({ context, input }) => {
+			if (!WHOLE_KEY.test(input.key)) {
+				throw new ORPCError("BAD_REQUEST", {
+					message:
+						"This link isn't complete. Copy the whole link and open it again.",
+				});
+			}
 			const now = Date.now();
 			const linked = await findSandbox(context.db, input.key, "link", now);
 			if (!linked) {

@@ -101,6 +101,17 @@ describe("the private link", () => {
 		expect(world.rows("SELECT * FROM sandbox_keys")).toHaveLength(keys);
 	});
 
+	test("says when it was cut off", async () => {
+		const world = new World();
+		const { key } = await (await world.demo()).api.makeLink({});
+		for (const cut of [key.slice(0, -1), ""]) {
+			const open = world.browser().api.open({ key: cut, leaveCurrent: false });
+			await expect(open).rejects.toThrow(
+				"This link isn't complete. Copy the whole link and open it again.",
+			);
+		}
+	});
+
 	test("a new link turns off the old one, and devices stay in", async () => {
 		const world = new World();
 		const { api } = await world.demo();
