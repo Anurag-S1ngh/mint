@@ -36,18 +36,20 @@ export function Questions() {
 				</div>
 				<div className="divide-line -mt-3 divide-y md:-mt-[1.35rem]">
 					{QUESTIONS.map(([question, answer]) => (
-						<details key={question} className="group">
+						<details key={question} className="unfold group">
 							<summary className="hover:text-blue flex min-h-14 cursor-pointer list-none items-center gap-4 py-3 text-base font-semibold [&::-webkit-details-marker]:hidden">
 								<Plus
 									aria-hidden="true"
 									strokeWidth={2.5}
-									className="text-blue size-5 shrink-0 transition-[rotate] duration-150 group-open:rotate-45"
+									className="text-blue size-5 shrink-0 transition-[rotate] duration-250 group-open:rotate-45"
 								/>
 								{question}
 							</summary>
-							<p className="text-soft pb-6 pl-9 text-base leading-relaxed text-pretty">
-								{answer}
-							</p>
+							<div className="min-h-0 overflow-hidden">
+								<p className="text-soft pb-6 pl-9 text-base leading-relaxed text-pretty">
+									{answer}
+								</p>
+							</div>
 						</details>
 					))}
 				</div>

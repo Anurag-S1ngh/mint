@@ -213,6 +213,24 @@
 	}
 }
 
+/* An answer below its question. The rows of a grid can grow to what is in them. */
+@utility unfold {
+	&::details-content {
+		display: grid;
+		grid-template-rows: 0fr;
+
+		@media (prefers-reduced-motion: no-preference) {
+			transition:
+				grid-template-rows 250ms cubic-bezier(0.3, 0.8, 0.3, 1),
+				content-visibility 250ms allow-discrete;
+		}
+	}
+
+	&[open]::details-content {
+		grid-template-rows: 1fr;
+	}
+}
+
 /* The grain of paper: dark specks out of noise, over all that is behind the text. */
 @utility grain {
 	&::after {
