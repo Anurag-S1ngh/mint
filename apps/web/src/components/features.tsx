@@ -24,7 +24,7 @@ export function Feature(props: {
 		<section id={props.id} className="mx-auto max-w-6xl px-5">
 			<div
 				{...seen}
-				className="border-line grid items-center gap-10 border-t py-16 md:grid-cols-2 md:gap-16 md:py-24 lg:gap-28"
+				className="border-line grid items-center gap-10 border-t py-16 in-[.bg-cream-light+section]:border-t-0 md:grid-cols-2 md:gap-16 md:py-24 lg:gap-28"
 			>
 				<div className={props.isFlipped ? "md:order-last" : ""}>
 					<p className="text-blue mb-3 font-semibold">{props.name}</p>
