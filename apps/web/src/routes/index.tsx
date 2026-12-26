@@ -233,7 +233,7 @@ const Latest = memo(function Latest() {
 					}
 				>
 					{events.data.slice(0, 5).map((event) => (
-						<li key={event.id} className="flex px-4 sm:px-6">
+						<li key={event.id} className="relative flex px-4 sm:px-6">
 							<EventCells
 								event={event}
 								pills={pillsOf(statusParts(event, nameOf), downApps)}

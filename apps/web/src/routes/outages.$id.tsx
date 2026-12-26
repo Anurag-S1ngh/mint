@@ -109,9 +109,9 @@ function Report() {
 								<Button onClick={() => download(outage)}>
 									Download the list
 								</Button>
-								<ul className="panel divide-line divide-y px-5 py-2 sm:px-7">
+								<ul className="panel divide-line divide-y py-2">
 									{outage.rows.map((row) => (
-										<li key={row.id}>
+										<li key={row.id} className="relative mx-5 sm:mx-7">
 											<EventLine event={row} status={rowStatus(row)} />
 										</li>
 									))}

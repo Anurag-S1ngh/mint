@@ -22,6 +22,13 @@ type Event = {
 export const who = (event: Pick<Event, "name" | "email">) =>
 	event.name || event.email || "No customer in this event";
 
+/**
+ * The link of a row, over all of the row: the nearest parent that is `relative`.
+ * It is still a link, so it also opens in a new tab.
+ */
+const LINK =
+	"hover:text-blue -my-1 flex items-center py-1 font-medium after:absolute after:inset-0 hover:underline";
+
 /** The columns of the list of all events, once there is room for them. */
 const COLUMNS =
 	"hidden min-w-0 flex-1 grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.3fr)_6rem_6rem] items-baseline gap-x-5 @4xl:grid";
@@ -62,7 +69,7 @@ export function EventTable(props: {
 	);
 }
 
-/** One event in that card. */
+/** One event in that card. Its parent is `relative`, for the link. */
 export function EventCells(props: {
 	event: Event;
 	pills: Pill[];
@@ -94,11 +101,7 @@ function EventColumns(props: {
 	return (
 		<div className={`${COLUMNS} py-3.5`}>
 			<div>
-				<Link
-					to="/events/$id"
-					params={{ id: event.id }}
-					className="hover:text-blue -my-1 flex items-center py-1 font-medium hover:underline"
-				>
+				<Link to="/events/$id" params={{ id: event.id }} className={LINK}>
 					<span className="line-clamp-2 min-w-0 break-words" dir="auto">
 						{who(event)}
 					</span>
@@ -130,7 +133,7 @@ function EventColumns(props: {
 
 /**
  * One event in a list: who and how much first, then what we did with it. In a
- * wide list these are columns.
+ * wide list these are columns. Its parent is `relative`, for the link.
  */
 export function EventLine({
 	event,
@@ -147,7 +150,7 @@ export function EventLine({
 				<Link
 					to="/events/$id"
 					params={{ id: event.id }}
-					className="hover:text-blue -my-1 flex min-h-8 items-center py-1 font-medium hover:underline"
+					className={`min-h-8 ${LINK}`}
 				>
 					<span className="line-clamp-2 min-w-0 break-words" dir="auto">
 						{who(event)}

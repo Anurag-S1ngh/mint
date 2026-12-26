@@ -158,7 +158,7 @@ const isSame = (a: RowProps, b: RowProps) =>
 const Row = memo(function Row(props: RowProps) {
 	const { event } = props;
 	return (
-		<li className="has-checked:bg-blue/8 flex items-start gap-1 pr-4 pl-1 sm:pr-6 sm:pl-3">
+		<li className="has-checked:bg-blue/8 flex items-start gap-1 pl-1 sm:pl-3">
 			<Checkbox
 				className="mt-1 flex size-11 shrink-0 items-center justify-center"
 				aria-label={`Choose ${who(event)}`}
@@ -167,7 +167,10 @@ const Row = memo(function Row(props: RowProps) {
 				checked={props.isChosen}
 				onChange={() => props.onToggle(event.id)}
 			/>
-			<EventCells event={event} pills={props.pills} />
+			{/* Beside the checkbox: next to it a click opens nothing. */}
+			<div className="relative flex min-w-0 flex-1 pr-4 sm:pr-6">
+				<EventCells event={event} pills={props.pills} />
+			</div>
 		</li>
 	);
 }, isSame);
