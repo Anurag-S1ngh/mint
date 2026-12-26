@@ -69,7 +69,7 @@ function Events() {
 	const filters = Route.useSearch();
 	// A new search starts with nothing chosen.
 	return (
-		<Page name="Events" title="Events" isPageName>
+		<Page name="Events" title="Events">
 			<div className="space-y-8 sm:space-y-10">
 				<Search filters={filters} />
 				<List key={JSON.stringify(filters)} filters={filters} />

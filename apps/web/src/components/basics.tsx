@@ -85,10 +85,6 @@ export function Heading(props: {
 export const HEADLINE =
 	"heading max-w-3xl text-[1.75rem] font-bold leading-[1.15] text-balance sm:text-[2.75rem] sm:leading-[1.1]";
 
-/** The one word that opens a page of the menu. */
-const PAGE_NAME =
-	"heading text-[2.75rem] font-bold leading-[1.1] sm:text-[4rem] sm:leading-none";
-
 /** The room between the parts of a page. */
 export const PARTS = "space-y-18 sm:space-y-24";
 
@@ -99,27 +95,17 @@ export function Page(props: {
 	above?: string;
 	/** What else there is to say, right under the title. */
 	below?: ReactNode;
-	/** The title is only the name of the page: bigger, with more room around it. */
-	isPageName?: boolean;
 	children: ReactNode;
 }) {
 	return (
-		<div
-			// As much room above it as below, also when it comes after the banner.
-			className={`${PARTS} ${props.isPageName ? "pt-2 sm:pt-6 [p+&]:pt-0 sm:[p+&]:pt-8" : ""}`}
-		>
-			<div
-				className={`mb-10 space-y-3 ${props.isPageName ? "sm:mb-18" : "sm:mb-12"}`}
-			>
+		<div className={PARTS}>
+			<div className="mb-10 space-y-3 sm:mb-12">
 				{props.above && (
 					<p dir="auto" className="text-soft break-words">
 						{props.above}
 					</p>
 				)}
-				<Title
-					name={props.name}
-					className={props.isPageName ? PAGE_NAME : HEADLINE}
-				>
+				<Title name={props.name} className={HEADLINE}>
 					{props.title}
 				</Title>
 				{props.below && (

@@ -19,7 +19,7 @@ function OutagesPage() {
 	const open = data?.filter((outage) => !isOver(outage)) ?? [];
 	const past = data?.filter(isOver) ?? [];
 	return (
-		<Page name="Outages" title="Outages" isPageName>
+		<Page name="Outages" title="Outages">
 			<Problem error={error} />
 			{!data && !error && <p>Loading…</p>}
 			{data?.length === 0 && (
