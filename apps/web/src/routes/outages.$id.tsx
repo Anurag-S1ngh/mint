@@ -4,6 +4,7 @@ import { BarKey, fillFor, Strip } from "@/components/bars";
 import { Button, PARTS, Page, Problem, Section } from "@/components/basics";
 import { EventLine, who } from "@/components/event-line";
 import { Happened } from "@/components/happened";
+import { Pills } from "@/components/pills";
 import { Roll } from "@/components/roll";
 import { SendAgain } from "@/components/send-again";
 import { type Moment, Timeline } from "@/components/timeline";
@@ -112,7 +113,21 @@ function Report() {
 								<ul className="panel divide-line divide-y py-2">
 									{outage.rows.map((row) => (
 										<li key={row.id} className="relative mx-5 sm:mx-7">
-											<EventLine event={row} status={rowStatus(row)} />
+											<EventLine
+												event={row}
+												status={
+													<Pills
+														pills={[
+															{
+																id: row.id,
+																text: rowStatus(row),
+																fill: fillFor(row.status),
+																isDown: isDownNow(outage),
+															},
+														]}
+													/>
+												}
+											/>
 										</li>
 									))}
 								</ul>

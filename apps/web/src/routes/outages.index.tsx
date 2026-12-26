@@ -63,12 +63,12 @@ function List({ outages }: { outages: Outage[] }) {
 	return (
 		<ul className="panel divide-line divide-y">
 			{outages.map((outage) => (
-				<li key={outage.id} className="space-y-4 p-5 sm:p-7">
+				<li key={outage.id} className="relative space-y-4 p-5 sm:p-7">
 					<div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
 						<Link
 							to="/outages/$id"
 							params={{ id: outage.id }}
-							className={`heading flex min-h-8 items-center text-xl hover:underline ${isAppDown(outage) ? "text-down" : "hover:text-blue"}`}
+							className={`heading flex min-h-8 items-center text-xl after:absolute after:inset-0 hover:underline ${isAppDown(outage) ? "text-down" : "hover:text-blue"}`}
 						>
 							<Happened outage={outage} />
 						</Link>
