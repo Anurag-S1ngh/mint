@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button, Page, Problem } from "@/components/basics";
 import { BlockKey, fillOf, Mark, Strip } from "@/components/blocks";
+import { Choose } from "@/components/choose";
 import { EventLine, type EventRow, who } from "@/components/event-line";
 import { Checkbox } from "@/components/field";
 import { Icon } from "@/components/icon";
@@ -129,31 +130,6 @@ function Search({ filters }: { filters: Filters }) {
 				/>
 			</div>
 		</form>
-	);
-}
-
-function Choose(props: {
-	label: string;
-	value: string | undefined;
-	options: [string, string][];
-	onChange: (value: string | undefined) => void;
-}) {
-	return (
-		<label className="flex items-center gap-2 text-sm">
-			<span className="w-14 sm:w-auto">{props.label}</span>
-			<select
-				className="field arrowed flex-1"
-				value={props.value ?? ""}
-				onChange={(event) => props.onChange(event.target.value || undefined)}
-			>
-				<option value="">Any</option>
-				{props.options.map(([value, name]) => (
-					<option key={value} value={value}>
-						{name}
-					</option>
-				))}
-			</select>
-		</label>
 	);
 }
 
