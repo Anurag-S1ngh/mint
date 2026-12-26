@@ -37,7 +37,7 @@ const TOOLS = [
 	["/setup", "Setup", "pill-cream"],
 ] as const;
 
-/** What the menu of a phone lists above the test bench. */
+/** What the menu of a phone or tablet lists above the test bench. */
 const MENU = [...PAGES, ["/setup", "Setup"]] as const;
 
 function Root() {
@@ -76,7 +76,7 @@ function Sandbox() {
 	}
 	return (
 		<Frame>
-			<header className="mb-8 flex items-center gap-x-8 sm:mb-12">
+			<header className="mb-8 grid grid-cols-[1fr_auto] items-center gap-x-8 sm:mb-12 lg:grid-cols-[1fr_auto_1fr]">
 				<div>
 					<Link
 						to="/start"
@@ -93,24 +93,24 @@ function Sandbox() {
 				</div>
 				<nav
 					aria-label="Pages"
-					className="flex flex-1 items-center justify-end sm:justify-between"
+					className="lg:col-span-2 lg:grid lg:grid-cols-subgrid lg:items-center"
 				>
-					<div className="flex gap-x-7 max-sm:hidden">
+					<div className="bg-cream flex rounded-full p-1 max-lg:hidden">
 						{PAGES.map(([to, name]) => (
 							<Link
 								key={to}
 								to={to}
 								preload="viewport"
 								activeOptions={{ exact: to === "/", includeSearch: false }}
-								activeProps={{ className: "text-ink" }}
+								activeProps={{ className: "bg-white text-ink" }}
 								inactiveProps={{ className: "text-soft hover:text-ink" }}
-								className="flex min-h-11 items-center text-lg font-medium"
+								className="flex min-h-9 items-center rounded-full px-4 text-lg font-medium"
 							>
 								{name}
 							</Link>
 						))}
 					</div>
-					<div className="flex gap-2 max-sm:hidden">
+					<div className="flex gap-2 justify-self-end max-lg:hidden">
 						{TOOLS.map(([to, name, look]) => (
 							<Link
 								key={to}

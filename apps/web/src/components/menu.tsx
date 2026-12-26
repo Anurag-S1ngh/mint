@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 
 type Pages = readonly (readonly [to: string, name: string])[];
 
-/** The pages behind one button, for a phone. */
+/** The pages behind one button, for a phone or tablet. */
 export function Menu({ pages }: { pages: Pages }) {
 	const { pathname } = useLocation();
 	const [open, setOpen] = useState(false);
@@ -26,7 +26,7 @@ export function Menu({ pages }: { pages: Pages }) {
 		>
 			<Popover.Trigger
 				aria-label="Menu"
-				className="pill pill-cream group size-11 px-0 sm:hidden"
+				className="pill pill-cream group size-11 px-0 lg:hidden"
 			>
 				<span aria-hidden="true" className="relative size-5">
 					<Lines
@@ -44,7 +44,7 @@ export function Menu({ pages }: { pages: Pages }) {
 					align="end"
 					sideOffset={8}
 					collisionPadding={16}
-					className="z-20 sm:hidden"
+					className="z-20 lg:hidden"
 				>
 					<Popover.Popup
 						aria-label="Pages"
