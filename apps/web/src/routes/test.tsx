@@ -10,7 +10,7 @@ import {
 	Section,
 	Setting,
 } from "@/components/basics";
-import { FirstSteps } from "@/components/first-steps";
+import { FirstSteps, WhatNow } from "@/components/first-steps";
 import { Icon } from "@/components/icon";
 import { SpeedSwitch } from "@/components/speed";
 import { modeId, SEND_ID } from "@/lib/first-steps";
@@ -141,6 +141,7 @@ function TestApp({ app }: { app: App }) {
 				</div>
 			</div>
 			<Bars app={app.id} events={events.data ?? []} isDown={isDown(app)} />
+			<WhatNow app={app} />
 			<Problem error={problem} />
 		</fieldset>
 	);

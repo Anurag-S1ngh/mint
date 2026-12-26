@@ -134,6 +134,7 @@ function useWave(bars: Event[]) {
 				await Promise.all([
 					queryClient.invalidateQueries({ queryKey: orpc.events.key() }),
 					queryClient.invalidateQueries({ queryKey: orpc.overview.key() }),
+					queryClient.invalidateQueries({ queryKey: orpc.outages.key() }),
 				]);
 				const latest = queryClient.getQueryData(
 					orpc.events.queryKey({ input: {} }),

@@ -69,3 +69,14 @@ test("trouble at their own app is no step", () => {
 	]);
 	expect(firstSteps([own], [])).toBeNull();
 });
+
+test("it ends with the last outage of a test app that is over", () => {
+	const outages = [
+		{ id: 4, app_id: "orders", recovered_at: null },
+		{ id: 3, app_id: "own", recovered_at: 9 },
+		{ id: 2, app_id: "orders", recovered_at: 8 },
+		{ id: 1, app_id: "orders", recovered_at: 7 },
+	];
+	expect(firstSteps([orders()], outages)?.fixed?.id).toBe(2);
+	expect(firstSteps([orders()], outages.slice(0, 1))?.fixed).toBeUndefined();
+});

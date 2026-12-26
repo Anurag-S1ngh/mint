@@ -5,7 +5,8 @@ import { memo, useState } from "react";
 
 import { firstSteps } from "@/lib/first-steps";
 import { orpc } from "@/lib/orpc";
-import { useOverview } from "@/lib/overview";
+import { type App, BUSY, useOverview } from "@/lib/overview";
+import { outageProgress } from "@/lib/status";
 import { type Fill, look } from "./bars";
 import { Section } from "./basics";
 import { Icon } from "./icon";
@@ -14,7 +15,11 @@ import { Icon } from "./icon";
 function useSteps() {
 	const { data, interval } = useOverview();
 	const outages = useQuery(
-		orpc.outages.queryOptions({ refetchInterval: interval }),
+		orpc.outages.queryOptions({
+			// The overview can be done first. Then this is still a step behind.
+			refetchInterval: ({ state }) =>
+				state.data?.some((outage) => outage.waiting > 0) ? BUSY : interval,
+		}),
 	);
 	const at = data && outages.data ? firstSteps(data.apps, outages.data) : null;
 	// Going away at the last step would move the bars that turn blue below it.
@@ -78,6 +83,29 @@ export const FirstSteps = memo(function FirstSteps(props: {
 		</Section>
 	);
 });
+
+/** Under the bars that just turned blue: how it ended, and where to go on. */
+export function WhatNow({ app }: { app: App }) {
+	const fixed = useSteps()?.fixed;
+	if (fixed?.app_id !== app.id || app.failing_since) return null;
+	if (fixed.waiting > 0) return null;
+	return (
+		// Once the bars had their turn.
+		<div className="flex flex-wrap items-center gap-x-5 transition-opacity delay-1500 duration-300 motion-reduce:transition-none starting:opacity-0">
+			<p className="py-2.5">{outageProgress(fixed)}</p>
+			<Link
+				to="/outages/$id"
+				params={{ id: fixed.id }}
+				className="link flex min-h-11 items-center"
+			>
+				See its report
+			</Link>
+			<Link to="/setup" className="link flex min-h-11 items-center">
+				Connect your own Stripe
+			</Link>
+		</div>
+	);
+}
 
 function Step(props: {
 	title: string;
