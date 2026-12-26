@@ -401,6 +401,79 @@
 	}
 }
 
+/* An event on its way to the shield, as wide as the card is 100. */
+@utility event {
+	position: absolute;
+	width: 2.4cqw;
+	height: 8cqw;
+	border-radius: 0.8cqw;
+
+	[data-seen="false"] & {
+		opacity: 0;
+	}
+}
+
+/* It goes in light and comes out blue, because then it was checked. */
+@utility event-real {
+	background-color: var(--color-blue);
+	translate: 32cqw 0;
+
+	[data-seen="true"] & {
+		animation:
+			passing 800ms cubic-bezier(0.45, 0.1, 0.35, 1) backwards,
+			checking 800ms backwards;
+	}
+}
+
+@utility event-fake {
+	background-color: #6b6967;
+	translate: -17cqw 0;
+
+	[data-seen="true"] & {
+		animation:
+			stopping 600ms 600ms backwards,
+			checking 600ms 600ms backwards;
+	}
+}
+
+/* It gives a little when one gets through. */
+@utility shield {
+	[data-seen="true"] & {
+		animation: giving 350ms ease-out 330ms;
+	}
+}
+
+@keyframes passing {
+	from {
+		translate: -56cqw 0;
+	}
+}
+
+@keyframes checking {
+	from,
+	50% {
+		background-color: var(--color-blue-light);
+	}
+}
+
+@keyframes stopping {
+	from {
+		translate: -56cqw 0;
+		animation-timing-function: cubic-bezier(0.4, 0, 0.9, 0.7);
+	}
+
+	60% {
+		translate: -13.5cqw 0;
+		animation-timing-function: ease-out;
+	}
+}
+
+@keyframes giving {
+	40% {
+		scale: 1.08;
+	}
+}
+
 /* A check, drawn the way a hand does it: from left to right. */
 @utility drawn {
 	clip-path: inset(0);
