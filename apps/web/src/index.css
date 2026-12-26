@@ -80,7 +80,7 @@
 	/* Also what a first step has just taken someone to. */
 	:focus-visible,
 	[data-pointed],
-	label:has([data-pointed]) {
+	label:has([type="radio"][data-pointed]) {
 		outline: 2px solid var(--color-blue);
 		outline-offset: 2px;
 	}

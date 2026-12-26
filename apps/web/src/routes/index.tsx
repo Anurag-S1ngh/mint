@@ -18,7 +18,13 @@ import { pillsOf } from "@/components/pills";
 import { Roll } from "@/components/roll";
 import { SendNeeded } from "@/components/send-again";
 import { count, duration, time, useNow } from "@/lib/format";
-import { appState, headline, whatNeedsYou, whatNext } from "@/lib/now";
+import {
+	ALERT_ADDRESS,
+	appState,
+	headline,
+	whatNeedsYou,
+	whatNext,
+} from "@/lib/now";
 import { orpc, queryClient } from "@/lib/orpc";
 import {
 	type App,
@@ -126,7 +132,7 @@ function Trouble(props: { app: App; overview: Overview; now: number }) {
 				<>
 					<p>{whyFailing(app.name, app.last_failure)}</p>
 					<p>{whatNext(app, overview)}</p>
-					<p className="text-soft text-sm">{alertState(app, overview, now)}</p>
+					<AlertState app={app} overview={overview} now={now} />
 				</>
 			)}
 			{app.needs_you > 0 && <p>{whatNeedsYou(app)}</p>}
@@ -144,13 +150,13 @@ function Trouble(props: { app: App; overview: Overview; now: number }) {
 						{tryNow.isPending ? "Trying…" : "Try it now"}
 					</Button>
 				)}
+				{app.needs_you > 0 && <SendNeeded app={app} />}
 				{app.needs_you > 0 && (
 					<More to="/events" search={{ app: app.id, status: "needs_you" }}>
 						See what needs you
 					</More>
 				)}
 				{app.waiting > 0 && (
-				{app.needs_you > 0 && <SendNeeded app={app} />}
 					<More to="/events" search={{ app: app.id, status: "waiting" }}>
 						See what is waiting
 					</More>
@@ -170,15 +176,34 @@ function Trouble(props: { app: App; overview: Overview; now: number }) {
 	);
 }
 
-function alertState(app: App, { hasAlertChannel }: Overview, now: number) {
+function AlertState(props: { app: App; overview: Overview; now: number }) {
+	const { app, overview, now } = props;
 	const alerted = app.outage?.alerted_at;
-	const place = hasAlertChannel
-		? ""
-		: " It only shows here, because no Slack or Discord is connected.";
-	if (alerted) return `We wrote an alert at ${time(alerted)}.${place}`;
-	if (!app.alert_at) return null;
-	if (app.alert_at <= now) return "The alert is about to be written.";
-	return `If it still fails at ${time(app.alert_at)}, you get an alert.${place}`;
+	const isSoon = !alerted && app.alert_at && app.alert_at <= now;
+	if (!alerted && !app.alert_at) return null;
+	return (
+		<p className="text-soft text-sm lg:w-max">
+			{alerted
+				? `We wrote an alert at ${time(alerted)}.`
+				: isSoon
+					? "The alert is about to be written."
+					: `If it still fails at ${time(app.alert_at ?? now)}, you get an alert.`}
+			{!isSoon && !overview.hasAlertChannel && (
+				<>
+					{" "}
+					It only shows here, because no Slack or Discord is connected.{" "}
+					<Link
+						to="/setup"
+						hash={ALERT_ADDRESS}
+						hashScrollIntoView={false}
+						className="link"
+					>
+						Connect one
+					</Link>
+				</>
+			)}
+		</p>
+	);
 }
 
 // The clock of this page ticks every second. These don't show it.

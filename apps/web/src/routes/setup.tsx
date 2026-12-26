@@ -13,6 +13,8 @@ import {
 import { Checkbox, Form, Input } from "@/components/field";
 import { OwnApps } from "@/components/own-apps";
 import { count, duration, size, time, useNow } from "@/lib/format";
+import { usePointed } from "@/lib/motion";
+import { ALERT_ADDRESS } from "@/lib/now";
 import { client, orpc, queryClient } from "@/lib/orpc";
 import { type App, type Overview, useOverview } from "@/lib/overview";
 import { useSave } from "@/lib/save";
@@ -29,6 +31,7 @@ function Setup() {
 	const { data: setup, error } = useQuery(
 		orpc.setup.queryOptions({ refetchInterval: interval }),
 	);
+	usePointed(Boolean(overview && setup));
 	if (!overview) return null;
 	return (
 		<Page name="Setup" title={setup ? <Arriving setup={setup} /> : "Setup"}>
@@ -279,6 +282,7 @@ function Alerts({ channel }: { channel: string | null }) {
 				onSubmit={() => save.mutate({ url: url.trim() })}
 			>
 				<Input
+					id={ALERT_ADDRESS}
 					label={channel ? "Another webhook address" : "Webhook address"}
 					value={url}
 					onChange={setUrl}
