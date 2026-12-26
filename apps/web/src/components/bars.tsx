@@ -6,14 +6,18 @@ import { deliveryStatus } from "@/lib/status";
 import { type EventRow, who } from "./event-line";
 import { Hint, Hinted, makeHint } from "./hint";
 
-/** "unsent" is held, came twice, or goes to no app: nothing waits for it. */
-export type Fill = "delivered" | "waiting" | "unsent";
+/**
+ * "unsent" is held, came twice, or goes to no app: nothing waits for it.
+ * "failed" is one try, not an event: that still waits.
+ */
+export type Fill = "delivered" | "waiting" | "failed" | "unsent";
 
-/** Filled once delivered, an outline while it waits. */
+/** Full blue once delivered, light while it waits. */
 export function look(fill: Fill, isDown: boolean) {
 	if (fill === "delivered") return "h-full bg-blue";
 	if (fill === "unsent") return "h-full bg-soft/35";
-	return `h-full border-[1.5px] ${isDown ? "border-down" : "border-blue"}`;
+	if (fill === "failed") return "h-full bg-down";
+	return `h-full ${isDown ? "bg-down-light" : "bg-blue-light"}`;
 }
 
 /** An event as a whole: delivered once every app that wants it has it. */
@@ -140,7 +144,7 @@ export function Mark({ fill, isDown }: { fill: Fill; isDown: boolean }) {
 /** Says what the bars mean, next to where they are first seen. */
 export function BarKey(props: {
 	isDown: boolean;
-	/** Some of the outlined ones, which we stopped retrying. */
+	/** Some of the light ones, which we stopped retrying. */
 	needsYou?: boolean;
 	/** Some still go out by themselves. */
 	waiting?: boolean;

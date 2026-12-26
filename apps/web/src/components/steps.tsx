@@ -88,11 +88,11 @@ function Retried() {
 					<Moment index={0} fill="waiting" title="Saved">
 						{clock(saved)}
 					</Moment>
-					<Moment index={1} fill="waiting" title="Failed: 500">
+					<Moment index={1} fill="failed" title="Failed: 500">
 						{clock(OUTAGE.started_at)}
 					</Moment>
 					{/* Without the first try and the one that got through. */}
-					<Moment index={2} fill="waiting" title="Tried again">
+					<Moment index={2} fill="failed" title="Tried again">
 						{count(TRIES.count - 2, "more time")}, still 500
 					</Moment>
 					<Moment index={3} fill="delivered" title="Got it: 200">

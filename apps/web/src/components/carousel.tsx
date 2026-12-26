@@ -113,7 +113,7 @@ export function Carousel({ slides }: { slides: Slide[] }) {
 									// The dots below do the same for a keyboard.
 									tabIndex={-1}
 									disabled={isFront}
-									className="bg-cream-light absolute -inset-x-[0.2em] inset-y-0 cursor-pointer rounded-[2.9em] opacity-50 transition-opacity duration-700 disabled:pointer-events-none disabled:opacity-0"
+									className="bg-cream-light absolute -inset-x-[0.2em] inset-y-0 cursor-pointer rounded-[2.9em] opacity-35 transition-opacity duration-700 disabled:pointer-events-none disabled:opacity-0"
 									onClick={() => show(index)}
 								/>
 							</li>

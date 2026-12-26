@@ -253,7 +253,7 @@ function History(props: {
 			(one): Moment => ({
 				key: `${one.number}-${one.started_at}`,
 				at: one.started_at,
-				fill: gotIt(one) ? "delivered" : "waiting",
+				fill: gotIt(one) ? "delivered" : one.finished_at ? "failed" : "waiting",
 				isDown: down,
 				title: one.finished_at
 					? outcome(one, one.finished_at)
@@ -285,8 +285,7 @@ function History(props: {
 		: [];
 	const hidden: Moment = {
 		key: "hidden",
-		fill: "waiting",
-		isDown: down,
+		fill: "failed",
 		title: `${count(tries.length - 4, "more try", "more tries")}`,
 	};
 	return (

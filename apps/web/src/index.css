@@ -15,8 +15,10 @@
 	--color-line: #e9e5dc;
 	--color-blue: #2d36d5;
 	--color-blue-dark: #2129ad;
-	/** Only for something that is down right now. */
+	--color-blue-light: #b4b9f6;
+	/** Only for an app that is down right now, and for tries that failed. */
 	--color-down: #c43000;
+	--color-down-light: #f8b797;
 	--shadow-soft:
 		0 1px 2px rgb(52 52 51 / 0.05), 0 8px 24px rgb(52 52 51 / 0.07);
 	/** A spring: goes a little too far, then settles. */
@@ -180,7 +182,8 @@
 
 /* The three phones of the start page. They change layers halfway through a move. */
 @utility carousel {
-	--side: 16em;
+	/* Far enough that the front one covers no text, and still inside the card. */
+	--side: min(17.2em, 50cqw - 8em);
 	font-size: var(--em);
 	isolation: isolate;
 
