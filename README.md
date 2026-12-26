@@ -1,122 +1,101 @@
-# mint
+# Mint
 
-This project was created with [Better-T-Stack](https://github.com/AmanVarshney01/create-better-t-stack), a modern TypeScript stack that combines React, TanStack Router, Hono, ORPC, and more.
+Mint saves every webhook before it does anything else, then delivers it to your apps and retries until they answer.
+When an app is down, it alerts you, and afterwards shows which customers and orders were affected.
 
-## Features
+**Live:** https://mint-web.anuragsingh2313.workers.dev (press "Try the demo", no account needed)
 
-- **TypeScript** - For type safety and improved developer experience
-- **TanStack Router** - File-based routing with full type safety
-- **TailwindCSS** - Utility-first CSS for rapid UI development
-- **Shared UI package** - shadcn/ui primitives live in `packages/ui`
-- **Hono** - Lightweight, performant server framework
-- **oRPC** - End-to-end type-safe APIs with OpenAPI integration
-- **workers** - Runtime environment
-- **Drizzle** - TypeScript-first ORM
-- **Cloudflare D1** - Database engine
-- **Turborepo** - Optimized monorepo build system
-- **Biome** - Linting and formatting
+## Run it locally
 
-## Getting Started
-
-First, install the dependencies:
+You need [Bun](https://bun.sh) 1.4.4 and Node 22.12 or newer. You don't need a Cloudflare account.
 
 ```bash
+git clone https://github.com/Anurag-S1ngh/mint.git
+cd mint
 bun install
 ```
 
-## Database Setup
-
-This project uses Cloudflare D1 (SQLite) with Drizzle ORM.
-
-Runtime database access uses the Cloudflare `DB` binding from `packages/infra/alchemy.run.ts`. If a local `DATABASE_URL` is present, it is only for database tooling.
-
-Alchemy provisions the D1 database and applies migrations during `deploy`.
-
-1. Generate migration files:
+Make the settings file. These values are made up, which is fine locally:
 
 ```bash
-bun run db:generate
+cat > packages/infra/.env <<EOF
+INTAKE_KEY=$(openssl rand -hex 24)
+SETUP_KEY=$(openssl rand -hex 24)
+STRIPE_WEBHOOK_SECRET=whsec_$(openssl rand -hex 24)
+ALERT_WEBHOOK_URL=http://localhost:9999/
+EOF
 ```
 
-Then, run the development server:
+Start it:
 
 ```bash
 bun run dev
 ```
 
-Open [http://localhost:3001](http://localhost:3001) in your browser to see the web application.
-The API is on the same address, under `/rpc`.
+Open http://localhost:3001 and press "Try the demo". Ports 3001 to 3004 must be free. The database is local too.
 
-## UI Customization
+## Settings
 
-React web apps in this stack share shadcn/ui primitives through `packages/ui`.
+All of them go in `packages/infra/.env`, which git ignores. The first four are required.
 
-- Change design tokens and global styles in `packages/ui/src/styles/globals.css`
-- Update shared primitives in `packages/ui/src/components/*`
-- Adjust shadcn aliases or style config in `packages/ui/components.json` and `apps/web/components.json`
+| Name                    | What it is for                                                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `INTAKE_KEY`            | Secret part of the owner's webhook address: `/in/<INTAKE_KEY>/stripe`. Any long random text. Demos get their own.                    |
+| `SETUP_KEY`             | Lets the owner's scripts change the Stripe secret, delete held events and send events again. Any long random text.                   |
+| `STRIPE_WEBHOOK_SECRET` | Checks that the owner's events really come from Stripe. Starts with `whsec_`. Used until it is changed in Mint.                      |
+| `ALERT_WEBHOOK_URL`     | Slack or Discord webhook for the owner's alerts. Locally, use a `http://localhost` address so nothing is posted. Demos never use it. |
+| `ALCHEMY_STAGE`         | Optional. Which copy to deploy, the same as `--stage`.                                                                               |
+| `ALCHEMY_PASSWORD`      | Not used by the Alchemy version we have. Leave it empty.                                                                             |
 
-### Add more shared components
+The deploy gives the Workers the rest by itself: `DB`, `DELIVERY`, `INTAKE`, `INTAKE_URL` and `TEST_APP_URL`.
 
-Run this from the project root to add more primitives to the shared UI package:
-
-```bash
-npx shadcn@latest add accordion dialog popover sheet table -c packages/ui
-```
-
-Import shared components like this:
-
-```tsx
-import { Button } from "@mint/ui/components/button";
-```
-
-### Add app-specific blocks
-
-If you want to add app-specific blocks instead of shared primitives, run the shadcn CLI from `apps/web`.
-
-## Environment Configuration
-
-Copy the names from `packages/infra/.env.schema` into `packages/infra/.env` and fill them in. That file is
-ignored by git. Alchemy checks it before it runs and hands each Worker only what it needs.
-
-## Deployment
-
-### Alchemy
-
-- Target: Cloudflare. The site and its API are one Worker
-- Configure provider accounts: `cd packages/infra && bunx alchemy profile edit`
-- Dev: bun run dev
-- Deploy: bun run deploy
-- Destroy: bun run destroy
-
-`alchemy profile edit` stores the selected Axiom, Cloudflare, Neon, PlanetScale, and/or Prisma provider profiles under `~/.alchemy`; no provider-specific setup command is required by this scaffold.
-
-Development defaults to `dev_<username>`. Deploy and destroy default to `live_<username>`. Set `ALCHEMY_STAGE` to override the default. For production, run the deploy with an explicit stage from `packages/infra`:
+## Tests
 
 ```bash
-cd packages/infra && bunx alchemy deploy --stage production
+bun run test
+bun run check-types
+bunx biome check .
 ```
 
-## Git Hooks and Formatting
+The tests need no settings and no network. The error text they print is on purpose: they crash Mint at every step and check that nothing is lost.
 
-- Run checks: `bun run check`
+With `bun run dev` running, this acts as two visitors, with 100 events and an outage:
 
-## Project Structure
-
-```
-mint/
-├── apps/
-│   ├── web/         # Frontend application (React + TanStack Router)
-│   └── server/      # Backend API (Hono, ORPC)
-├── packages/
-│   ├── ui/          # Shared shadcn/ui components and styles
-│   ├── api/         # API layer / business logic
-│   └── db/          # Database schema & queries
+```bash
+bun scripts/check-sandboxes.ts http://localhost:3001
 ```
 
-## Available Scripts
+## Deploy
 
-- `bun run dev`: Start all applications in development mode
-- `bun run build`: Build all applications
-- `bun run check-types`: Check TypeScript types across all apps
-- `bun run db:generate`: Generate database client/types
-- `bun run check`: Run Biome formatting and linting
+Mint runs on Cloudflare's free plan. Connect your account once:
+
+```bash
+cd packages/infra
+bunx alchemy profile edit --profile default --add Cloudflare
+```
+
+Put real values in `packages/infra/.env`. Look at the plan first, then deploy:
+
+```bash
+bunx alchemy plan --stage production
+bunx alchemy deploy --stage production
+```
+
+- Always give `--stage production`. Without it, Alchemy sees a new, separate copy.
+- Don't lose `packages/infra/.alchemy`. It remembers what was deployed and is not in git. With it, the plan shows only what changed. Without it, the plan wants to create everything again.
+- Never use `--adopt`. On a first deploy, check that the account has no `mint-db`, `mint-web`, `mint-intake`, `mint-delivery` or `mint-test-app` yet: Alchemy reuses or overwrites things with the same name.
+
+## Known problems
+
+- **An event can arrive twice, or out of order.** Apps must ignore event IDs they already handled.
+- **Free plan limits.** The account can write 100,000 database rows a day, about 5,000 events for two apps. A demo gets 500 events a day.
+- **The site sometimes goes over the free 10 ms of CPU,** mostly on "Try the demo" and "Send". Cloudflare has not stopped a request so far.
+- **No alert goes out if Cloudflare itself is down.** Alerts can also be about a minute late.
+- **No login.** Clearing cookies without a private link loses the sandbox, and anyone with the link can change everything in it.
+- **Secrets are not encrypted by Mint** in the database.
+- **Only Stripe signatures are checked.** Other senders are not built.
+- **An app can't be edited.** Remove it and add it again.
+- **Over 1,000 waiting events for one app is not tested.** The largest live burst was 500.
+- **Not tried:** a real iPhone, or a real Slack address entered in Setup.
+
+Details, measurements and decisions are in [NOTES.md](NOTES.md).
