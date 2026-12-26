@@ -1,6 +1,7 @@
 import { Affected } from "./affected";
 import { Problem, Title } from "./basics";
 import { type Demo, DemoButton, useDemo } from "./demo";
+import { Promises } from "./promises";
 import { Steps } from "./steps";
 
 /** What a visitor without a sandbox sees, whichever page they opened. */
@@ -11,6 +12,7 @@ export function Start() {
 			<Hero demo={demo} />
 			<Affected />
 			<Steps />
+			<Promises />
 		</main>
 	);
 }
