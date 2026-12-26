@@ -486,6 +486,11 @@
 	animation-name: queueing, stacking, holding;
 }
 
+/* Only said once the pill says it too. On the time of its card. */
+@utility event-doubt {
+	animation: doubting 12s calc(var(--place) * 3s - 12s) infinite;
+}
+
 @utility verdict-end {
 	/* As wide as the smallest pill, so their round ends never show inside. */
 	--half: 8.6em;
@@ -605,13 +610,13 @@
 	}
 
 	21.6% {
-		translate: 0 -4em;
+		translate: 0 -6em;
 		opacity: 1;
 		animation-timing-function: cubic-bezier(0.2, 0.4, 0.4, 1);
 	}
 
 	24% {
-		translate: 0 -7em;
+		translate: 0 -10.5em;
 		opacity: 0;
 	}
 
@@ -668,13 +673,13 @@
 	}
 
 	21.6% {
-		translate: 0 3.8em;
+		translate: 0 5.7em;
 		opacity: 1;
 		animation-timing-function: cubic-bezier(0.2, 0.4, 0.4, 1);
 	}
 
 	24% {
-		translate: 0 6.5em;
+		translate: 0 9.5em;
 		opacity: 0;
 	}
 
@@ -701,6 +706,20 @@
 
 	to {
 		translate: 0 0;
+		opacity: 1;
+	}
+}
+
+@keyframes doubting {
+	from,
+	11.5%,
+	24.01%,
+	to {
+		opacity: 0;
+	}
+
+	13.5%,
+	24% {
 		opacity: 1;
 	}
 }

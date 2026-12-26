@@ -23,10 +23,10 @@ export function Safety() {
 
 /** Made up. A real one and a fake one take turns. */
 const EVENTS = [
-	{ name: "Grace Okafor", amount: "€317.50" },
-	{ name: "Amelia Clarke", amount: "€84.95", isFake: true },
-	{ name: "Daniel Novak", amount: "€129.00" },
-	{ name: "Priya Raman", amount: "€56.20", isFake: true },
+	{ name: "Grace Okafor", initials: "GO", amount: "€317.50", time: "2:14 pm" },
+	{ amount: "€84.95", time: "2:16 pm" },
+	{ name: "Daniel Novak", initials: "DN", amount: "€129.00", time: "2:21 pm" },
+	{ amount: "€56.20", time: "2:27 pm" },
 ];
 
 /**
@@ -44,15 +44,11 @@ function Verdicts() {
 			<div className="isolate grid">
 				{EVENTS.map((event, place) => (
 					<div
-						key={event.name}
-						className={`${event.isFake ? "event-held" : "event-sent"} border-line shadow-soft flex w-[62cqw] items-center justify-between rounded-[1.3em] border bg-white px-[1.4em] py-[1.2em] [grid-area:1/1]`}
+						key={event.time}
+						className={`${event.name ? "event-sent" : "event-held"} border-line shadow-soft w-[84cqw] rounded-[1.3em] border bg-white px-[1.2em] whitespace-nowrap [grid-area:1/1] md:w-[68cqw]`}
 						style={{ "--place": place } as CSSProperties}
 					>
-						<div>
-							<p className="text-[1.15em] font-semibold">{event.name}</p>
-							<p className="text-soft">Order paid</p>
-						</div>
-						<p className="text-[1.15em] font-semibold">{event.amount}</p>
+						<EventDetails {...event} />
 					</div>
 				))}
 			</div>
@@ -82,6 +78,41 @@ function Verdicts() {
 				</p>
 			</div>
 		</div>
+	);
+}
+
+function EventDetails(props: Partial<(typeof EVENTS)[number]>) {
+	const { name, initials, amount, time } = props;
+	return (
+		<>
+			<div className="flex items-center gap-[0.8em] py-[1em]">
+				<span
+					className={`grid size-[2.7em] shrink-0 place-items-center rounded-full font-semibold ${name ? "bg-blue-light/45 text-blue-dark" : "bg-soft/20 text-soft"}`}
+				>
+					{initials ?? "?"}
+				</span>
+				<div>
+					<p className="text-[1.15em] font-semibold">
+						{name ?? "Unknown sender"}
+					</p>
+					<p className="text-soft text-[0.85em]">Order paid</p>
+				</div>
+				<div className="ml-auto text-right">
+					<p className="text-[1.15em] font-semibold">{amount}</p>
+					<p className="text-soft text-[0.85em]">{time}</p>
+				</div>
+			</div>
+			<div className="border-line text-soft flex justify-between border-t py-[0.7em] text-[0.85em]">
+				<span className="font-mono">checkout.session.completed</span>
+				{name ? (
+					<span>From Stripe</span>
+				) : (
+					<span className="event-doubt text-failed font-medium">
+						Not from Stripe
+					</span>
+				)}
+			</div>
+		</>
 	);
 }
 
