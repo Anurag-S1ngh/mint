@@ -19,7 +19,7 @@ const QUESTIONS = [
 	],
 	[
 		"Which senders does it work with?",
-		"Stripe. There is also a test address that takes any JSON, but those events only go to the test apps.",
+		"Stripe. There is also a test address that takes any JSON object, but those events only go to the test apps.",
 	],
 	[
 		"What happens to my sandbox?",
