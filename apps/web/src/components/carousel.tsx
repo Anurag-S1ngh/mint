@@ -24,8 +24,6 @@ export function Carousel({ slides }: { slides: Slide[] }) {
 	const [{ front, last }, setPlace] = useState({ front: 0, last: 0 });
 	const [isHovered, setIsHovered] = useState(false);
 	const [isFocused, setIsFocused] = useState(false);
-	/** Whoever picks a phone keeps it. */
-	const [isStopped, setIsStopped] = useState(false);
 	const [isDragging, setIsDragging] = useState(false);
 	const [isPlayed, setIsPlayed] = useState(false);
 
@@ -37,7 +35,7 @@ export function Carousel({ slides }: { slides: Slide[] }) {
 	};
 
 	const isPaused = isHovered || isFocused || isDragging;
-	const moves = isInView && !isPaused && !isStopped && !isReduced;
+	const moves = isInView && !isPaused && !isReduced;
 	// biome-ignore lint/correctness/useExhaustiveDependencies: each phone gets its full time
 	useEffect(() => {
 		if (!moves) return;
@@ -95,11 +93,7 @@ export function Carousel({ slides }: { slides: Slide[] }) {
 					start.current = { x: event.clientX, y: event.clientY };
 				}}
 				onPointerMove={drag}
-				onPointerUp={(event) => {
-					// A click or a swipe. A scroll ends with a cancel.
-					setIsStopped(true);
-					drop(event);
-				}}
+				onPointerUp={drop}
 				onPointerCancel={drop}
 			>
 				<ol
@@ -116,8 +110,8 @@ export function Carousel({ slides }: { slides: Slide[] }) {
 								key={name}
 								data-front={isFront}
 								data-behind={!isFront && index !== last}
-								// The one on the left was just in front, so it keeps its end.
-								data-played={isFront ? isPlayed : place === slides.length - 1}
+								// The ones at the sides show how their story ends.
+								data-played={!isFront || isPlayed}
 								className="top-[2.6em]"
 								style={{ "--at": place === 1 ? 1 : -1 } as CSSProperties}
 							>
@@ -160,10 +154,7 @@ export function Carousel({ slides }: { slides: Slide[] }) {
 							aria-label={`Show ${name}`}
 							aria-current={index === front}
 							className="group flex size-11 items-center justify-center rounded-full"
-							onClick={() => {
-								setIsStopped(true);
-								show(index);
-							}}
+							onClick={() => show(index)}
 						>
 							<span className="bg-soft/35 group-hover:bg-soft group-aria-[current=true]:bg-blue size-2 rounded-full transition-colors duration-300" />
 						</button>

@@ -289,6 +289,11 @@
 @utility step-in {
 	transition: opacity 400ms var(--delay, 0ms);
 
+	/* Whoever leaves the front early is done at once. */
+	[data-front="false"] & {
+		transition: opacity 250ms;
+	}
+
 	@media (prefers-reduced-motion: no-preference) {
 		[data-played="false"] & {
 			/* Faint, so the card isn't empty while its phone waits. */
@@ -308,6 +313,11 @@
 	&,
 	& > * {
 		transition: translate var(--time) var(--ease, linear);
+	}
+
+	[data-front="false"] &,
+	[data-front="false"] & > * {
+		transition: opacity 250ms;
 	}
 
 	@media (prefers-reduced-motion: no-preference) {

@@ -17,7 +17,9 @@ const FIRST = EVENTS.find((event) => event.delivered - event.arrived > 60_000);
 export function Steps() {
 	return (
 		<section id="how" className="mx-auto max-w-6xl px-5 py-24 md:py-36">
-			<Heading>Mint keeps trying until your app has it</Heading>
+			<div className="flex justify-center text-center">
+				<Heading>Mint keeps trying until your app has it</Heading>
+			</div>
 			<div className="mt-10 md:mt-12">
 				<Carousel
 					slides={[
@@ -52,17 +54,23 @@ function Saved() {
 			<Panel>
 				<p className="heading text-[1.3em]">{app}</p>
 				<p className="text-down mt-[0.2em] font-medium">Down for {LASTED}.</p>
-				{/* One after the other, as they arrive. */}
-				<div
-					className="sweep mt-[1.1em]"
-					style={
-						{
-							"--time": "1800ms",
-							"--ease": `steps(${events})`,
-						} as CSSProperties
-					}
-				>
-					<PhoneBars fill="waiting" isDown />
+				<div className="relative mt-[1.1em]">
+					{/* Faint until they arrive, so there is never a gap. */}
+					<div className="opacity-30">
+						<PhoneBars fill="waiting" isDown />
+					</div>
+					{/* One after the other, as they arrive. */}
+					<div
+						className="sweep absolute inset-0"
+						style={
+							{
+								"--time": "1800ms",
+								"--ease": `steps(${events})`,
+							} as CSSProperties
+						}
+					>
+						<PhoneBars fill="waiting" isDown />
+					</div>
 				</div>
 				<p className="mt-[1.1em]">
 					Nothing is lost. The waiting events send by themselves as soon as it
