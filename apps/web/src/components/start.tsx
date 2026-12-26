@@ -12,14 +12,16 @@ import { Steps } from "./steps";
 export function Start() {
 	const demo = useDemo();
 	return (
-		<main>
-			<Hero demo={demo} />
-			<Affected />
-			<Steps />
-			<Promises />
-			<Features />
-			<Safety />
-			<Questions />
+		<main className="curtain">
+			<div>
+				<Hero demo={demo} />
+				<Affected />
+				<Steps />
+				<Promises />
+				<Features />
+				<Safety />
+				<Questions />
+			</div>
 			<Closing demo={demo} parts={PARTS} />
 		</main>
 	);

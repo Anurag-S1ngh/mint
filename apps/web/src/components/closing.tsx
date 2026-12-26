@@ -8,8 +8,8 @@ export function Closing(props: {
 }) {
 	const { demo, parts } = props;
 	return (
-		<div className="blocks relative isolate flex min-h-[70svh] flex-col overflow-hidden text-white md:min-h-[80svh]">
-			<section className="mx-auto flex max-w-4xl flex-1 flex-col items-center justify-center px-10 py-16 text-center">
+		<div className="blocks relative isolate flex min-h-lvh flex-col overflow-hidden text-white">
+			<section className="mx-auto flex max-w-4xl flex-1 flex-col items-center justify-center px-10 py-10 text-center">
 				<Heading isLast>Break an app and watch nothing get lost</Heading>
 				<p className="mt-4 max-w-md text-base leading-relaxed text-pretty">
 					The demo comes with two test apps and{" "}
@@ -25,13 +25,18 @@ export function Closing(props: {
 				</div>
 			</section>
 			{/* Between the blocks at both edges. */}
-			<footer className="w-full px-[calc(var(--wide)*1.22+1rem)]">
-				<div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-1 border-t border-white/25 py-4 text-sm">
-					<div className="flex flex-wrap items-baseline gap-x-4">
-						<p className="text-lg font-bold tracking-tight">Mint</p>
-						<p>No event is lost while your server is down.</p>
+			<footer className="w-full px-[calc(var(--wide)*1.22+0.75rem)] md:px-[calc(var(--wide)*1.22+1rem)]">
+				<div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-x-6 gap-y-3 pb-6 md:pb-10">
+					<div>
+						<p className="text-[2.5rem] leading-none font-bold tracking-tight">
+							Mint
+						</p>
+						<p className="mt-2">No event is lost while your server is down.</p>
 					</div>
-					<nav aria-label="Start page" className="flex flex-wrap gap-x-6">
+					<nav
+						aria-label="Start page"
+						className="flex flex-wrap gap-x-4 text-lg font-medium sm:gap-x-6 md:-mb-2.5 lg:gap-x-8"
+					>
 						{parts.map(([to, name]) => (
 							<a
 								key={to}

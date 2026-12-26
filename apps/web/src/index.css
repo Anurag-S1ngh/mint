@@ -144,6 +144,39 @@
 	}
 }
 
+/*
+ * The last part stays still behind the page, and the page lifts off it like a
+ * sheet. Only where all of it fits on the screen: otherwise it just comes last.
+ */
+@utility curtain {
+	isolation: isolate;
+
+	/* On a very narrow phone the words take more lines. */
+	@media (prefers-reduced-motion: no-preference) and (height >= 46rem),
+		(prefers-reduced-motion: no-preference) and (width >= 22.5rem) and (
+			height >= 38rem
+		) {
+		& > :first-child {
+			position: relative;
+			z-index: 1;
+			background-color: white;
+			border-radius: 0 0 2rem 2rem;
+			box-shadow: 0 0.25rem 2rem rgb(23 23 23 / 0.25);
+
+			@media (width >= 48rem) {
+				border-radius: 0 0 3.5rem 3.5rem;
+			}
+		}
+
+		/* Whoever gets here with the keyboard gets the normal place back. The
+		   browser scrolls to that, but not to what is behind the sheet. */
+		& > :last-child:not(:has(:focus-visible)) {
+			position: sticky;
+			bottom: 0;
+		}
+	}
+}
+
 /* Blue paper, with light blocks down both edges like a woven border. */
 @utility blocks {
 	/* Narrow on a phone, and never as far in as the text. */
