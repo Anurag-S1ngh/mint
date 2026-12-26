@@ -1,54 +1,159 @@
-import { count, time } from "@/lib/format";
+import type { CSSProperties, ReactNode } from "react";
+
+import { clock, duration, money } from "@/lib/format";
 import { useSeen } from "@/lib/motion";
 import { OUTAGE, ROWS } from "@/lib/recorded";
-import { outageProgress, outageTitle, whatHappened } from "@/lib/status";
-import { Mark } from "./bars";
+import { outageTitle } from "@/lib/status";
+import { type Fill, look } from "./bars";
 import { Heading } from "./basics";
-import { EventLine } from "./event-line";
 
-/** What a report is for, next to a real one. */
+/** Three things a report tells you, drawn from a real one. */
 export function Affected() {
 	const seen = useSeen<HTMLDivElement>();
 	return (
 		<section className="mx-auto max-w-6xl px-5 pt-16 md:pt-24">
+			<Heading>Who is affected</Heading>
+			<p className="text-soft mt-5 max-w-xl text-base leading-relaxed text-pretty">
+				Retries fix the events, but not the customers. Each outage opens its
+				report of customers, orders, amounts and status.
+			</p>
 			<div
 				{...seen}
-				className="grid items-start gap-10 md:grid-cols-[2fr_3fr] md:gap-16 lg:gap-20"
+				className="mt-10 grid gap-4 md:mt-12 md:grid-cols-3 md:grid-rows-2 lg:gap-5"
 			>
-				<div className="[text-box:trim-start_cap_alphabetic]">
-					<Heading>Who is affected</Heading>
-					<p className="text-soft mt-5 max-w-md text-base leading-relaxed text-pretty">
-						Retries fix the events, but not the customers. Each outage opens its
-						report of customers, orders, amounts and status.
-					</p>
-				</div>
-				<article className="pop bg-cream min-w-0 rounded-[20px] p-5 sm:p-8">
-					<h3 className="heading text-2xl leading-tight text-balance sm:text-3xl">
-						{outageTitle(OUTAGE)}
-					</h3>
-					<p className="mt-3">{outageProgress(OUTAGE)}</p>
-					<p className="text-soft mt-1 text-sm">
-						{whatHappened(OUTAGE, 0)}, from {time(OUTAGE.started_at)} to{" "}
-						{time(OUTAGE.recovered_at)}.
-					</p>
-					<ul className="divide-line mt-6 divide-y rounded-2xl bg-white px-4 py-1 sm:px-6">
-						{ROWS.map((row) => (
-							<li key={row.id}>
-								<EventLine
-									event={row}
-									status={`Delivered ${time(row.delivered_at)}`}
-									mark={<Mark fill="delivered" isDown={false} />}
-									isLink={false}
-								/>
-							</li>
-						))}
-					</ul>
-					<p className="text-soft mt-5 text-sm">
-						This shows {ROWS.length} of {count(OUTAGE.events, "event")}. A real
-						outage of a test app, with made-up orders.
-					</p>
-				</article>
+				<Card
+					title="Every customer"
+					text="Who paid, how much, and if it arrived."
+					className="md:col-span-2 md:row-span-2"
+				>
+					<Customers />
+				</Card>
+				<Card
+					title="What happened"
+					text="When it broke and when it came back."
+					delay={60}
+				>
+					<DownAndBack />
+				</Card>
+				<Card
+					title="A list to send"
+					text="Download it for your support team."
+					delay={120}
+				>
+					<List />
+				</Card>
 			</div>
+			<p className="text-soft mt-5 text-sm">
+				A real outage of a test app, with made-up orders.
+			</p>
 		</section>
+	);
+}
+
+/** A drawing, and below it what it shows. Screen readers skip the drawing. */
+function Card(props: {
+	title: string;
+	text: string;
+	className?: string;
+	delay?: number;
+	children: ReactNode;
+}) {
+	return (
+		<article
+			className={`pop bg-cream-light flex min-w-0 flex-col overflow-hidden rounded-[20px] p-6 lg:p-7 ${props.className ?? ""}`}
+			style={{ "--delay": `${props.delay ?? 0}ms` } as CSSProperties}
+		>
+			<div aria-hidden="true" className="flex flex-1 flex-col">
+				{props.children}
+			</div>
+			<h3 className="heading mt-5 text-xl">{props.title}</h3>
+			<p className="text-soft mt-1 text-pretty">{props.text}</p>
+		</article>
+	);
+}
+
+/** The first of the list. The last one fades out, because there are more. */
+function Customers() {
+	return (
+		<>
+			<p className="heading text-2xl leading-tight text-balance lg:text-3xl">
+				{outageTitle(OUTAGE)}
+			</p>
+			<ul className="divide-line mt-6 flex flex-1 flex-col divide-y rounded-t-2xl bg-white mask-b-from-60% px-4 sm:px-5 lg:px-7">
+				{ROWS.slice(0, 3).map((row) => (
+					<li key={row.id} className="flex flex-1 flex-col justify-center py-5">
+						<p className="flex justify-between gap-3 text-base font-medium md:text-xl">
+							<span className="truncate">{row.name}</span>
+							{money(row.amount, row.currency)}
+						</p>
+						<p className="mt-1.5 flex items-center gap-2 text-sm md:mt-2.5 md:gap-2.5 md:text-base">
+							<Tall fill="delivered" className="h-4 md:h-6" />
+							Delivered
+						</p>
+					</li>
+				))}
+			</ul>
+		</>
+	);
+}
+
+/** A bar as the app draws it, in the height of this drawing. */
+function Tall({ fill, className }: { fill: Fill; className: string }) {
+	return (
+		<span className={`w-2 shrink-0 ${className}`}>
+			<span className={`block rounded-[3px] ${look(fill, false)}`} />
+		</span>
+	);
+}
+
+function DownAndBack() {
+	return (
+		<div className="flex flex-1 flex-col justify-center rounded-2xl bg-white px-5 py-5">
+			<Moment fill="failed" title="Down" at={OUTAGE.started_at} />
+			<p className="border-line text-soft my-1.5 ml-[3px] border-l-2 py-2 pl-[1.2rem] text-sm">
+				{duration(OUTAGE.recovered_at - OUTAGE.started_at)}
+			</p>
+			<Moment fill="delivered" title="Back" at={OUTAGE.recovered_at} />
+		</div>
+	);
+}
+
+function Moment(props: { fill: Fill; title: string; at: number }) {
+	return (
+		<p className="flex items-center gap-4">
+			<Tall fill={props.fill} className="h-8" />
+			<span className="flex flex-1 flex-wrap justify-between gap-x-3">
+				<span className="font-medium">{props.title}</span>
+				<span className="text-soft tabular-nums">{clock(props.at)}</span>
+			</span>
+		</p>
+	);
+}
+
+/** The file you get, running out of the card. */
+function List() {
+	const lines = [
+		["Customer", "Email", "Order", "Amount"],
+		...ROWS.map((row) => [
+			row.name,
+			row.email,
+			row.order_number,
+			money(row.amount, row.currency),
+		]),
+	];
+	return (
+		<>
+			<div className="-mr-6 flex-1 rounded-l-2xl bg-white py-4 pl-5 whitespace-nowrap lg:-mr-7">
+				<p className="font-medium">outage-{OUTAGE.app}.csv</p>
+				<div className="text-soft mt-2 space-y-1 text-sm">
+					{lines.slice(0, 3).map((cells) => (
+						<p key={cells[0]}>{cells.map((cell) => `"${cell}"`).join(",")}</p>
+					))}
+				</div>
+			</div>
+			<span className="pill pill-cream pointer-events-none mt-3 self-start">
+				Download the list
+			</span>
+		</>
 	);
 }
