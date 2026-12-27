@@ -73,7 +73,7 @@ My part was choosing the stack and the save-first design, deciding what to build
 
 The phone menu, the card style and some of the start page animations were inspired by [Family's website](https://family.co).
 
-Hours spent: about 4 hours of my own time over 3 days, plus the AI agent's working time.
+Hours spent: about 18 hours of my own time over 4 days, alongside other work, plus the AI agents' working time.
 
 ## Try it
 
