@@ -3,7 +3,6 @@ import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 import { sandboxes } from "./sandboxes";
 
-/** An app that receives events, and how it is doing. */
 export const apps = sqliteTable(
 	"apps",
 	{

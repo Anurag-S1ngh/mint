@@ -35,7 +35,6 @@ export async function readSaved(env: IntakeEnv, run: string) {
 	return Response.json({ saved });
 }
 
-/** Our test apps and the sender each one chose. */
 const TEST_APPS = new Map([
 	["steady", "stripe"],
 	["switchable", "stripe"],
@@ -72,7 +71,6 @@ export async function setTestApp(env: IntakeEnv, id: string, mode: string) {
 	return Response.json({ id, mode });
 }
 
-/** How one test run's deliveries are going, per app. */
 export async function readDeliveries(env: IntakeEnv, run: string) {
 	const { results } = await env.DB.prepare(
 		`SELECT apps.id AS app, apps.paused_at IS NOT NULL AS paused, status,

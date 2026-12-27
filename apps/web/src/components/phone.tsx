@@ -21,7 +21,6 @@ export function Frame({ children }: { children: ReactNode }) {
 	);
 }
 
-/** A page of a sandbox, on a phone. */
 export function Phone(props: {
 	at: number;
 	title: string;
@@ -52,7 +51,6 @@ export function Phone(props: {
 	);
 }
 
-/** A cream part of the page. */
 export function Panel({ children }: { children: ReactNode }) {
 	return (
 		<div className="bg-cream mt-[1.2em] rounded-[1.3em] p-[1.1em]">

@@ -11,7 +11,6 @@ import { apps } from "./apps";
 import { events } from "./events";
 import { sandboxes } from "./sandboxes";
 
-/** A person asked us to send events again. */
 export const replays = sqliteTable(
 	"replays",
 	{

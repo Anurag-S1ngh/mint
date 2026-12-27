@@ -184,7 +184,6 @@ export function whyFailing(app: string, lastFailure: string | null) {
 	return `${app} answers with error ${code}. ${meaning}.`;
 }
 
-/** The title of an outage report. */
 export function outageTitle({
 	kind,
 	customers,

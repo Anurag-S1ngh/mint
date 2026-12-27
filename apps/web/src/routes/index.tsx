@@ -105,7 +105,6 @@ function Now() {
 	);
 }
 
-/** An app that needs a look, and how it is doing. What to do comes below it. */
 function AppLine(props: { app: App; overview: Overview; now: number }) {
 	const { app, overview, now } = props;
 	return (

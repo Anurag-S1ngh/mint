@@ -25,7 +25,6 @@ export const ALERT_ADDRESS = "alert-address";
 export const needsYou = ({ apps }: Pick<Overview, "apps">) =>
 	sum(apps, "needs_you");
 
-/** The one thing to know, in a sentence. */
 export function headline(
 	overview: Pick<Overview, "apps" | "stripe">,
 	now: number,
@@ -63,7 +62,6 @@ export function headline(
 const failingSince = (app: App, now: number) =>
 	app.outage?.started_at ?? app.failing_since ?? now;
 
-/** How an app is doing, in a word or two. */
 export function cardState(app: App) {
 	if (app.needs_you > 0) return "Needs you";
 	return app.waiting > 0 || app.failing_since || app.stuck
@@ -71,7 +69,6 @@ export function cardState(app: App) {
 		: "Working";
 }
 
-/** How an app is doing. */
 export function appState(
 	app: App,
 	overview: Pick<Overview, "apps" | "waits">,
@@ -92,7 +89,6 @@ export function appState(
 		: "Working. It has everything we sent it.";
 }
 
-/** What happens next at an app that fails. */
 export function whatNext(app: App, overview: Pick<Overview, "apps">) {
 	if (app.waiting === 0) {
 		return "We find out whether it works again when the next event goes to it.";
@@ -104,7 +100,6 @@ export function whatNext(app: App, overview: Pick<Overview, "apps">) {
 		: `${calm}, so you don't need to do anything here.`;
 }
 
-/** What to do about the events we stopped retrying at an app. */
 export function whatNeedsYou(app: App) {
 	const one = app.needs_you === 1;
 	const isWorking = !app.failing_since && !app.stuck;

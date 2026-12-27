@@ -327,7 +327,6 @@ function Customer(props: { index: number; isDelivered: boolean }) {
 	);
 }
 
-/** With a small badge on its edge. */
 function Avatar(props: {
 	name: string;
 	className: string;

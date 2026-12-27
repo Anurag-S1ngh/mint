@@ -333,7 +333,6 @@ export class World {
 		return row.n;
 	}
 
-	/** Events being sent right now. */
 	claimed(app: string) {
 		const row = this.sqlite
 			.query(

@@ -226,7 +226,6 @@ export class Replays {
 		return { id, stopped: replay.stopped_at !== null, apps: results };
 	}
 
-	/** The latest outages, to choose one from. */
 	async outages() {
 		const { results } = await this.db
 			.prepare(

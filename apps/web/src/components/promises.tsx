@@ -32,7 +32,6 @@ const PROMISES = [
 	],
 ];
 
-/** What Mint does, in words. */
 export function Promises() {
 	return (
 		<section className="bg-cream-light">

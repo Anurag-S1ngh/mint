@@ -114,7 +114,6 @@ export class World {
 
 type Api = ReturnType<World["browser"]>["api"];
 
-/** For a browser that must have a sandbox. */
 export async function overviewOf(api: Api) {
 	const overview = await api.overview({});
 	if (!overview) throw new Error("This browser has no sandbox");

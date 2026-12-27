@@ -8,7 +8,6 @@ import { Heading } from "./basics";
 import { Finder } from "./finder";
 import { LockScreen } from "./lock-screen";
 
-/** One thing Mint does, next to a picture of it. */
 export function Feature(props: {
 	id?: string;
 	name: string;

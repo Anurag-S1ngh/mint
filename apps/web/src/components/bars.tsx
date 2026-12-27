@@ -35,7 +35,6 @@ export function fillOf(event: EventRow): Fill {
 	return some("waiting") ? "waiting" : "unsent";
 }
 
-/** An event at one app. */
 export function fillFor(
 	status: EventRow["deliveries"][number]["status"],
 ): Fill {
@@ -193,7 +192,6 @@ function useWave(bars: Event[]) {
 	}));
 }
 
-/** The latest events of one app. */
 export const Bars = memo(function Bars(props: {
 	app: string;
 	events: EventRow[];

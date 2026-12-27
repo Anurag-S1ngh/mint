@@ -302,7 +302,6 @@ export class Sandbox {
 		]);
 		type OwnApp = { name: string; url: string; secret: string };
 		return {
-			/** The latest event at the Stripe address. */
 			last: (last?.results[0] ?? null) as {
 				received_at: number;
 				held: number;
@@ -569,7 +568,6 @@ export class Sandbox {
 		return results.map((event) => event.id);
 	}
 
-	/** Everything we know about one event, or null. */
 	async event(eventId: string) {
 		const mine = `event_id = ?2 AND EXISTS (SELECT 1 FROM events
 			WHERE id = ?2 AND source IN (${MY_SENDERS}))`;

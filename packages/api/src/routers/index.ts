@@ -210,7 +210,6 @@ export const appRouter = {
 
 	outages: visitor.handler(({ context }) => context.sandbox.outages()),
 
-	/** An outage with each event it held up. */
 	outage: visitor
 		.input(z.object({ id }))
 		.handler(async ({ context, input }) =>

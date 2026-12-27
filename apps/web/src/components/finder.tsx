@@ -28,7 +28,6 @@ const OTHERS = [
 const LETTERS = [..."grace"];
 const FAILED = [1, 2, 3];
 
-/** When it all happens. */
 const LOOP = 8000;
 const TYPE = 450;
 const LETTER = 160;

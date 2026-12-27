@@ -109,5 +109,4 @@ export const EVENTS = [
 	{ arrived: 877193, delivered: 877220 },
 ];
 
-/** The event that was tried most. */
 export const TRIES = { count: 5, took: 721546 };

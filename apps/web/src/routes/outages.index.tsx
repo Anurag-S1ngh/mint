@@ -118,7 +118,6 @@ function fillAt(outage: Outage, index: number) {
 /** One row, or two on a phone. The numbers below say the rest. */
 const MOST = 50;
 
-/** A bar for each event the outage held up. */
 function HeldUp({ outage }: { outage: Outage }) {
 	if (outage.events === 0) return null;
 	return (

@@ -11,7 +11,6 @@ import {
 import { apps } from "./apps";
 import { events } from "./events";
 
-/** A problem worth telling someone about. */
 export const outages = sqliteTable(
 	"outages",
 	{

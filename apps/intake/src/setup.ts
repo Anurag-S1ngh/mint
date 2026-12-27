@@ -23,7 +23,6 @@ export async function setUp(
 	return unknownAddress();
 }
 
-/** Looks at, starts, follows or stops sending events again. */
 async function replay(request: Request, env: IntakeEnv, id: string) {
 	if (id === "preview" && request.method === "POST") {
 		return answer(
@@ -62,7 +61,6 @@ function unknownAddress() {
 	return Response.json({ error: "Unknown address." }, { status: 404 });
 }
 
-/** Changes a sender's secret and handles its held events. */
 async function setUpSender(
 	request: Request,
 	env: IntakeEnv,

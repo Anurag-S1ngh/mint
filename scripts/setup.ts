@@ -1,6 +1,5 @@
 import type { Choice, Preview, Progress } from "../packages/senders/src/replay";
 
-/** The setup calls of a running Mint. */
 const base = process.argv[2]?.replace(/\/$/, "");
 const key = process.env.SETUP_KEY;
 if (!base || !key) {

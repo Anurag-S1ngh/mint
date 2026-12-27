@@ -33,7 +33,6 @@ export async function setApp(
 	if (!response.ok) throw new Error(`Could not set ${id}: ${response.status}`);
 }
 
-/** Sends made-up events and returns how many were accepted. */
 export async function sendEvents(
 	run: string,
 	count: number,

@@ -48,7 +48,6 @@ const NEXT_REPLAYS = `
 		SELECT 1 FROM deliveries d WHERE d.event_id = q.event_id
 			AND d.app_id = q.app_id AND d.status = 'waiting')`;
 
-/** Every database read and write for one app's sender. */
 export class Store {
 	constructor(
 		private db: D1Database,

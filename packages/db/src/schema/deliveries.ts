@@ -10,7 +10,6 @@ import {
 import { apps } from "./apps";
 import { events } from "./events";
 
-/** One event going to one app. */
 export const deliveries = sqliteTable(
 	"deliveries",
 	{

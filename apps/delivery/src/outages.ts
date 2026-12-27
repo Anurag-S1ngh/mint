@@ -37,7 +37,6 @@ const FRESH_FAILURE = `EXISTS (
 	WHERE d.app_id = ?1 AND d.status = 'waiting' AND d.last_failed_at >= ?2
 		AND d.retried_early = 0 AND NOT ${HELD_UP_BEFORE})`;
 
-/** Opens, closes and reports one app's outages. */
 export class Outages {
 	constructor(
 		private db: D1Database,
