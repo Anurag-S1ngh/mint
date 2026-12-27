@@ -68,7 +68,7 @@ _24 Dec 2026, `build-1-core`_
 
 ## The demo video
 
-AI helped make the [demo video](https://youtu.be/F5oxEqkHyo8) too. It wrote the script with me, clicked through the live site while recording it, and wrote the script that edits the video in DaVinci Resolve. The voice is an AI voice (Chatterbox), not mine. The music and sounds are from Mixkit. What you see is the real site running, with made-up orders.
+AI helped make the [demo video](https://youtu.be/VKH7jrC2f-Y) too. It wrote the script with me, clicked through the live site while recording it, and wrote the script that edits the video in DaVinci Resolve. The voice is an AI voice (Chatterbox), not mine. The music and sounds are from Mixkit. What you see is the real site running, with made-up orders.
 
 ## Paxel
 

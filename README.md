@@ -5,7 +5,7 @@ When an app is down, it alerts you, and afterwards shows which customers and ord
 
 **Live:** https://mint-web.anuragsingh2313.workers.dev (press "Try the demo", no account needed)
 
-**Demo video:** https://youtu.be/F5oxEqkHyo8 (1:45, with captions)
+**Demo video:** https://youtu.be/VKH7jrC2f-Y (1:45, with captions)
 
 ## Run it locally
 
