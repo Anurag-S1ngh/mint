@@ -93,7 +93,7 @@ function Hero({ demo }: { demo: Demo }) {
 				<div className="mx-auto flex max-w-md flex-col items-center px-5 py-6 text-center md:max-w-none">
 					<Title
 						name="Start"
-						className="text-[clamp(2.25rem,11.8vw,2.875rem)] leading-[1.08] font-semibold tracking-tight text-balance md:max-w-6xl md:text-[min(8vw,5.5rem)]"
+						className="text-[clamp(2rem,10.25vw,2.5rem)] leading-[1.08] font-semibold tracking-tight text-balance md:max-w-6xl md:text-[min(6.5vw,4.5rem)]"
 					>
 						<Words>No Event Is Lost While Your Server Is Down</Words>
 					</Title>
