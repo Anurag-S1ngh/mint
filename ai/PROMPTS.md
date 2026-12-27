@@ -70,6 +70,6 @@ _24 Dec 2026, `build-1-core`_
 
 AI helped make the [demo video](https://youtu.be/F5oxEqkHyo8) too. It wrote the script with me, clicked through the live site while recording it, and wrote the script that edits the video in DaVinci Resolve. The voice is an AI voice (Chatterbox), not mine. The music and sounds are from Mixkit. What you see is the real site running, with made-up orders.
 
-## One thing in Paxel's report I disagree with
+## Paxel
 
-TODO: fill this in after the report arrives, or say that Paxel wasn't used.
+I didn't use Paxel, so there is no report. It sends parts of my prompts and the AI's replies to outside companies, and my original logs hold more than this project.
