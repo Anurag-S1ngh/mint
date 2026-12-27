@@ -56,7 +56,7 @@ I gave the AI my own early draft of the start page: a blue hero with paper textu
 
 ## What I'd build next
 
-1. **Email alerts**, for owners who don't use Slack or Discord.
+1. **WhatsApp alerts**, so Riya hears about a problem on her phone, wherever she is.
 2. **Login**, so a shop can use Mint from more than one device without a private link.
 3. **Shopify**, using the same save-first path.
 
