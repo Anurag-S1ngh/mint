@@ -6,7 +6,7 @@ import { AppCards } from "@/components/app-card";
 import { BarKey } from "@/components/bars";
 import {
 	Button,
-	HEADLINE,
+	HEADLINE_SIZE,
 	PARTS,
 	Problem,
 	Section,
@@ -54,7 +54,7 @@ function Now() {
 	const waiting = apps.filter((app) => app.waiting > 0);
 	return (
 		<div className={PARTS}>
-			<Title name="Now" className={`mb-10 sm:mb-12 ${HEADLINE}`}>
+			<Title name="Now" className={`mb-10 sm:mb-12 ${HEADLINE_SIZE}`}>
 				<Roll>{headline(data, now)}</Roll>
 			</Title>
 			{!somethingDown && <FirstSteps hasLink />}
