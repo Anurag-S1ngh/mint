@@ -4,8 +4,9 @@ import {
 	useMutation,
 } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ArrowRight, Search as Magnifier, X } from "lucide-react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BarKey, fillOf, Strip } from "@/components/bars";
+import { BarKey, Dot, fillOf, Strip } from "@/components/bars";
 import { Button, Page, Problem } from "@/components/basics";
 import { Choose } from "@/components/choose";
 import {
@@ -24,12 +25,13 @@ import { client, orpc } from "@/lib/orpc";
 import { BUSY, isAnyWaiting, isDown, useOverview } from "@/lib/overview";
 import { statusParts } from "@/lib/status";
 
+/** With the colour of its bars. */
 const STATUSES = {
-	waiting: "Waiting",
-	needs_you: "Needs you",
-	delivered: "Delivered",
-	held: "Held",
-};
+	waiting: ["Waiting", "waiting"],
+	needs_you: ["Needs you", "failed"],
+	delivered: ["Delivered", "delivered"],
+	held: ["Held", "unsent"],
+} as const;
 const TIMES = {
 	"15m": ["Last 15 minutes", 15 * 60_000],
 	"1h": ["Last hour", 60 * 60_000],
@@ -85,32 +87,66 @@ function Search({ filters }: { filters: Filters }) {
 		navigate({ to: "/events", search: { ...filters, ...to } });
 	const [text, setText] = useState(filters.text ?? "");
 	useEffect(() => setText(filters.text ?? ""), [filters.text]);
+	const input = useRef<HTMLInputElement>(null);
+	const row = useRef<HTMLDivElement>(null);
+	const isAnyDown = data?.apps.some(isDown) ?? false;
 	return (
 		<form
-			className="space-y-4"
+			className="space-y-3"
 			onSubmit={(event) => {
 				event.preventDefault();
 				change({ text: text.trim() || undefined });
 			}}
 		>
-			<div className="flex gap-2">
+			<div className="bg-cream has-[input:focus-visible]:outline-blue flex h-13 items-center rounded-full pr-1.5 pl-4.5 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2">
+				<Magnifier
+					aria-hidden="true"
+					className="text-soft pointer-events-none size-5 shrink-0"
+				/>
 				<input
+					ref={input}
 					type="search"
 					aria-label="Search by customer, email, order or event ID"
 					placeholder="Customer, email, order or event ID"
-					className="field flex-1"
+					className="placeholder:text-soft h-full min-w-0 flex-1 bg-transparent px-3 text-base text-ellipsis outline-none max-sm:placeholder:text-sm [&::-webkit-search-cancel-button]:hidden"
 					value={text}
 					maxLength={200}
 					onChange={(event) => setText(event.target.value)}
 				/>
-				<Button primary type="submit">
-					<Icon name="search" />
-					Search
-				</Button>
+				{text && (
+					<button
+						type="button"
+						aria-label="Clear the search"
+						className="text-soft hover:text-ink mr-1 grid size-10 shrink-0 cursor-pointer place-items-center rounded-full"
+						onClick={() => {
+							input.current?.focus();
+							setText("");
+							if (filters.text) change({ text: undefined });
+						}}
+					>
+						<X aria-hidden="true" className="size-4.5" />
+					</button>
+				)}
+				<button
+					type="submit"
+					aria-label="Search"
+					className="pill pill-dark size-10 min-h-0 shrink-0 cursor-pointer px-0"
+				>
+					<ArrowRight
+						aria-hidden="true"
+						strokeWidth={2.25}
+						className="size-5"
+					/>
+				</button>
 			</div>
-			<div className="grid gap-3 min-[22rem]:grid-cols-[minmax(5.125rem,1fr)_6.75rem_minmax(0,8.75rem)] min-[22rem]:gap-1.5 sm:grid-cols-3 sm:gap-4">
+			{/* On a phone it goes on to the edges of the screen, and can be swiped. */}
+			<div
+				ref={row}
+				className="flex items-center gap-2 max-sm:-mx-4 max-sm:[scrollbar-width:none] max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:px-4 sm:flex-wrap sm:gap-y-0"
+			>
 				<Choose
 					label="App"
+					any="All apps"
 					value={filters.app}
 					options={[
 						...(data?.apps ?? []).map((app): [string, string] => [
@@ -126,16 +162,40 @@ function Search({ filters }: { filters: Filters }) {
 				/>
 				<Choose
 					label="Status"
+					any="Any status"
 					value={filters.status}
-					options={Object.entries(STATUSES)}
+					options={Object.entries(STATUSES).map(([id, [name, fill]]) => [
+						id,
+						name,
+						<Dot
+							key={id}
+							fill={fill}
+							isDown={isAnyDown}
+							className="size-2.5"
+						/>,
+					])}
 					onChange={(status) => change({ status: status as Filters["status"] })}
 				/>
 				<Choose
 					label="Arrived"
+					any="Any time"
 					value={filters.within}
 					options={Object.entries(TIMES).map(([id, [name]]) => [id, name])}
 					onChange={(within) => change({ within: within as Filters["within"] })}
 				/>
+				{(filters.app || filters.status || filters.within) && (
+					<button
+						type="button"
+						className="text-soft hover:text-ink h-11 shrink-0 cursor-pointer rounded-full px-2.5 text-sm font-medium whitespace-nowrap outline-offset-[-4px]"
+						onClick={() => {
+							// This button goes away.
+							row.current?.querySelector("button")?.focus();
+							change({ app: undefined, status: undefined, within: undefined });
+						}}
+					>
+						Clear all
+					</button>
+				)}
 			</div>
 		</form>
 	);

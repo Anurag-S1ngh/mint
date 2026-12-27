@@ -1,15 +1,7 @@
-import {
-	ArrowDown,
-	ArrowRight,
-	ArrowUp,
-	Check,
-	RotateCw,
-	Search,
-} from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, Check, RotateCw } from "lucide-react";
 
 const ICONS = {
 	arrow: ArrowRight,
-	search: Search,
 	again: RotateCw,
 	send: ArrowUp,
 	save: ArrowDown,
