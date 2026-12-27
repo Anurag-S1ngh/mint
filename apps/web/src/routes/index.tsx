@@ -272,7 +272,6 @@ const Latest = memo(function Latest() {
 							<EventCells
 								event={event}
 								pills={pillsOf(statusParts(event, nameOf), downApps)}
-								hasDay
 							/>
 						</li>
 					))}

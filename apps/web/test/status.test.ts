@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { onlyAt, statusParts } from "../src/lib/status";
+import { onlyAt, shortStatus, statusParts } from "../src/lib/status";
 
 type Event = Parameters<typeof statusParts>[0];
 type Status = Event["deliveries"][number]["status"];
@@ -69,6 +69,36 @@ test("one app's events say nothing about the others", () => {
 		[],
 	]);
 	const [first] = seen;
-	const parts = first && statusParts(first, () => "Stock", true);
-	expect(parts?.map((part) => part.text)).toEqual(["Stock: delivered"]);
+	const [part] = first ? shortStatus(first, () => "Stock", true) : [];
+	expect(part).toMatchObject({ name: "Stock", text: "delivered" });
+});
+
+test("in short: the worst first, and one word when it is all the same", () => {
+	const short = (statuses: Status[], rest = {}) =>
+		shortStatus(
+			{
+				held: 0,
+				duplicate: 0,
+				deliveries: statuses.map((status, index) => ({
+					app: ["C", "B", "A"][index] ?? "",
+					status,
+					attempts: 9,
+				})),
+				...rest,
+			},
+			(app) => app,
+		).map(({ name, text }) => (name ? `${name} ${text}` : text));
+	expect(short(["delivered", "waiting", "needs_you"])).toEqual([
+		"A needs you",
+		"B waiting",
+		"C delivered",
+	]);
+	expect(short(["waiting", "waiting", "delivered"])).toEqual([
+		"B waiting",
+		"C waiting",
+		"A delivered",
+	]);
+	expect(short(["delivered", "delivered"])).toEqual(["delivered"]);
+	expect(short([], { held: 1 })).toEqual(["held"]);
+	expect(short([])).toEqual(["no app wants it"]);
 });

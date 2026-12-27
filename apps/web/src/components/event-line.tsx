@@ -26,10 +26,10 @@ export const who = (event: Pick<Event, "name" | "email">) =>
  * The link of a row, over all of the row: the nearest parent that is `relative`.
  * It is still a link, so it also opens in a new tab.
  */
-const LINK =
+export const LINK =
 	"hover:text-blue -my-1 flex items-center py-1 font-medium after:absolute after:inset-0 hover:underline";
 
-/** The columns of the list of all events, once there is room for them. */
+/** The columns of the latest events, once there is room for them. */
 const COLUMNS =
 	"hidden min-w-0 flex-1 grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.3fr)_6rem_6rem] items-baseline gap-x-5 @4xl:grid";
 
@@ -38,8 +38,6 @@ const COLUMNS =
  * lines on a phone.
  */
 export function EventTable(props: {
-	/** Room for a checkbox in front of each event. */
-	hasCheckboxes?: boolean;
 	children: ReactNode;
 	/** The last row of the card. */
 	after?: ReactNode;
@@ -49,7 +47,7 @@ export function EventTable(props: {
 			{/* For the eye: each row says it all by itself. */}
 			<div
 				aria-hidden="true"
-				className={`border-line text-soft hidden border-b pr-6 text-sm @4xl:block ${props.hasCheckboxes ? "pl-15" : "pl-6"}`}
+				className="border-line text-soft hidden border-b px-6 text-sm @4xl:block"
 			>
 				<div className={`${COLUMNS} py-3`}>
 					<p>Customer</p>
@@ -70,23 +68,14 @@ export function EventTable(props: {
 }
 
 /** One event in that card. Its parent is `relative`, for the link. */
-export function EventCells(props: {
-	event: Event;
-	pills: Pill[];
-	/** Also say which day it was, where nothing around it does. */
-	hasDay?: boolean;
-}) {
-	const { event, hasDay } = props;
-	const at = event.received_at;
+export function EventCells(props: { event: Event; pills: Pill[] }) {
+	const { event } = props;
 	const status = <Pills pills={props.pills} />;
 	return (
 		<>
-			<EventColumns {...{ event, status }} day={hasDay ? otherDay(at) : null} />
+			<EventColumns {...{ event, status }} day={otherDay(event.received_at)} />
 			<div className="flex min-w-0 flex-1 @4xl:hidden">
-				<EventLine
-					{...{ event, status }}
-					when={hasDay ? time(at) : clock(at)}
-				/>
+				<EventLine {...{ event, status }} />
 			</div>
 		</>
 	);

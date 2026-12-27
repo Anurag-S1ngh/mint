@@ -3,27 +3,35 @@ import {
 	useInfiniteQuery,
 	useMutation,
 } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import {
+	createFileRoute,
+	Link,
+	useLocation,
+	useNavigate,
+} from "@tanstack/react-router";
 import { ArrowRight, Search as Magnifier, X } from "lucide-react";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+	memo,
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { BarKey, Dot, fillOf, Strip } from "@/components/bars";
 import { Button, Page, Problem } from "@/components/basics";
 import { Choose } from "@/components/choose";
-import {
-	EventCells,
-	type EventRow,
-	EventTable,
-	who,
-} from "@/components/event-line";
+import { type EventRow, who } from "@/components/event-line";
+import { EventCells, EventList, STEP, usePlace } from "@/components/event-list";
 import { Checkbox } from "@/components/field";
 import { Icon } from "@/components/icon";
-import { type Pill, pillsOf } from "@/components/pills";
 import { SendAgain } from "@/components/send-again";
 import { chosenIn, forgetChosen, keepChosen } from "@/lib/chosen";
-import { count, day } from "@/lib/format";
+import { capital, count, day } from "@/lib/format";
 import { client, orpc } from "@/lib/orpc";
 import { BUSY, isAnyWaiting, isDown, useOverview } from "@/lib/overview";
-import { onlyAt, statusParts } from "@/lib/status";
+import { onlyAt, type ShortStatus, shortStatus } from "@/lib/status";
 
 /** With the colour of its bars. */
 const STATUSES = {
@@ -206,25 +214,27 @@ function Search({ filters }: { filters: Filters }) {
 
 type RowProps = {
 	event: EventRow;
-	pills: Pill[];
+	status: ShortStatus[];
+	downApps: ReadonlySet<string>;
 	isChosen: boolean;
 	onToggle: (id: string) => void;
 };
 
-/** The pills are made again each time, mostly the same ones. */
+/** The status is made again each time, mostly the same one. */
 const isSame = (a: RowProps, b: RowProps) =>
 	a.event === b.event &&
 	a.isChosen === b.isChosen &&
 	a.onToggle === b.onToggle &&
-	JSON.stringify(a.pills) === JSON.stringify(b.pills);
+	JSON.stringify([a.status, ...a.downApps]) ===
+		JSON.stringify([b.status, ...b.downApps]);
 
 /** Only a row that changed is drawn again, the list can be long. */
 const Row = memo(function Row(props: RowProps) {
-	const { event } = props;
+	const { event, status, downApps } = props;
 	return (
-		<li className="has-checked:bg-blue/8 flex items-start gap-1 pl-1 sm:pl-3">
+		<li className="has-checked:bg-blue/8 flex items-center gap-1 pl-1 sm:pl-3">
 			<Checkbox
-				className="mt-1 flex size-11 shrink-0 items-center justify-center"
+				className="flex size-11 shrink-0 items-center justify-center"
 				aria-label={`Choose ${who(event)}`}
 				// We can't prove who sent it, so it can't be sent on.
 				disabled={event.held === 1}
@@ -233,7 +243,7 @@ const Row = memo(function Row(props: RowProps) {
 			/>
 			{/* Beside the checkbox: next to it a click opens nothing. */}
 			<div className="relative flex min-w-0 flex-1 pr-4 sm:pr-6">
-				<EventCells event={event} pills={props.pills} />
+				<EventCells {...{ event, status, downApps }} />
 			</div>
 		</li>
 	);
@@ -242,16 +252,19 @@ const Row = memo(function Row(props: RowProps) {
 function List({ filters }: { filters: Filters }) {
 	const { data: overview, interval, nameOf } = useOverview();
 	const { text, app, status, within } = filters;
+	const entry = useLocation({ select: ({ state }) => state.__TSR_key ?? "" });
+	const { rows, setRows, openedAt, goBack } = usePlace(entry);
 	const search = useMemo(
 		() => ({
 			text,
 			app,
 			status,
-			from: within && Date.now() - TIMES[within][1],
+			from: within && openedAt - TIMES[within][1],
 		}),
-		[text, app, status, within],
+		[text, app, status, within, openedAt],
 	);
 	const panel = useRef<HTMLDivElement>(null);
+	const showing = useRef<HTMLParagraphElement>(null);
 	const key = JSON.stringify(filters);
 	const [chosen, setChosen] = useState(() => chosenIn(key));
 	useEffect(() => keepChosen(key, chosen), [key, chosen]);
@@ -282,7 +295,21 @@ function List({ filters }: { filters: Filters }) {
 	const found = useMemo(() => events.data?.pages.flat() ?? [], [events.data]);
 	// With an app chosen, all there is to see is about that app.
 	const shown = useMemo(() => (app ? onlyAt(found, app) : found), [found, app]);
-	const partsOf = (event: EventRow) => statusParts(event, nameOf, Boolean(app));
+	const statusOf = (event: EventRow) =>
+		shortStatus(event, nameOf, Boolean(app));
+	const listed = shown.slice(0, rows);
+	/** Only once all of them are here. */
+	const total = events.hasNextPage ? undefined : shown.length;
+	const isShort = rows > shown.length && events.hasNextPage;
+	const { fetchNextPage, isFetching, isFetchNextPageError } = events;
+	useEffect(() => {
+		if (isShort && !isFetching && !isFetchNextPageError) fetchNextPage();
+	}, [isShort, isFetching, isFetchNextPageError, fetchNextPage]);
+	const isReady = !events.isPending && !isShort;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: once, when the rows are there
+	useLayoutEffect(() => {
+		if (isReady) goBack();
+	}, [isReady]);
 	const filtered = Object.values(filters).some(Boolean);
 	const isWaiting = (event: string, app: string) =>
 		found
@@ -308,8 +335,8 @@ function List({ filters }: { filters: Filters }) {
 			name: who(event),
 			fill: fillOf(event),
 			isDown: waitsForDown(event),
-			status: partsOf(event)
-				.map((part) => part.text)
+			status: statusOf(event)
+				.map(({ name, text }) => (name ? `${name} ${text}` : capital(text)))
 				.join(" · "),
 		}))
 		.reverse();
@@ -322,6 +349,16 @@ function List({ filters }: { filters: Filters }) {
 			}),
 		[],
 	);
+
+	const isHidden = (id: string) => !listed.some((event) => event.id === id);
+	const hidden = [...chosen].filter(isHidden).length;
+	/** Held ones can't be sent, so they can't be chosen. */
+	const canChoose = total && shown.filter((event) => !event.held).length;
+	const what = filtered ? ["match", "matches"] : ["event", "events"];
+	const chooseAll =
+		canChoose && canChoose > 1
+			? `Choose all ${canChoose} ${what[1]}`
+			: `Choose every ${what[0]}`;
 
 	if (events.isPending) return <p>Loading…</p>;
 	if (events.error && shown.length === 0)
@@ -361,9 +398,17 @@ function List({ filters }: { filters: Filters }) {
 				)}
 			</div>
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-				<Button disabled={all.isPending} onClick={() => all.mutate()}>
-					{filtered ? "Choose all matches" : "Choose all"}
+				<Button
+					disabled={all.isPending || canChoose === 0}
+					onClick={() => all.mutate()}
+				>
+					{chooseAll}
 				</Button>
+				{canChoose !== 0 && listed.length !== total && chosen.size < 1000 && (
+					<p className="text-soft text-sm">
+						This also chooses the ones not shown yet.
+					</p>
+				)}
 				{chosen.size === 1000 && (
 					<p className="text-sm">That is the most at a time: the newest.</p>
 				)}
@@ -384,29 +429,51 @@ function List({ filters }: { filters: Filters }) {
 					/>
 				</div>
 			)}
-			{byDay(shown).map(({ name, events }) => (
+			{byDay(listed).map(({ name, events }) => (
 				<section key={name} className="space-y-5">
 					<h2 className="heading text-xl">{name}</h2>
-					<EventTable hasCheckboxes>
+					<EventList>
 						{events.map((event) => (
 							<Row
 								key={event.id}
 								event={event}
-								pills={pillsOf(partsOf(event), downApps)}
+								status={statusOf(event)}
+								downApps={downApps}
 								isChosen={chosen.has(event.id)}
 								onToggle={toggle}
 							/>
 						))}
-					</EventTable>
+					</EventList>
 				</section>
 			))}
-			{events.hasNextPage && (
-				<Button
-					disabled={events.isFetchingNextPage}
-					onClick={() => events.fetchNextPage()}
-				>
-					{events.isFetchingNextPage ? "Loading…" : "Show older ones"}
-				</Button>
+			{(shown.length > STEP || events.hasNextPage) && (
+				<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+					{listed.length !== total && (
+						<Button
+							disabled={events.isFetchingNextPage}
+							onClick={() => {
+								if (isShort) return fetchNextPage();
+								setRows(rows + STEP);
+								// Without the button, the keyboard would start at the top again.
+								if (total && total <= rows + STEP) showing.current?.focus();
+							}}
+						>
+							{events.isFetchingNextPage
+								? "Loading…"
+								: `Show ${total ? Math.min(STEP, total - rows) : STEP} more`}
+						</Button>
+					)}
+					<p
+						ref={showing}
+						tabIndex={-1}
+						aria-live="polite"
+						className="text-soft text-sm outline-none"
+					>
+						{total
+							? `Showing ${listed.length} of ${total}`
+							: `Showing the newest ${listed.length}`}
+					</p>
+				</div>
 			)}
 			{(events.data?.pages.length ?? 0) > 1 && (
 				<p className="text-sm">
@@ -423,11 +490,16 @@ function List({ filters }: { filters: Filters }) {
 			{/* Always in reach, however far down the list someone chooses. */}
 			<div aria-live="polite" className="sticky bottom-3 z-10">
 				{chosen.size > 0 && (
-					<div className="shadow-soft border-line flex flex-wrap items-center gap-2 rounded-3xl border bg-white p-3 sm:rounded-full sm:pl-6">
-						<p className="mr-auto w-full font-medium sm:w-auto">
-							{count(chosen.size, "event")} chosen.
+					<div className="shadow-soft border-line mx-auto flex w-fit items-center gap-2 rounded-full border bg-white p-2 pl-5">
+						<p className="mr-2 font-medium whitespace-nowrap">
+							{chosen.size.toLocaleString()} chosen
+							{hidden > 0 && (
+								<span className="text-soft hidden font-normal sm:inline">
+									, {hidden.toLocaleString()} not shown
+								</span>
+							)}
 						</p>
-						<Button onClick={() => setChosen(new Set())}>Choose none</Button>
+						<Button onClick={() => setChosen(new Set())}>Clear</Button>
 						<Button
 							primary
 							onClick={() => {

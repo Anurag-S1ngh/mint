@@ -56,9 +56,64 @@ export const onlyAt = <
 /** What to say about an event, and which of its deliveries that is about. */
 export type StatusPart = { text: string; deliveries: Delivery[] };
 
+const SHORT: Record<Delivery["status"], string> = {
+	needs_you: "needs you",
+	waiting: "waiting",
+	removed: "not delivered",
+	delivered: "delivered",
+};
+/** The worst first. */
+const WORST = Object.keys(SHORT);
+
+/** `status` is null for an event that went to no app. */
+export type ShortStatus = {
+	name: string | null;
+	text: string;
+	status: Delivery["status"] | null;
+	apps: string[];
+};
+
+/**
+ * The same as `statusParts` in a word or two, the worst first. The event's own
+ * page says the rest. With `isNamed` an app has its name even when it is the
+ * same at all of them: when the others are left out, it has to say so.
+ */
+export function shortStatus(
+	event: Pick<
+		Parameters<typeof statusParts>[0],
+		"held" | "duplicate" | "deliveries"
+	>,
+	nameOf: (app: string) => string,
+	isNamed = false,
+): ShortStatus[] {
+	const { deliveries } = event;
+	const none = (text: string) => [{ name: null, text, status: null, apps: [] }];
+	if (event.duplicate) return none("arrived again");
+	if (event.held) return none("held");
+	const [first] = deliveries;
+	if (!first) return none("no app wants it");
+	const { status } = first;
+	if (!isNamed && deliveries.every((one) => one.status === status)) {
+		const apps = deliveries.map((one) => one.app);
+		return [{ name: null, text: SHORT[status], status, apps }];
+	}
+	return deliveries
+		.map(({ app, status }) => ({
+			name: nameOf(app),
+			text: SHORT[status],
+			status,
+			apps: [app],
+		}))
+		.sort(
+			(a, b) =>
+				WORST.indexOf(a.status) - WORST.indexOf(b.status) ||
+				a.name.localeCompare(b.name),
+		);
+}
+
 /**
  * What became of an event. The apps have no name when it is the same at all of
- * them, unless `isNamed`: when the others are left out, it has to say so.
+ * them.
  */
 export function statusParts(
 	event: {
@@ -68,7 +123,6 @@ export function statusParts(
 		deliveries: Delivery[];
 	},
 	nameOf: (app: string) => string,
-	isNamed = false,
 ): StatusPart[] {
 	const { deliveries } = event;
 	const none = (text: string) => [{ text, deliveries: [] }];
@@ -80,7 +134,7 @@ export function statusParts(
 	}
 	const [first, ...others] = deliveries.map(deliveryStatus);
 	if (!first) return none("Saved. No app wants it");
-	if (!isNamed && others.every((one) => one === first)) {
+	if (others.every((one) => one === first)) {
 		return [{ text: capital(first), deliveries }];
 	}
 	return deliveries
