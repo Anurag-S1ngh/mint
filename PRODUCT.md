@@ -6,48 +6,49 @@ Built by Anurag Singh for the "the missing events" take-home, December 2026.
 
 ## The problem
 
-When a shop's server goes down, customers don't stop paying. Stripe still sends the `checkout.session.completed` webhook, the shop's server can't answer it, and Stripe gives up retrying after a while. The customer has paid and the order never arrived.
+When a shop's server goes down, customers don't stop paying. Stripe sends a webhook for each payment, the server can't answer, and after a while Stripe stops trying. The customer has paid, but the shop never gets the order.
 
-The shop owner usually finds out from the customer. By then she has to work out which orders were lost, check whether those people were charged, and put the orders back by hand.
+I call the shop owner Riya. She usually finds out from an angry customer. Then she has to work out which orders are missing, check who was charged, and put each one back by hand.
 
 ## What Mint does
 
-Mint sits between Stripe and the shop's app:
+Mint sits between Stripe and Riya's apps:
 
-1. It receives each webhook and checks Stripe's signature on the exact bytes that arrived.
-2. It saves the event and one delivery per app in one transaction. Only then does it answer Stripe with a 200. If saving fails, it answers 503, so Stripe sends it again.
-3. It sends the event to each app, signed again with a secret made for that app.
-4. If an app is down, Mint keeps trying: after 10 s, 30 s, 1, 2, 5 and 15 minutes, then every 15 minutes for 24 hours. The event stays saved the whole time and can be sent again later with one click.
+1. It checks Stripe's signature on every webhook.
+2. It saves the event first. Only then does it tell Stripe "got it". If it can't save, it says so, and Stripe sends the event again.
+3. It sends the event to each of her apps, signed with that app's own secret.
+4. If an app is down, Mint keeps trying: after 10 seconds, 30 seconds, 1, 2, 5 and 15 minutes, then every 15 minutes for 24 hours. When the app is back, everything that waited goes out by itself.
 
 ## The promise I built around
 
-**Never say "got it" before the event is saved, and never quietly drop an event.** Everything else follows from that. If Mint can't save, it refuses and lets Stripe retry. If an app won't take an event after 24 hours, the event stays saved and is marked "Needs you" rather than disappearing.
+**Never say "got it" before the event is saved, and never lose an event quietly.**
 
-The cost of that promise is duplication: if Mint sends an event and crashes before noting that it worked, it sends again. My view is that a shop can handle receiving an order twice (apps check event IDs), but it can't handle losing one.
+Most other choices follow from this. If an app still fails after 24 hours, Mint stops trying, but it keeps the event, marks it "Needs you", and Riya can send it again.
+
+The promise has a cost: an event can arrive twice. If Mint sends an event and crashes before it writes that down, it sends it again. I accept that. An app can check the event ID and skip an order it already has. It can't do anything about an order it never got.
 
 ## The extra feature: an outage report
 
-When a shop's server is down for 10 minutes, the owner has two questions: is anything broken, and which customers were affected? Retrying answers the first. The outage report answers the second.
+Sending the events again fixes the shop's data. It doesn't tell Riya which customers were waiting for their orders.
 
-Each outage opens a report showing every customer who paid while the app was down: name, order, amount and whether it has arrived yet, plus a CSV download. It's the list she would otherwise build by hand from Stripe and her inbox.
+So every outage gets its own report. It lists each customer who paid while the app was down, with their order, the amount, and whether it has arrived yet. She can download the list and give it to whoever answers customers.
 
-I chose it because it's the part that helps a real person after the technical fix has already worked. A chart of downtime wouldn't change what she does next; a list of customers to check on would.
+I chose this over charts because a chart of downtime doesn't tell her what to do next. A list of people does.
 
 ## What I left out, and why
 
-- **Email alerts.** No email provider was set up, so alerts go to the dashboard and to a Slack or Discord webhook. Slack or Discord was enough to show the idea.
-- **Signing in (WorkOS login).** I built it on a separate branch, but WorkOS production needs a card on file, and the brief doesn't ask for accounts. The demo works without one, so I left it out rather than add a paid dependency. The branch keeps the demo a visitor is already using, so login could be added later.
-- **Teams, roles and billing.** The product is for one shop owner. I also skipped purchases for extra sends or extra apps.
-- **Shopify and GitHub signatures.** Stripe was the one that mattered. The same check would slot in for other senders.
-- **A marketing site.** The brief says it can be skipped. The start page explains the product and gets out of the way.
-- **Editing an app.** Riya can add an app of her own and remove it, but not edit it. Removing and re-adding covers the real case, and past events keep the removed app's name.
+- **Email alerts.** Alerts show in Mint and go to Slack or Discord. That was enough to prove the idea without setting up an email provider.
+- **Login.** I built it with WorkOS on a separate branch, then left it out. Using it for real needs a card on file, and the demo is easier to try without an account.
+- **Teams, roles and billing.** Mint is for one shop owner.
+- **Shopify and GitHub.** Only Stripe's signatures are checked. I wanted one sender done properly first.
+- **Editing an app.** Riya can remove an app and add it again. Its past events are kept.
 
 ## Changing my mind along the way
 
-- **One shared queue became one sender per app.** With a shared queue, one slow app delays events for every other app. Each app now has its own sender, and a failing app is paused and tested once a minute instead of being hammered.
-- **Time's up at 24 hours, not silently forever.** Events that can't be delivered are kept and flagged, not retried indefinitely and not thrown away.
-- **The demo got three steps.** In testing, people who hadn't read anything didn't know they could break an app on purpose. The first page now says: set Orders to fail, send events, set it back. The steps tick off and disappear after the first outage.
-- **"Order" and "Stock" instead of "Webhook 1".** A shop owner thinks in orders, not endpoints.
+- **From one queue to one sender per app.** My first plan was a queue with a worker that sends to every app. The problem is that one slow app would hold up the others. Now each app has its own sender, and an app that keeps failing is paused and tested once a minute.
+- **From a timer to sending straight away.** In the first live tests, deliveries to a healthy app stalled for 12 to 15 seconds. Mint now starts sending when the event arrives and keeps the timer as a backup. The slowest delivery in the same test fell to 0.13 seconds.
+- **From built-in test apps to real ones.** The AI suggested that the public demo should only send to my test apps, to be safe. I said no, because Riya has to be able to add her own app. Mint sends a code to the new address first, and nothing else goes there until she enters it.
+- **From plain pages to a designed product.** I built everything with plain pages first and did the design last. The start page then grew bigger than I planned, because showing an outage is clearer than describing one.
 
 ## What I'd build next
 
@@ -62,13 +63,15 @@ I chose it because it's the part that helps a real person after the technical fi
 - Order between events isn't guaranteed.
 - On Cloudflare's free plan, Mint can save about 5,200 normal events a day. Past the limit it refuses new events and Stripe retries them.
 - A demo holds 500 events and 500 sends again per day, and is deleted after 30 days without use.
-- A disabled app's "fail" or "slow" switch resets after 2 hours.
+- A test app left on "fail" or "slow" goes back to "succeed" after 2 hours.
 
 ## How this was built
 
-I chose the stack and made the product decisions, and wrote the decisions and test results in `NOTES.md`. I used AI coding agents (Claude Code) to write most of the code, with me reviewing and testing at each step.
+I used AI coding agents for most of the code. One Claude Code session built Mint, and a second AI session reviewed its work and helped me write prompts. The outage report and the one-sender-per-app design started as AI suggestions that I agreed with.
 
-The extra "Riya adds her own app" feature was suggested by a separate AI reviewer I used to check my work. I decided to build it and tested it.
+My part was choosing the stack and the save-first design, deciding what to build and what to leave out, approving deploys, and directing the design from my own early drafts, one screenshot at a time. The decisions and test results are in `NOTES.md`.
+
+The phone menu, the card style and some of the start page animations were inspired by [Family's website](https://family.co).
 
 Hours spent: about 4 hours of my own time over 3 days, plus the AI agent's working time.
 

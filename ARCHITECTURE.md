@@ -4,13 +4,13 @@ Mint is three Cloudflare Workers, one Durable Object class and one D1 database, 
 
 ## Pieces
 
-| Piece | What it does |
-|---|---|
-| `mint-intake` | The only public way in for webhooks. Checks the Stripe signature, saves the event, answers Stripe. |
+| Piece           | What it does                                                                                        |
+| --------------- | --------------------------------------------------------------------------------------------------- |
+| `mint-intake`   | The only public way in for webhooks. Checks the Stripe signature, saves the event, answers Stripe.  |
 | `mint-delivery` | Sends events to apps, retries, pauses failing apps, opens outages, sends alerts. No public address. |
-| `mint-web` | The dashboard and its API, on one address so the login cookie works. |
-| `mint-test-app` | Two fake shops (Orders and Stock) that can succeed, fail or answer too slowly, for the demo. |
-| `mint-db` | One D1 database. It is the source of truth. |
+| `mint-web`      | The dashboard and its API, on one address so the sandbox cookie works.                              |
+| `mint-test-app` | Two fake shops (Orders and Stock) that can succeed, fail or answer too slowly, for the demo.        |
+| `mint-db`       | One D1 database. It is the source of truth.                                                         |
 
 Intake is separate so a dashboard change can't break the part that must never fail.
 
@@ -40,7 +40,7 @@ Cloudflare Queues on the free plan drop messages after 24 hours. A shared queue 
 - Events with a bad signature are saved but not delivered. They're held, and rechecked when the signing secret changes. The limit is 1,000 events or 50 MB per sender. Past it, intake refuses new events so Stripe retries.
 - An outage opens when an app is paused or has failed for 1 minute, and closes at the first success.
 - Alerts go to the dashboard and an optional Slack or Discord webhook: at 10 minutes, a reminder at 1 hour, when retries stop at 24 hours, and on recovery with the count delivered. One alert per outage and kind, never one per event. Alert text never includes the event body.
-- Sending events again previews how many go to each app first. At most 1,000 events per send and 5 per second per app.
+- Sending events again previews how many go to each app first. At most 1,000 sends at a time (one event to two apps counts as two) and 5 per second per app.
 
 ## Isolation and safety
 
@@ -50,7 +50,7 @@ Cloudflare Queues on the free plan drop messages after 24 hours. A shared queue 
 
 ## Testing
 
-Tests crash Mint at every database call and at every request and check that every event still arrives. Other tests run it locally against a stand-in for WorkOS, a sped-up clock and the fake apps. Measured live: 500 events at once all delivered in 4.9 s, none twice; 100 events in 10 s all accepted. The full list is in `NOTES.md`.
+Tests crash Mint at every database call and at every request and check that every event still arrives. Other tests run it locally with a sped-up clock and the fake apps. Measured live: 500 events at once all delivered in 4.9 s, none twice; 100 events in 10 s all accepted. The full list is in `NOTES.md`.
 
 ## Limits
 

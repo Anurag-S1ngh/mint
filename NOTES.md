@@ -874,6 +874,23 @@ Deployed commit `be45b35`. Only `mint-web` changed.
 
 **Checked again after that deploy** (commit `f8a160c`, only `mint-web` changed): Now, Test bench, Setup, an outage and a cut-off link, on laptop and phone, in Chrome and WebKit. Headline numbers sit on their line, no button moves when its text changes, nothing is sideways. The live pages were shown example data from a local copy, so this check sent no live events.
 
+### Design rounds live (26 and 27 Dec)
+
+Only `mint-web` changed in all four. The other Workers and the database were not touched.
+
+| Deployed (UTC) | Commit    | What changed                                                                          |
+| -------------- | --------- | ------------------------------------------------------------------------------------- |
+| 26 Dec, 16:15  | `4952f12` | Start page sections, phone menu, status pills, events as a table                      |
+| 26 Dec, 16:25  | `46a0633` | The app's page links in a centred pill                                                |
+| 26 Dec, 17:28  | `6da118a` | The start page lifts off its last section, tries shown as circles                     |
+| 27 Dec, 02:58  | `99e1611` | Start page animations, app cards on Now, steps on the test bench, shorter Events list |
+
+- **After the last deploy:** the start page, Now, Events, Outages, Test bench and Setup open at laptop and phone size without errors, and choosing one app on Events works. No live events were sent, to keep writes low.
+- **Events page fix:** with one app chosen, the bars still showed the worst status of all apps, and the rows showed every app. Both now show only the chosen app.
+- **Tests:** all 305 pass, and so do the type checks.
+- **Not checked live:** "Show 10 more" (the live sandbox had 5 events, so it was only tested locally), and a real iPhone.
+- **To go back:** the website version before the last deploy is `a0bbfc45-e6ad-446e-b533-e44f90552a3d`.
+
 **Before publishing `/ai/sessions`:** the test intake key appears in the raw session logs, so
 replace `INTAKE_KEY` and `STRIPE_WEBHOOK_SECRET` first.
 
