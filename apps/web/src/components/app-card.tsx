@@ -8,9 +8,7 @@ import { type App, isDown, LATEST, useLatest } from "@/lib/overview";
 import { Bars, Slots } from "./bars";
 import type { EventRow } from "./event-line";
 
-/** White, with one wide soft shadow. */
-const CARD =
-	"rounded-3xl bg-white p-5 shadow-[0_0.75rem_2.75rem_rgb(52_52_51/0.1)] sm:p-7";
+const CARD = "border-line rounded-3xl border bg-white p-5 sm:p-7";
 
 /** The apps next to each other, or below each other on a phone. */
 export function AppCards(props: { apps: App[]; now: number }) {
@@ -44,7 +42,7 @@ function AppCard({ app, now }: { app: App; now: number }) {
 	const events = useLatest();
 	return (
 		<article
-			className={`${CARD} has-focus-visible:outline-blue @container relative flex flex-col gap-6 transition-[translate] duration-250 ease-out has-focus-visible:outline-2 has-focus-visible:outline-offset-2 motion-safe:hover:-translate-y-1`}
+			className={`${CARD} has-focus-visible:outline-blue @container relative flex flex-col gap-6 has-focus-visible:outline-2 has-focus-visible:outline-offset-2`}
 		>
 			<div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3.5">
 				<Mark name={app.name} />
