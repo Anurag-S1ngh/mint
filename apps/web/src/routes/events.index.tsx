@@ -23,7 +23,7 @@ import { chosenIn, forgetChosen, keepChosen } from "@/lib/chosen";
 import { count, day } from "@/lib/format";
 import { client, orpc } from "@/lib/orpc";
 import { BUSY, isAnyWaiting, isDown, useOverview } from "@/lib/overview";
-import { statusParts } from "@/lib/status";
+import { onlyAt, statusParts } from "@/lib/status";
 
 /** With the colour of its bars. */
 const STATUSES = {
@@ -89,7 +89,10 @@ function Search({ filters }: { filters: Filters }) {
 	useEffect(() => setText(filters.text ?? ""), [filters.text]);
 	const input = useRef<HTMLInputElement>(null);
 	const row = useRef<HTMLDivElement>(null);
-	const isAnyDown = data?.apps.some(isDown) ?? false;
+	const isAnyDown =
+		data?.apps.some(
+			(one) => isDown(one) && (!filters.app || one.id === filters.app),
+		) ?? false;
 	return (
 		<form
 			className="space-y-3"
@@ -276,14 +279,19 @@ function List({ filters }: { filters: Filters }) {
 		mutationFn: () => client.eventIds(search),
 		onSuccess: (ids) => setChosen(new Set(ids)),
 	});
-	const shown = events.data?.pages.flat() ?? [];
+	const found = useMemo(() => events.data?.pages.flat() ?? [], [events.data]);
+	// With an app chosen, all there is to see is about that app.
+	const shown = useMemo(() => (app ? onlyAt(found, app) : found), [found, app]);
+	const partsOf = (event: EventRow) => statusParts(event, nameOf, Boolean(app));
 	const filtered = Object.values(filters).some(Boolean);
 	const isWaiting = (event: string, app: string) =>
-		shown
+		found
 			.find((one) => one.id === event)
 			?.deliveries.some((one) => one.app === app && one.status === "waiting");
 	const downApps = new Set(
-		overview?.apps.filter(isDown).map((one) => one.id) ?? [],
+		overview?.apps
+			.filter((one) => isDown(one) && (!app || one.id === app))
+			.map((one) => one.id) ?? [],
 	);
 	const some = (status: "waiting" | "needs_you") =>
 		shown.some((event) =>
@@ -300,7 +308,7 @@ function List({ filters }: { filters: Filters }) {
 			name: who(event),
 			fill: fillOf(event),
 			isDown: waitsForDown(event),
-			status: statusParts(event, nameOf)
+			status: partsOf(event)
 				.map((part) => part.text)
 				.join(" · "),
 		}))
@@ -384,7 +392,7 @@ function List({ filters }: { filters: Filters }) {
 							<Row
 								key={event.id}
 								event={event}
-								pills={pillsOf(statusParts(event, nameOf), downApps)}
+								pills={pillsOf(partsOf(event), downApps)}
 								isChosen={chosen.has(event.id)}
 								onToggle={toggle}
 							/>

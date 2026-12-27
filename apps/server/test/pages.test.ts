@@ -178,6 +178,17 @@ describe("finding events", () => {
 		expect(await ids({ status: "needs_you", app: orders })).toEqual(["evt_a"]);
 		expect(await ids({ status: "needs_you", app: stock })).toEqual([]);
 		expect(await ids({ app: stock })).toHaveLength(3);
+		world.sqlite.run(
+			`UPDATE deliveries SET status = 'delivered' WHERE app_id = ?
+				AND event_id = (SELECT id FROM events WHERE event_id = 'evt_b')`,
+			[stock ?? ""],
+		);
+		// It still waits for Orders, but no longer for Stock.
+		const waiting = { status: "waiting", app: stock } as const;
+		expect((await ids(waiting)).sort()).toEqual(["evt_a", "evt_c"]);
+		expect(await demo.api.eventIds(waiting)).toHaveLength(2);
+		expect(await ids({ status: "delivered", app: stock })).toEqual(["evt_b"]);
+		expect(await ids({ status: "delivered", app: orders })).toEqual([]);
 		expect(await ids({ status: "held" })).toHaveLength(1);
 		expect(await ids({ status: "waiting", text: "li@" })).toEqual(["evt_b"]);
 	});

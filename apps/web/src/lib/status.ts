@@ -36,12 +36,29 @@ export function deliveryStatus({ status, attempts }: Omit<Delivery, "app">) {
 		: `waiting after ${count(attempts, "try", "tries")}`;
 }
 
+/**
+ * Events as one app sees them. Without it at that app, an event is left out,
+ * unless it was held: then it is at no app yet.
+ */
+export const onlyAt = <
+	Event extends { held: number; deliveries: { app: string }[] },
+>(
+	events: Event[],
+	app: string,
+): Event[] =>
+	events
+		.map((event) => ({
+			...event,
+			deliveries: event.deliveries.filter((one) => one.app === app),
+		}))
+		.filter((event) => event.held || event.deliveries.length > 0);
+
 /** What to say about an event, and which of its deliveries that is about. */
 export type StatusPart = { text: string; deliveries: Delivery[] };
 
 /**
  * What became of an event. The apps have no name when it is the same at all of
- * them.
+ * them, unless `isNamed`: when the others are left out, it has to say so.
  */
 export function statusParts(
 	event: {
@@ -51,6 +68,7 @@ export function statusParts(
 		deliveries: Delivery[];
 	},
 	nameOf: (app: string) => string,
+	isNamed = false,
 ): StatusPart[] {
 	const { deliveries } = event;
 	const none = (text: string) => [{ text, deliveries: [] }];
@@ -62,7 +80,7 @@ export function statusParts(
 	}
 	const [first, ...others] = deliveries.map(deliveryStatus);
 	if (!first) return none("Saved. No app wants it");
-	if (others.every((one) => one === first)) {
+	if (!isNamed && others.every((one) => one === first)) {
 		return [{ text: capital(first), deliveries }];
 	}
 	return deliveries

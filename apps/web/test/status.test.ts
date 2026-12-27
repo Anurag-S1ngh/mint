@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { statusParts } from "../src/lib/status";
+import { onlyAt, statusParts } from "../src/lib/status";
 
 type Event = Parameters<typeof statusParts>[0];
 type Status = Event["deliveries"][number]["status"];
@@ -48,4 +48,27 @@ test("still says why an event was not sent on", () => {
 	expect(status([], { held: 1, held_reason: "signature_missing" })).toEqual([
 		"Held: it has no signature",
 	]);
+});
+
+test("one app's events say nothing about the others", () => {
+	const at = (app: string, status: Status) => ({ app, status, attempts: 1 });
+	const base = { held: 0, duplicate: 0, held_reason: null };
+	const seen = onlyAt(
+		[
+			{
+				...base,
+				deliveries: [at("orders", "waiting"), at("stock", "delivered")],
+			},
+			{ ...base, deliveries: [at("orders", "waiting")] },
+			{ ...base, held: 1, deliveries: [] },
+		],
+		"stock",
+	);
+	expect(seen.map((event) => event.deliveries)).toEqual([
+		[at("stock", "delivered")],
+		[],
+	]);
+	const [first] = seen;
+	const parts = first && statusParts(first, () => "Stock", true);
+	expect(parts?.map((part) => part.text)).toEqual(["Stock: delivered"]);
 });
