@@ -199,21 +199,23 @@
 				content: "";
 				position: absolute;
 				inset: 0 0 auto;
-				height: 40%;
+				height: 80%;
 				background: linear-gradient(
 					transparent,
-					rgb(255 255 255 / 0.02) 14%,
-					rgb(255 255 255 / 0.075) 30%,
-					rgb(255 255 255 / 0.125) 42%,
+					rgb(255 255 255 / 0.014) 10%,
+					rgb(255 255 255 / 0.05) 20%,
+					rgb(255 255 255 / 0.095) 30%,
+					rgb(255 255 255 / 0.131) 40%,
 					rgb(255 255 255 / 0.145) 50%,
-					rgb(255 255 255 / 0.125) 58%,
-					rgb(255 255 255 / 0.075) 70%,
-					rgb(255 255 255 / 0.02) 86%,
+					rgb(255 255 255 / 0.131) 60%,
+					rgb(255 255 255 / 0.095) 70%,
+					rgb(255 255 255 / 0.05) 80%,
+					rgb(255 255 255 / 0.014) 90%,
 					transparent
 				);
 				translate: 0 -101%;
-				animation: waving-down 4.65s linear
-					calc(var(--wave) + var(--place) * 50ms) infinite backwards;
+				animation: waving-down 5s linear calc(var(--wave) + var(--place) * 50ms)
+					infinite backwards;
 			}
 
 			[data-still="true"] &::before {
@@ -227,15 +229,15 @@
 	}
 }
 
-/* 1.2 seconds on its way. The last slat starts 0.45 seconds after the first, and
+/* 1.55 seconds on its way. The last slat starts 0.45 seconds after the first, and
  * then all of them rest for 3 seconds. */
 @keyframes waving-down {
 	from {
 		translate: 0 -101%;
 	}
-	25.8%,
+	30.9%,
 	to {
-		translate: 0 251%;
+		translate: 0 125.5%;
 	}
 }
 
