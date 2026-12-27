@@ -5,6 +5,8 @@ When an app is down, it alerts you, and afterwards shows which customers and ord
 
 **Live:** https://mint-web.anuragsingh2313.workers.dev (press "Try the demo", no account needed)
 
+**Demo video:** https://youtu.be/nhKYtzWPRYA (1:45, with captions)
+
 ## Run it locally
 
 You need [Bun](https://bun.sh) 1.4.4 and Node 22.12 or newer. You don't need a Cloudflare account.

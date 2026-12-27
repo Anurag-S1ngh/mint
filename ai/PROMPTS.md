@@ -66,6 +66,10 @@ _24 Dec 2026, `build-1-core`_
 - **Claude Code** for building, **OpenCode** for the review session, and Better T Stack for the starter project.
 - **Claude Opus 5.6** for almost everything, Opus 5.5 for the first questions, and Haiku 5.5 for two small searches.
 
+## The demo video
+
+AI helped make the [demo video](https://youtu.be/nhKYtzWPRYA) too. It wrote the script with me, clicked through the live site while recording it, and wrote the script that edits the video in DaVinci Resolve. The voice is an AI voice (Chatterbox), not mine. The music and sounds are from Mixkit. What you see is the real site running, with made-up orders.
+
 ## One thing in Paxel's report I disagree with
 
 TODO: fill this in after the report arrives, or say that Paxel wasn't used.
