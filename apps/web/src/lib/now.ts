@@ -63,6 +63,14 @@ export function headline(
 const failingSince = (app: App, now: number) =>
 	app.outage?.started_at ?? app.failing_since ?? now;
 
+/** How an app is doing, in a word or two. */
+export function cardState(app: App) {
+	if (app.needs_you > 0) return "Needs you";
+	return app.waiting > 0 || app.failing_since || app.stuck
+		? "Waiting"
+		: "Working";
+}
+
 /** How an app is doing. */
 export function appState(
 	app: App,

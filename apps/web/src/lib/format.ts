@@ -23,6 +23,14 @@ export function duration(ms: number) {
 	return minutes ? `${hours} ${count(minutes, "minute")}` : hours;
 }
 
+/** How long ago, in one unit and without seconds: it is read at a glance. */
+export function ago(ms: number) {
+	if (ms < MINUTE) return "just now";
+	if (ms < HOUR) return `${count(Math.floor(ms / MINUTE), "minute")} ago`;
+	if (ms < DAY) return `${count(Math.floor(ms / HOUR), "hour")} ago`;
+	return `${count(Math.floor(ms / DAY), "day")} ago`;
+}
+
 /** The time, with the day unless it is today, and the year if it isn't this one. */
 export function time(at: number, exact = false) {
 	const date = new Date(at);

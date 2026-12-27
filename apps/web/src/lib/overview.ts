@@ -58,6 +58,9 @@ export const isAnyWaiting = (events: Event[] | undefined) =>
 		deliveries.some((one) => one.status === "waiting"),
 	) ?? false;
 
+/** How many of them we get at the most. */
+export const LATEST = 50;
+
 /** The latest events. Every part of a page shares this one answer. */
 export function useLatest() {
 	const { interval } = useOverview();

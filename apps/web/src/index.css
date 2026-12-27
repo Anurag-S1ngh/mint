@@ -701,6 +701,18 @@
 	}
 }
 
+/* A new bar in the card of an app: it grows out of its empty slot. */
+@utility arriving {
+	animation: arriving 450ms var(--ease-spring) var(--delay, 0ms) backwards;
+}
+
+@keyframes arriving {
+	from {
+		scale: 0.6;
+		opacity: 0;
+	}
+}
+
 /* The check of something that was done just now. */
 @utility ticking {
 	animation: ticking 400ms var(--ease-spring);

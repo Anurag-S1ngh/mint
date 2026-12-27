@@ -2,7 +2,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { memo, useState } from "react";
 
-import { BarKey, Bars } from "@/components/bars";
+import { AppCards } from "@/components/app-card";
+import { BarKey } from "@/components/bars";
 import {
 	Button,
 	HEADLINE,
@@ -49,6 +50,8 @@ function Now() {
 	const apps = data.apps.toSorted(
 		(a, b) => Number(isTroubled(b)) - Number(isTroubled(a)),
 	);
+	const troubled = apps.filter(isTroubled);
+	const waiting = apps.filter((app) => app.waiting > 0);
 	return (
 		<div className={PARTS}>
 			<Title name="Now" className={`mb-10 sm:mb-12 ${HEADLINE}`}>
@@ -56,23 +59,28 @@ function Now() {
 			</Title>
 			{!somethingDown && <FirstSteps hasLink />}
 			<Section title="Apps">
-				{(events.data?.length ?? 0) > 0 && (
-					<BarKey
-						isDown={somethingDown}
-						needsYou={apps.some((app) => app.needs_you > 0)}
-						waiting={apps.some((app) => app.waiting > 0)}
-					/>
+				<AppCards apps={apps} now={now} />
+				{apps.length > 0 && (events.data?.length ?? 0) > 0 && (
+					<div className="pt-2">
+						<BarKey
+							isSmall
+							// The colour of those that wait right now, if any do.
+							isDown={(waiting.length > 0 ? waiting : apps).some(isDown)}
+							needsYou={apps.some((app) => app.needs_you > 0)}
+							waiting={waiting.length > 0}
+						/>
+					</div>
 				)}
-				<ul className="panel divide-line divide-y">
-					{apps.map((app) => (
-						<li key={app.id} className="space-y-5 p-5 sm:p-7">
-							<AppLine app={app} overview={data} now={now} />
-							{isTroubled(app) && (
+				{troubled.length > 0 && (
+					<ul className="panel divide-line mt-8 divide-y">
+						{troubled.map((app) => (
+							<li key={app.id} className="space-y-5 p-5 sm:p-7">
+								<AppLine app={app} overview={data} now={now} />
 								<Trouble app={app} overview={data} now={now} />
-							)}
-						</li>
-					))}
-				</ul>
+							</li>
+						))}
+					</ul>
+				)}
 			</Section>
 			{somethingDown && <FirstSteps hasLink />}
 			<div className="grid grid-cols-[minmax(0,1fr)] gap-18 sm:gap-24">
@@ -97,23 +105,16 @@ function Now() {
 	);
 }
 
-/** An app, how it is doing, and its latest events as bars. */
+/** An app that needs a look, and how it is doing. What to do comes below it. */
 function AppLine(props: { app: App; overview: Overview; now: number }) {
 	const { app, overview, now } = props;
-	const events = useLatest();
-	const state = appState(app, overview, now);
 	return (
-		<>
-			<div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-				<h3 className="heading text-xl">{app.name}</h3>
-				<p className={isDown(app) ? "text-down font-medium" : "text-soft"}>
-					{state}
-				</p>
-			</div>
-			{events.data && (
-				<Bars app={app.id} events={events.data} isDown={isDown(app)} />
-			)}
-		</>
+		<div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+			<h3 className="heading min-w-0 text-xl break-words">{app.name}</h3>
+			<p className={isDown(app) ? "text-down font-medium" : "text-soft"}>
+				{appState(app, overview, now)}
+			</p>
+		</div>
 	);
 }
 

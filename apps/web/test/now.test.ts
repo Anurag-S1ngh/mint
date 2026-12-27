@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
+import { ago } from "../src/lib/format";
 import {
 	appState,
+	cardState,
 	headline,
 	tabNote,
 	whatNeedsYou,
@@ -112,6 +114,33 @@ describe("the events we stopped retrying", () => {
 		expect(whatNeedsYou(app({ needs_you: 1, stuck }))).toBe(
 			"We stopped retrying 1 event. It is saved. Fix the app, then send it again.",
 		);
+	});
+});
+
+describe("the card of an app", () => {
+	const cases: [string, App, ReturnType<typeof cardState>][] = [
+		["it works", app(), "Working"],
+		["some wait", app({ waiting: 3 }), "Waiting"],
+		["it is down and nothing waits", down(), "Waiting"],
+		["it works and some need you", app({ needs_you: 1 }), "Needs you"],
+		[
+			"it is down and some need you",
+			down({ needs_you: 1, waiting: 3 }),
+			"Needs you",
+		],
+	];
+	for (const [name, one, expected] of cases) {
+		test(`says how it is doing when ${name}`, () => {
+			expect(cardState(one)).toBe(expected);
+		});
+	}
+
+	test("says how long ago in one unit", () => {
+		expect(ago(-5)).toBe("just now");
+		expect(ago(MINUTE - 1)).toBe("just now");
+		expect(ago(MINUTE)).toBe("1 minute ago");
+		expect(ago(119 * MINUTE)).toBe("1 hour ago");
+		expect(ago(50 * 60 * MINUTE)).toBe("2 days ago");
 	});
 });
 
