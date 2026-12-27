@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Bar, BarKey, ROW } from "@/components/bars";
-import { Page, Problem, Section } from "@/components/basics";
+import { PARTS, Page, Problem, Section } from "@/components/basics";
 import { Happened } from "@/components/happened";
 import { count, time } from "@/lib/format";
 import { type client, orpc } from "@/lib/orpc";
@@ -18,6 +18,17 @@ function OutagesPage() {
 	);
 	const open = data?.filter((outage) => !isOver(outage)) ?? [];
 	const past = data?.filter(isOver) ?? [];
+	const barKey = data?.some((outage) => outage.events > 0) && (
+		<div className="pt-2">
+			<BarKey
+				isSmall
+				isDown={open.some(isAppDown)}
+				needsYou={data.some((outage) => outage.needs_you > 0)}
+				waiting={data.some((outage) => outage.waiting > 0)}
+				hasUnsent={data.some((outage) => outage.removed > 0)}
+			/>
+		</div>
+	);
 	return (
 		<Page name="Outages" title="Outages">
 			<Problem error={error} />
@@ -31,23 +42,22 @@ function OutagesPage() {
 					and send 10 events to see one.
 				</p>
 			)}
-			{data?.some((outage) => outage.events > 0) && (
-				<BarKey
-					isDown={open.some(isAppDown)}
-					needsYou={data.some((outage) => outage.needs_you > 0)}
-					waiting={data.some((outage) => outage.waiting > 0)}
-					hasUnsent={data.some((outage) => outage.removed > 0)}
-				/>
-			)}
-			{open.length > 0 && (
-				<Section title="Going on now">
-					<List outages={open} />
-				</Section>
-			)}
-			{past.length > 0 && (
-				<Section title="Over">
-					<List outages={past} />
-				</Section>
+			{/* On a phone a little closer to the title than on other pages. */}
+			{data && data.length > 0 && (
+				<div className={`max-sm:-mt-2 ${PARTS}`}>
+					{open.length > 0 && (
+						<Section title="Going on now">
+							<List outages={open} />
+							{past.length === 0 && barKey}
+						</Section>
+					)}
+					{past.length > 0 && (
+						<Section title="Over">
+							<List outages={past} />
+							{barKey}
+						</Section>
+					)}
+				</div>
 			)}
 		</Page>
 	);
