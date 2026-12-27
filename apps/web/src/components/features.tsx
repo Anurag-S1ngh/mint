@@ -2,12 +2,11 @@ import { NORMAL } from "@mint/senders/timing";
 import { Check } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
-import { count, duration, time } from "@/lib/format";
+import { duration } from "@/lib/format";
 import { useSeen } from "@/lib/motion";
-import { EVENTS, OUTAGE } from "@/lib/recorded";
 import { Heading } from "./basics";
 import { Finder } from "./finder";
-import { Panel, Phone } from "./phone";
+import { LockScreen } from "./lock-screen";
 
 /** One thing Mint does, next to a picture of it. */
 export function Feature(props: {
@@ -89,7 +88,7 @@ export function Features() {
 					"Never includes your customers' details",
 				]}
 			>
-				<Alerts />
+				<LockScreen />
 			</Feature>
 			<Feature
 				name="Events"
@@ -143,43 +142,5 @@ function Waits() {
 				The wait before each retry
 			</p>
 		</div>
-	);
-}
-
-/** What the two messages about the recorded outage say. */
-function Alerts() {
-	const alertAt = OUTAGE.started_at + NORMAL.alertAfter;
-	const waiting = EVENTS.filter(
-		({ arrived, delivered }) =>
-			OUTAGE.began + arrived < alertAt && OUTAGE.began + delivered > alertAt,
-	).length;
-	const messages = [
-		{
-			at: alertAt,
-			text: `${OUTAGE.app} has been failing for ${duration(NORMAL.alertAfter)}. ${count(waiting, "event")} are saved and waiting. Its last answer was error 500. We keep trying, so you don't need to resend anything.`,
-		},
-		{
-			at: OUTAGE.settled_at,
-			text: `${OUTAGE.app} is back after ${duration(OUTAGE.recovered_at - OUTAGE.started_at)}. All ${OUTAGE.delivered} waiting events were delivered.`,
-		},
-	];
-	return (
-		<Phone title="Alerts" at={OUTAGE.settled_at}>
-			{messages.map(({ at, text }, index) => (
-				<div
-					key={at}
-					className="pop"
-					style={{ "--delay": `${index * 80}ms` } as CSSProperties}
-				>
-					<Panel>
-						<p className="flex items-baseline justify-between">
-							<span className="font-semibold">Mint</span>
-							<span className="text-soft text-[0.9em]">{time(at)}</span>
-						</p>
-						<p className="mt-[0.3em]">{text}</p>
-					</Panel>
-				</div>
-			))}
-		</Phone>
 	);
 }
