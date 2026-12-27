@@ -1,6 +1,6 @@
 # How I worked with AI
 
-The prompts below are copied exactly from my sessions, typos included. The full sessions are in [`sessions`](sessions/README.md).
+The prompts below are copied exactly from my sessions, typos included. The sessions are in [`sessions`](sessions/README.md).
 
 ## 1. The prompt that shaped the architecture most
 
