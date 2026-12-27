@@ -1,59 +1,94 @@
 # Architecture
 
-Mint is three Cloudflare Workers, one Durable Object class and one D1 database, all on the free plan.
+Mint is four small Cloudflare Workers, one Durable Object per app and one D1 database, all on the free plan.
 
-## Pieces
+## The path of an event
 
-| Piece           | What it does                                                                                        |
-| --------------- | --------------------------------------------------------------------------------------------------- |
-| `mint-intake`   | The only public way in for webhooks. Checks the Stripe signature, saves the event, answers Stripe.  |
-| `mint-delivery` | Sends events to apps, retries, pauses failing apps, opens outages, sends alerts. No public address. |
-| `mint-web`      | The dashboard and its API, on one address so the sandbox cookie works.                              |
-| `mint-test-app` | Two fake shops (Orders and Stock) that can succeed, fail or answer too slowly, for the demo.        |
-| `mint-db`       | One D1 database. It is the source of truth.                                                         |
+```mermaid
+flowchart TD
+    S[Stripe] -->|webhook| I[mint-intake<br/>checks the signature]
+    I -->|saves the event and<br/>one delivery per app| D[(D1 database)]
+    I -.->|200 only after saving,<br/>503 if it can't| S
+    I -->|wakes| O[Sender for Orders]
+    I -->|wakes| K[Sender for Stock]
+    O -->|signed again| A[Orders app]
+    K -->|signed again| B[Stock app]
+    O <-->|claims and results| D
+    K <-->|claims and results| D
+    C[Check every minute] -->|finds anything missed| D
+    C -->|wakes| O
+    C -->|wakes| K
+    W[mint-web<br/>dashboard and API] <--> D
+```
 
-Intake is separate so a dashboard change can't break the part that must never fail.
+1. **Check.** Intake checks Stripe's signature on the exact bytes that arrived. An event that fails is saved and held, not sent on.
+2. **Save.** It saves the event and one delivery per app in one transaction. Only then does it answer 200. If saving fails, it answers 503 and Stripe tries again.
+3. **Wake.** It wakes the sender of each app. If that fails, a check that runs every minute finds the delivery.
+4. **Send.** The sender claims the delivery, records the try, signs the event with that app's own secret and sends it.
 
-## Path of an event
+| Worker          | Job                                                                      |
+| --------------- | ------------------------------------------------------------------------ |
+| `mint-intake`   | Receives webhooks. Separate, so a dashboard change can't break it.       |
+| `mint-delivery` | The senders, retries, outages and alerts. No public address.             |
+| `mint-web`      | The dashboard and its API.                                               |
+| `mint-test-app` | Orders and Stock, two fake apps that can succeed, fail or answer slowly. |
 
-1. Intake checks the Stripe signature on the exact bytes received, before parsing anything.
-2. In one D1 transaction it saves the event and creates one delivery per app. Only then does it answer 200. If the save fails, it answers 503.
-3. Intake wakes the sender for each app directly.
-4. Each app has its own Durable Object. It claims a delivery, records the try, signs the event with that app's secret and sends it. A slow app only delays itself.
-5. A one-minute check picks up anything that was missed, so losing a timer never loses an event.
+## Data model
 
-## Why not Queues
+D1 is the source of truth. Timers only say when to look at it, so losing one never loses an event.
 
-Cloudflare Queues on the free plan drop messages after 24 hours. A shared queue also lets a slow app hold up deliveries to other apps. Durable Objects give each app its own sender and exact timers. A direct wake cuts a healthy delivery's worst case from about 13 s to 0.13 s, because alarms can start up to 15 s late.
+| Table                      | One row is                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------ |
+| `sandboxes`                | One visitor's private copy. Everything below belongs to one.                                     |
+| `senders`                  | A Stripe address and its signing secret                                                          |
+| `apps`, `app_sources`      | An app that receives events, and which senders it listens to                                     |
+| `events`                   | One webhook, with its body unchanged, and why it is held if it is                                |
+| `deliveries`               | One event for one app: waiting, delivered or needs you, when to try next, and who has claimed it |
+| `attempts`                 | One try: when, the answer and any error. Old tries are kept.                                     |
+| `outages`, `outage_events` | One time an app was down, and the events it affected                                             |
+| `alerts`                   | One message to send, so each goes out once per outage and kind                                   |
+| `replays`, `replay_events` | One "Send again", and what it included                                                           |
 
-## Delivery rules
+The same event ID from the same sender is saved once. A repeat is counted, not sent again. A fake event can't block a real one, because only checked events count.
 
-- An app has 10 seconds to answer; at most 6 requests at once per app.
-- Retries: 10 s, 30 s, 1, 2, 5 and 15 minutes, then every 15 minutes for 24 hours. After that the event is kept and marked "Needs you".
-- After 5 failures in a row across different events, the app is paused and tested once a minute. When it recovers, requests go out 1, 2, 4, 6 at a time.
-- Delivery is at least once. Each try is recorded before sending, with a 60-second claim. If Mint crashes after sending but before recording success, the claim expires and the event is sent again.
+## If Mint crashes in the middle of a delivery
 
-**The trade-off:** an app may receive the same event twice, but it shouldn't lose one. Apps should ignore event IDs they've already handled; Mint sends `x-mint-event-id` on every delivery.
+The try is recorded before the request goes out, with a claim that lasts 60 seconds. If Mint crashes, nobody marks the delivery as done, the claim runs out, and it is sent again. The tests crash Mint at every database call and every request, and check that each event still arrives.
 
-## Failures and alerts
+## Can an app get the same event twice?
 
-- Events with a bad signature are saved but not delivered. They're held, and rechecked when the signing secret changes. The limit is 1,000 events or 50 MB per sender. Past it, intake refuses new events so Stripe retries.
-- An outage opens when an app is paused or has failed for 1 minute, and closes at the first success.
-- Alerts go to the dashboard and an optional Slack or Discord webhook: at 10 minutes, a reminder at 1 hour, when retries stop at 24 hours, and on recovery with the count delivered. One alert per outage and kind, never one per event. Alert text never includes the event body.
-- Sending events again previews how many go to each app first. At most 1,000 sends at a time (one event to two apps counts as two) and 5 per second per app.
+Yes. If the app got the event but Mint crashed before writing that down, Mint sends it again. I chose this over the other risk, which is losing it. Order isn't guaranteed either.
 
-## Isolation and safety
+**What the app's developer should do:** save the event ID in the same transaction as the order, and answer 200 without doing anything if it is already there. Mint sends the ID as `x-mint-event-id` with every try.
 
-- Each visitor's demo is a separate sandbox, found by a random cookie. Only hashes of the cookie and the private phone link are stored.
-- A visitor can add their own app: Mint sends a 6-digit code to that app, and events only go there after the code is entered. The code lasts 30 minutes and allows 5 guesses.
-- App addresses must be https, with no IP addresses, local names or custom ports. Redirects aren't followed. Cloudflare also refuses to fetch a public name that points at a private address; I tested that live and it blocked five such names.
+## How one slow app can't delay the others
 
-## Testing
+Each app has its own sender (a Durable Object), so they never wait for each other.
 
-Tests crash Mint at every database call and at every request and check that every event still arrives. Other tests run it locally with a sped-up clock and the fake apps. Measured live: 500 events at once all delivered in 4.9 s, none twice; 100 events in 10 s all accepted. The full list is in `NOTES.md`.
+- An app has 10 seconds to answer, and gets at most 6 requests at once.
+- **Retries:** after 10 s, 30 s, 1, 2, 5 and 15 minutes, then every 15 minutes for 24 hours. Then the event is kept and marked "Needs you".
+- **Pause:** after 5 failures in a row on different events, the app gets one test a minute. When it works again, the waiting events go out 1, 2, 4, then 6 at a time.
 
-## Limits
+I didn't use Cloudflare Queues because on the free plan they drop messages after 24 hours.
 
-- Delivery is at least once and order isn't guaranteed.
-- The free plan allows 100,000 database rows written a day. At about 19 rows per event with two apps, that's roughly 5,200 events a day. Past the limit, Mint refuses new events (503) and Stripe retries them.
-- Login with WorkOS is built on a separate branch but not deployed: WorkOS production needs a card on file.
+**Measured live:** 100 events in 10 seconds with one app down were all saved, and the healthy app's slowest delivery was 0.13 s. 500 events at once were all delivered in 4.9 s, none twice.
+
+## Alerts
+
+An outage alert goes out after 10 minutes, once more after 1 hour, and when the app is back. There is one alert per outage and kind, never one per event, and customers' details are never in it.
+
+## Safety
+
+- Each demo is found by a random cookie, and only its hash is saved.
+- A new app must confirm a code before it gets any events, so Mint can't be used to flood someone else's site.
+- App addresses must be https. IP addresses, local names and redirects are refused.
+
+## What breaks first at 100 times the traffic
+
+**1. Database writes.** An event for two apps writes about 19 rows. The free plan allows 100,000 a day, which is about 5,200 events. After that Mint refuses new events and Stripe retries them. I'd move to the paid plan first, then write fewer rows per event.
+
+**2. One database for everyone.** D1 handles one write at a time, so big bursts would queue up at intake. I'd give each shop its own database and move large event bodies to R2.
+
+**3. Six requests at once per app.** A big, healthy app would fall behind. I'd let the limit grow while the app answers quickly and shrink when it slows down.
+
+I haven't tested this scale. The largest live burst was 500 events, and more than 1,000 waiting for one app is untested. More limits and measurements are in [`NOTES.md`](NOTES.md).
