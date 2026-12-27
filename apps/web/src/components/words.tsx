@@ -25,7 +25,10 @@ export function Words({ children }: { children: string }) {
 			if (!screen || !slat) continue;
 			const middle = word.offsetLeft + word.offsetWidth / 2;
 			const down = word.offsetTop + word.offsetHeight / 2;
-			word.style.setProperty("--place", String(middle / slat.offsetWidth));
+			word.style.setProperty(
+				"--place",
+				String(Math.floor(middle / slat.offsetWidth)),
+			);
 			word.style.setProperty("--down", String(down / screen.clientHeight));
 		}
 	}, []);
